@@ -204,8 +204,18 @@ class ReturnInspectionController extends BaseController
 
         $dataRows = [];
         foreach ($rows as $r) {
-            $rr  = $r['return_receipt'] ?? null;
+                $rr  = $r['return_receipt'] ?? null;
             $irr = $r['return_inspection'] ?? null;
+            $rawRetStatus = (string) ($r['status'] ?? '');
+            $retStatusLabel = match ($rawRetStatus) {
+                'Pending QC'              => lang('QualityLogistics.return_inspections.status_pending_qc_short'),
+                'Verified Defect'         => lang('QualityLogistics.return_inspections.status_verified_defect'),
+                'Approved'                => lang('QualityLogistics.return_inspections.status_approved'),
+                'Replacement In Progress' => lang('QualityLogistics.return_inspections.status_replacement'),
+                'Completed'               => lang('QualityLogistics.return_inspections.status_completed'),
+                'Cancelled'               => lang('QualityLogistics.return_inspections.status_cancelled'),
+                default                   => $rawRetStatus,
+            };
 
             $dataRows[] = [
                 (string) ($r['return_number'] ?? ''),
@@ -214,7 +224,7 @@ class ReturnInspectionController extends BaseController
                 (string) ($r['item_code'] ?? '') . ' - ' . (string) ($r['item_name'] ?? ''),
                 number_format((float) ($r['qty_return_total'] ?? 0), 0, '.', ''),
                 (string) ($rr['rr_number'] ?? lang('QualityLogistics.return_inspections.pdf_not_arrived')),
-                (string) ($r['status'] ?? ''),
+                $retStatusLabel,
                 (string) ($r['disposition_label'] ?? lang('QualityLogistics.return_inspections.pdf_no_disposition')),
                 (string) ($irr['defect_classification'] ?? '-'),
                 (string) ($irr['physical_condition_notes'] ?? '-'),
@@ -331,6 +341,26 @@ class ReturnInspectionController extends BaseController
             ]);
 
             $filename = 'inspeksi_retur_' . $docNum . '.pdf';
+            $irrId    = (int) ($row['return_inspection']['id'] ?? 0);
+            if ($irrId > 0) {
+                $canonical = [
+                    'entity'                => 'return_inspections',
+                    'id'                    => $irrId,
+                    'ir_return_number'      => $docNum,
+                    'defect_classification' => (string) ($row['return_inspection']['defect_classification'] ?? ''),
+                    'inspected_at'          => (string) ($row['return_inspection']['inspected_at'] ?? ''),
+                ];
+                $issued = (new \App\Services\DocumentVerificationService())->issueOrGetPdf(
+                    'return_inspections',
+                    $irrId,
+                    $docNum,
+                    $canonical,
+                    static fn(): string => D4PdfService::renderHtml($html, 'A4', 'portrait'),
+                    (int) ($actor['user_id'] ?? 0) ?: null
+                );
+
+                return D4PdfService::responseInlineBytes($this->response, $issued['bytes'], $filename);
+            }
 
             return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'portrait');
         }

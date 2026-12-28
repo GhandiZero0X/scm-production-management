@@ -208,9 +208,9 @@ $initialChartPayload = [
     </p>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('warehouse/stock-card') ?>" class="btn-jfn-secondary">Kartu Stok</a>
+    <a href="<?= site_url('warehouse/stock-card') ?>" class="btn-jfn-secondary"><?= esc(lang('Warehouse.dashboard.btn_stock_card')) ?></a>
     <a href="<?= site_url('warehouse/receiving/create') ?>" class="btn-jfn-primary" id="btnQuickReceivingRm">
-      + Catat Receiving RM
+      <?= esc(lang('Warehouse.dashboard.btn_quick_receiving')) ?>
     </a>
   </div>
 </div>
@@ -228,42 +228,42 @@ $initialChartPayload = [
 <?php endif; ?>
 
 <!-- 2. 4 Kotak Ringkasan Angka (KPI Datar Ber-border) -->
-<section aria-label="Ringkasan KPI Gudang" data-live-refresh-zone="d2-wh-dash-kpi" data-live-domain="D2">
+<section aria-label="<?= esc(lang('Warehouse.dashboard.kpi_aria'), 'attr') ?>" data-live-refresh-zone="d2-wh-dash-kpi" data-live-domain="D2">
   <div class="row g-3">
     <div class="col-12 col-sm-6 col-xl-3">
       <div class="jfn-kpi-card jfn-kpi-card--gold">
-        <div class="jfn-kpi-title">Bahan Baku (WH-RM)</div>
-        <div class="jfn-kpi-value"><?= esc($fmtQty($kpis['wh_rm_total_qty'] ?? '0') . ' ' . ($kpis['wh_rm_unit_label'] ?? 'KG')) ?></div>
+        <div class="jfn-kpi-title"><?= esc(lang('Warehouse.dashboard.kpi_wh_rm')) ?></div>
+        <div class="jfn-kpi-value"><?= esc($fmtQty($kpis['wh_rm_total_qty'] ?? '0') . ' ' . (($kpis['wh_rm_unit_label'] ?? 'KG') === 'Unit' ? lang('Warehouse.dashboard.kpi_wh_rm_unit') : ($kpis['wh_rm_unit_label'] ?? 'KG'))) ?></div>
         <div class="jfn-kpi-caption">
-          <?= (int) ($kpis['wh_rm_usable_batches'] ?? 0) ?> Batch Aktif<?php if (($kpis['wh_rm_unit_label'] ?? '') === 'Unit' && $whRmBreakdownText !== ''): ?> &bull; <?= esc($whRmBreakdownText) ?><?php endif; ?>
+          <?= esc(lang('Warehouse.dashboard.kpi_wh_rm_sub', ['count' => (int) ($kpis['wh_rm_usable_batches'] ?? 0)])) ?><?php if (($kpis['wh_rm_unit_label'] ?? '') === 'Unit' && $whRmBreakdownText !== ''): ?> &bull; <?= esc($whRmBreakdownText) ?><?php endif; ?>
         </div>
       </div>
     </div>
 
     <div class="col-12 col-sm-6 col-xl-3">
       <div class="jfn-kpi-card jfn-kpi-card--green">
-        <div class="jfn-kpi-title">Barang Jadi (WH-FG)</div>
-        <div class="jfn-kpi-value"><?= esc($fmtQty($kpis['wh_fg_total_qty'] ?? '0')) ?> PCS</div>
-        <div class="jfn-kpi-caption">Teralokasi <?= (int) ($kpis['wh_fg_allocated_so_count'] ?? 0) ?> Sales Order</div>
+        <div class="jfn-kpi-title"><?= esc(lang('Warehouse.dashboard.kpi_wh_fg')) ?></div>
+        <div class="jfn-kpi-value"><?= esc($fmtQty($kpis['wh_fg_total_qty'] ?? '0') . ' ' . lang('Warehouse.dashboard.kpi_wh_fg_unit')) ?></div>
+        <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.dashboard.kpi_wh_fg_sub', ['count' => (int) ($kpis['wh_fg_allocated_so_count'] ?? 0)])) ?></div>
       </div>
     </div>
 
     <div class="col-12 col-sm-6 col-xl-3">
       <div class="jfn-kpi-card jfn-kpi-card--amber">
-        <div class="jfn-kpi-title">Mendekati Kedaluwarsa</div>
-        <div class="jfn-kpi-value"><?= (int) ($kpis['near_expiry_batches'] ?? 0) ?> Batch</div>
+        <div class="jfn-kpi-title"><?= esc(lang('Warehouse.dashboard.kpi_near_expiry')) ?></div>
+        <div class="jfn-kpi-value"><?= (int) ($kpis['near_expiry_batches'] ?? 0) ?> <?= esc(lang('Warehouse.dashboard.kpi_near_expiry_unit')) ?></div>
         <div class="jfn-kpi-caption">
-          <span class="jfn-chip jfn-chip-amber">&le; 14 Hari &bull; Prioritas FEFO</span>
+          <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.dashboard.kpi_near_expiry_badge')) ?></span>
         </div>
       </div>
     </div>
 
     <div class="col-12 col-sm-6 col-xl-3">
       <div class="jfn-kpi-card jfn-kpi-card--red">
-        <div class="jfn-kpi-title">Kedaluwarsa &amp; Reject</div>
-        <div class="jfn-kpi-value"><?= esc($fmtQty($kpis['wh_defect_total_qty'] ?? '0')) ?> PCS</div>
+        <div class="jfn-kpi-title"><?= esc(lang('Warehouse.dashboard.kpi_expired_reject')) ?></div>
+        <div class="jfn-kpi-value"><?= esc($fmtQty($kpis['wh_defect_total_qty'] ?? '0') . ' ' . lang('Warehouse.dashboard.kpi_wh_fg_unit')) ?></div>
         <div class="jfn-kpi-caption">
-          <?= (int) ($kpis['expired_blocked_batches'] ?? 0) ?> Expired Diblokir &bull; <?= esc($fmtQty($kpis['wh_defect_siap_jual_qty'] ?? '0')) ?> Siap Jual
+          <?= esc(lang('Warehouse.dashboard.kpi_expired_reject_sub', ['expired' => (int) ($kpis['expired_blocked_batches'] ?? 0), 'sellable' => $fmtQty($kpis['wh_defect_siap_jual_qty'] ?? '0')])) ?>
         </div>
       </div>
     </div>
@@ -271,14 +271,14 @@ $initialChartPayload = [
 </section>
 
 <!-- 3. Antrean Operasional Harian (DI ATAS, tepat di bawah KPI) -->
-<section class="jfn-card" aria-label="Antrean Operasional Harian" data-jfn-realtime-queue="5000" data-jfn-realtime-section="op_queues" data-live-refresh-zone="d2-wh-dash-queues" data-live-domain="D2">
+<section class="jfn-card" aria-label="<?= esc(lang('Warehouse.dashboard.queue_title'), 'attr') ?>" data-jfn-realtime-queue="5000" data-jfn-realtime-section="op_queues" data-live-refresh-zone="d2-wh-dash-queues" data-live-domain="D2">
   <div class="jfn-card-header">
     <div>
-      <h2 class="jfn-h2">Antrean Operasional Harian</h2>
-      <div class="jfn-caption">Daftar tugas gudang yang menunggu diproses hari ini</div>
+      <h2 class="jfn-h2"><?= esc(lang('Warehouse.dashboard.queue_title')) ?></h2>
+      <div class="jfn-caption"><?= esc(lang('Warehouse.dashboard.queue_subtitle')) ?></div>
     </div>
     <div class="d-flex align-items-center gap-2">
-      <span class="jfn-chip jfn-chip-bluegray"><?= (int) ($queues['total_queue'] ?? 0) ?> Total Tugas</span>
+      <span class="jfn-chip jfn-chip-bluegray"><?= esc(lang('Warehouse.dashboard.queue_total_badge', ['count' => (int) ($queues['total_queue'] ?? 0)])) ?></span>
     </div>
   </div>
 
@@ -288,11 +288,11 @@ $initialChartPayload = [
         <span class="d-flex align-items-center gap-3 min-w-0">
           <span class="jfn-wh-queue-count jfn-wh-queue-count--amber"><?= (int) ($queues['pending_spbb'] ?? 0) ?></span>
           <span class="min-w-0">
-            <span class="d-block jfn-wh-queue-label">Antrean SPBB FEFO</span>
-            <span class="d-block jfn-caption">Permintaan bahan baku dari produksi &amp; QC</span>
+            <span class="d-block jfn-wh-queue-label"><?= esc(lang('Warehouse.dashboard.queue_spbb_title')) ?></span>
+            <span class="d-block jfn-caption"><?= esc(lang('Warehouse.dashboard.queue_spbb_desc')) ?></span>
           </span>
         </span>
-        <span class="jfn-wh-queue-action">Proses &rarr;</span>
+        <span class="jfn-wh-queue-action"><?= esc(lang('Warehouse.dashboard.queue_action_btn')) ?></span>
       </a>
     </div>
 
@@ -301,11 +301,11 @@ $initialChartPayload = [
         <span class="d-flex align-items-center gap-3 min-w-0">
           <span class="jfn-wh-queue-count jfn-wh-queue-count--blue"><?= (int) ($queues['pending_ir_receipt'] ?? 0) ?></span>
           <span class="min-w-0">
-            <span class="d-block jfn-wh-queue-label">Hasil QC Menunggu IR Receipt</span>
-            <span class="d-block jfn-caption">Terima barang jadi ke WH-FG / WH-DEFECT</span>
+            <span class="d-block jfn-wh-queue-label"><?= esc(lang('Warehouse.dashboard.queue_ir_title')) ?></span>
+            <span class="d-block jfn-caption"><?= esc(lang('Warehouse.dashboard.queue_ir_desc')) ?></span>
           </span>
         </span>
-        <span class="jfn-wh-queue-action">Proses &rarr;</span>
+        <span class="jfn-wh-queue-action"><?= esc(lang('Warehouse.dashboard.queue_action_btn')) ?></span>
       </a>
     </div>
 
@@ -314,11 +314,11 @@ $initialChartPayload = [
         <span class="d-flex align-items-center gap-3 min-w-0">
           <span class="jfn-wh-queue-count jfn-wh-queue-count--green"><?= (int) ($queues['ready_dispatch'] ?? 0) ?></span>
           <span class="min-w-0">
-            <span class="d-block jfn-wh-queue-label">DO Siap Kirim</span>
-            <span class="d-block jfn-caption">Picking &amp; pencatatan barang keluar gudang</span>
+            <span class="d-block jfn-wh-queue-label"><?= esc(lang('Warehouse.dashboard.queue_do_title')) ?></span>
+            <span class="d-block jfn-caption"><?= esc(lang('Warehouse.dashboard.queue_do_desc')) ?></span>
           </span>
         </span>
-        <span class="jfn-wh-queue-action">Proses &rarr;</span>
+        <span class="jfn-wh-queue-action"><?= esc(lang('Warehouse.dashboard.queue_action_btn')) ?></span>
       </a>
     </div>
 
@@ -327,34 +327,39 @@ $initialChartPayload = [
         <span class="d-flex align-items-center gap-3 min-w-0">
           <span class="jfn-wh-queue-count"><?= (int) ($queues['pending_return_receipt'] ?? 0) ?></span>
           <span class="min-w-0">
-            <span class="d-block jfn-wh-queue-label">Retur Menunggu Return Receipt</span>
-            <span class="d-block jfn-caption">Terima fisik barang retur ke WH-DEFECT</span>
+            <span class="d-block jfn-wh-queue-label"><?= esc(lang('Warehouse.dashboard.queue_return_title')) ?></span>
+            <span class="d-block jfn-caption"><?= esc(lang('Warehouse.dashboard.queue_return_desc')) ?></span>
           </span>
         </span>
-        <span class="jfn-wh-queue-action">Proses &rarr;</span>
+        <span class="jfn-wh-queue-action"><?= esc(lang('Warehouse.dashboard.queue_action_btn')) ?></span>
       </a>
     </div>
   </div>
 </section>
 
 <!-- 4. Ringkasan Grafik (2 Kolom Sederhana) -->
-<section aria-label="Ringkasan Grafik Mutasi dan Umur Batch">
+<section aria-label="<?= esc(lang('Warehouse.dashboard.charts_aria'), 'attr') ?>">
   <div class="row g-3 align-items-stretch">
     <div class="col-12 col-xl-7">
       <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
           <div class="min-w-0">
-            <h2 class="jfn-h3">Tren Mutasi Stok (7 Hari)</h2>
+            <h2 class="jfn-h3"><?= esc(lang('Warehouse.dashboard.trend_title')) ?></h2>
             <p id="whMutationSubtitle" class="jfn-caption mt-1 mb-0">
-              <?= esc(($mutationTrend['subtitle_prefix'] ?? '') . ' — Total: Masuk ' . $fmtQty($mutationTrend['total_in'] ?? '0') . ' ' . ($mutationTrend['unit_label'] ?? 'KG') . ' • Keluar ' . $fmtQty($mutationTrend['total_out'] ?? '0') . ' ' . ($mutationTrend['unit_label'] ?? 'KG')) ?>
+              <?= esc(lang('Warehouse.dashboard.trend_subtitle', [
+                  'prefix' => (string) ($mutationTrend['subtitle_prefix'] ?? ''),
+                  'in'     => $fmtQty($mutationTrend['total_in'] ?? '0'),
+                  'out'    => $fmtQty($mutationTrend['total_out'] ?? '0'),
+                  'unit'   => (string) ($mutationTrend['unit_label'] ?? 'KG'),
+              ])) ?>
             </p>
           </div>
-          <div class="jfn-wh-tabs-box" role="tablist" aria-label="Pilih Gudang Grafik Mutasi">
+          <div class="jfn-wh-tabs-box" role="tablist" aria-label="<?= esc(lang('Warehouse.dashboard.trend_tab_aria'), 'attr') ?>">
             <button type="button" class="jfn-wh-tab-btn is-active" data-wh-trend-btn="WH-RM" role="tab" aria-selected="true">
-              WH-RM (<?= esc($mutationTrend['unit_label'] ?? 'KG') ?>)
+              <?= esc(lang('Warehouse.dashboard.trend_tab_rm', ['unit' => (string) ($mutationTrend['unit_label'] ?? 'KG')])) ?>
             </button>
             <button type="button" class="jfn-wh-tab-btn" data-wh-trend-btn="WH-FG" role="tab" aria-selected="false">
-              WH-FG (PCS)
+              <?= esc(lang('Warehouse.dashboard.trend_tab_fg')) ?>
             </button>
           </div>
         </div>
@@ -362,34 +367,34 @@ $initialChartPayload = [
         <div class="d-flex align-items-center gap-4" style="font-size: 14px; font-weight: 600; color: var(--jfn-text-primary);">
           <span class="d-inline-flex align-items-center gap-2">
             <span class="jfn-wh-legend-sq" style="background-color:#15803D;" aria-hidden="true"></span>
-            <span>Masuk (IN)</span>
+            <span><?= esc(lang('Warehouse.dashboard.trend_legend_in')) ?></span>
           </span>
           <span class="d-inline-flex align-items-center gap-2">
             <span class="jfn-wh-legend-sq" style="background-color:#B45309;" aria-hidden="true"></span>
-            <span>Keluar (OUT)</span>
+            <span><?= esc(lang('Warehouse.dashboard.trend_legend_out')) ?></span>
           </span>
         </div>
 
         <div class="w-100 overflow-hidden">
-          <svg id="whMutationSvg" viewBox="0 0 600 220" class="w-100 h-auto d-block" role="img" aria-label="Grafik batang tren mutasi stok masuk dan keluar 7 hari terakhir"></svg>
+          <svg id="whMutationSvg" viewBox="0 0 600 220" class="w-100 h-auto d-block" role="img" aria-label="<?= esc(lang('Warehouse.dashboard.trend_svg_aria'), 'attr') ?>"></svg>
         </div>
       </div>
     </div>
 
     <div class="col-12 col-xl-5">
       <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
-        <h2 class="jfn-h3">Status Umur Batch &amp; Reject</h2>
+        <h2 class="jfn-h3"><?= esc(lang('Warehouse.dashboard.age_card_title')) ?></h2>
 
         <div class="d-flex flex-column gap-2">
-          <div class="fw-bold" style="font-size:15px; color: var(--jfn-text-primary);">Umur Bahan Baku (WH-RM)</div>
+          <div class="fw-bold" style="font-size:15px; color: var(--jfn-text-primary);"><?= esc(lang('Warehouse.dashboard.age_rm_title')) ?></div>
           <div class="d-flex align-items-center gap-4">
-            <svg id="whAgeDonutSvg" width="136" height="136" viewBox="0 0 136 136" class="flex-shrink-0" role="img" aria-label="Donut proporsi umur batch WH-RM"></svg>
+            <svg id="whAgeDonutSvg" width="136" height="136" viewBox="0 0 136 136" class="flex-shrink-0" role="img" aria-label="<?= esc(lang('Warehouse.dashboard.age_donut_aria'), 'attr') ?>"></svg>
 
             <div class="flex-grow-1 min-w-0 d-flex flex-column gap-2" style="font-size: 14px;">
               <div class="d-flex align-items-center justify-content-between gap-2">
                 <span class="d-inline-flex align-items-center gap-2" style="color: var(--jfn-text-secondary);">
                   <span class="jfn-wh-legend-sq" style="background-color:#15803D;" aria-hidden="true"></span>
-                  <span>Aktif (&gt; 14 Hari)</span>
+                  <span><?= esc(lang('Warehouse.dashboard.age_active_label')) ?></span>
                 </span>
                 <span class="fw-bold jfn-nowrap" style="color: var(--jfn-text-primary); font-variant-numeric: tabular-nums;">
                   <?= (int) ($ageProp['aktif_count'] ?? 0) ?> (<?= (int) ($ageProp['aktif_pct'] ?? 0) ?>%)
@@ -398,7 +403,7 @@ $initialChartPayload = [
               <div class="d-flex align-items-center justify-content-between gap-2">
                 <span class="d-inline-flex align-items-center gap-2" style="color: var(--jfn-text-secondary);">
                   <span class="jfn-wh-legend-sq" style="background-color:#D97706;" aria-hidden="true"></span>
-                  <span>Mendekati (&le; 14 Hari)</span>
+                  <span><?= esc(lang('Warehouse.dashboard.age_near_label')) ?></span>
                 </span>
                 <span class="fw-bold jfn-nowrap" style="color: var(--jfn-amber-text); font-variant-numeric: tabular-nums;">
                   <?= (int) ($ageProp['near_expiry_count'] ?? 0) ?> (<?= (int) ($ageProp['near_expiry_pct'] ?? 0) ?>%)
@@ -407,7 +412,7 @@ $initialChartPayload = [
               <div class="d-flex align-items-center justify-content-between gap-2">
                 <span class="d-inline-flex align-items-center gap-2" style="color: var(--jfn-text-secondary);">
                   <span class="jfn-wh-legend-sq" style="background-color:#B91C1C;" aria-hidden="true"></span>
-                  <span>Expired (Diblokir)</span>
+                  <span><?= esc(lang('Warehouse.dashboard.age_expired_label')) ?></span>
                 </span>
                 <span class="fw-bold jfn-nowrap" style="color: var(--jfn-red-bar); font-variant-numeric: tabular-nums;">
                   <?= (int) ($ageProp['expired_count'] ?? 0) ?> (<?= (int) ($ageProp['expired_pct'] ?? 0) ?>%)
@@ -421,9 +426,9 @@ $initialChartPayload = [
 
         <div class="d-flex flex-column gap-2">
           <div class="fw-bold" style="font-size:15px; color: var(--jfn-text-primary);">
-            Stok Reject (WH-DEFECT) &bull; <?= esc($fmtQty($rejectComp['total_qty'] ?? '0')) ?> PCS
+            <?= esc(lang('Warehouse.dashboard.reject_title', ['qty' => $fmtQty($rejectComp['total_qty'] ?? '0')])) ?>
           </div>
-          <div class="jfn-wh-stacked-bar" role="img" aria-label="Komposisi stok reject siap jual dan menunggu disposisi QC">
+          <div class="jfn-wh-stacked-bar" role="img" aria-label="<?= esc(lang('Warehouse.dashboard.reject_bar_aria'), 'attr') ?>">
             <div style="width: <?= (int) ($rejectComp['siap_jual_pct'] ?? 0) ?>%; background-color:#B45309;"></div>
             <div style="width: <?= (int) ($rejectComp['pending_qc_pct'] ?? 0) ?>%; background-color:#475569;"></div>
           </div>
@@ -431,7 +436,7 @@ $initialChartPayload = [
             <div class="col-6 d-flex align-items-center gap-2">
               <span class="jfn-wh-legend-sq" style="background-color:#B45309;" aria-hidden="true"></span>
               <div>
-                <div style="color: var(--jfn-text-secondary);">Siap Jual Reject</div>
+                <div style="color: var(--jfn-text-secondary);"><?= esc(lang('Warehouse.dashboard.reject_sellable')) ?></div>
                 <div class="fw-bold jfn-nowrap" style="color: var(--jfn-text-primary); font-variant-numeric: tabular-nums;">
                   <?= esc($fmtQty($rejectComp['siap_jual_qty'] ?? '0')) ?> PCS (<?= (int) ($rejectComp['siap_jual_pct'] ?? 0) ?>%)
                 </div>
@@ -440,7 +445,7 @@ $initialChartPayload = [
             <div class="col-6 d-flex align-items-center gap-2">
               <span class="jfn-wh-legend-sq" style="background-color:#475569;" aria-hidden="true"></span>
               <div>
-                <div style="color: var(--jfn-text-secondary);">Menunggu QC</div>
+                <div style="color: var(--jfn-text-secondary);"><?= esc(lang('Warehouse.dashboard.reject_pending_qc')) ?></div>
                 <div class="fw-bold jfn-nowrap" style="color: var(--jfn-text-primary); font-variant-numeric: tabular-nums;">
                   <?= esc($fmtQty($rejectComp['pending_qc_qty'] ?? '0')) ?> PCS (<?= (int) ($rejectComp['pending_qc_pct'] ?? 0) ?>%)
                 </div>
@@ -454,33 +459,33 @@ $initialChartPayload = [
 </section>
 
 <!-- 5. Monitoring Umur Bahan Baku (WH-RM) — Maks. 10 Batch Paling Mendesak (FEFO) -->
-<section class="jfn-card" aria-label="Monitoring Umur Bahan Baku" data-live-refresh-zone="d2-wh-dash-expiry" data-live-domain="D2">
+<section class="jfn-card" aria-label="<?= esc(lang('Warehouse.dashboard.monitor_title'), 'attr') ?>" data-live-refresh-zone="d2-wh-dash-expiry" data-live-domain="D2">
   <div class="jfn-card-header">
     <div>
-      <h2 class="jfn-h2">Monitoring Umur Bahan Baku (WH-RM)</h2>
-      <div class="jfn-caption">Menampilkan maksimal 10 batch paling mendesak berdasarkan urutan kedaluwarsa (FEFO)</div>
+      <h2 class="jfn-h2"><?= esc(lang('Warehouse.dashboard.monitor_title')) ?></h2>
+      <div class="jfn-caption"><?= esc(lang('Warehouse.dashboard.monitor_subtitle')) ?></div>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <div class="d-flex flex-wrap align-items-center gap-1" role="tablist" aria-label="Filter Umur Batch WH-RM">
+      <div class="d-flex flex-wrap align-items-center gap-1" role="tablist" aria-label="<?= esc(lang('Warehouse.dashboard.monitor_filter_aria'), 'attr') ?>">
         <button type="button"
                 class="<?= $activeFilter === 'all' ? 'btn-jfn-primary btn-jfn-sm' : 'btn-jfn-secondary btn-jfn-sm' ?>"
                 data-age-filter-btn="all">
-          Semua (<?= (int) ($monCounts['all'] ?? 0) ?>)
+          <?= esc(lang('Warehouse.dashboard.monitor_filter_all', ['count' => (int) ($monCounts['all'] ?? 0)])) ?>
         </button>
         <button type="button"
                 class="<?= $activeFilter === 'NEAR_EXPIRY' ? 'btn-jfn-primary btn-jfn-sm' : 'btn-jfn-secondary btn-jfn-sm' ?>"
                 data-age-filter-btn="NEAR_EXPIRY">
-          Near-Expiry (<?= (int) ($monCounts['NEAR_EXPIRY'] ?? 0) ?>)
+          <?= esc(lang('Warehouse.dashboard.monitor_filter_near', ['count' => (int) ($monCounts['NEAR_EXPIRY'] ?? 0)])) ?>
         </button>
         <button type="button"
                 class="<?= $activeFilter === 'EXPIRED' ? 'btn-jfn-primary btn-jfn-sm' : 'btn-jfn-secondary btn-jfn-sm' ?>"
                 data-age-filter-btn="EXPIRED">
-          Expired (<?= (int) ($monCounts['EXPIRED'] ?? 0) ?>)
+          <?= esc(lang('Warehouse.dashboard.monitor_filter_expired', ['count' => (int) ($monCounts['EXPIRED'] ?? 0)])) ?>
         </button>
         <button type="button"
                 class="<?= $activeFilter === 'AKTIF' ? 'btn-jfn-primary btn-jfn-sm' : 'btn-jfn-secondary btn-jfn-sm' ?>"
                 data-age-filter-btn="AKTIF">
-          Aktif (<?= (int) ($monCounts['AKTIF'] ?? 0) ?>)
+          <?= esc(lang('Warehouse.dashboard.monitor_filter_active', ['count' => (int) ($monCounts['AKTIF'] ?? 0)])) ?>
         </button>
       </div>
 
@@ -488,12 +493,12 @@ $initialChartPayload = [
         <a id="btnExportExcel"
            href="<?= site_url('warehouse/dashboard/export/xlsx' . ($activeFilter !== 'all' ? '?age_filter=' . urlencode($activeFilter) : '')) ?>"
            class="btn-jfn-secondary btn-jfn-sm">
-          <i class="bi bi-file-earmark-excel"></i> Export Excel
+          <i class="bi bi-file-earmark-excel"></i> <?= esc(lang('Common.actions.export_excel')) ?>
         </a>
         <a id="btnExportPdf"
            href="<?= site_url('warehouse/dashboard/export/pdf' . ($activeFilter !== 'all' ? '?age_filter=' . urlencode($activeFilter) : '')) ?>"
            class="btn-jfn-danger-outline btn-jfn-sm">
-          Export PDF
+          <?= esc(lang('Common.actions.export_pdf')) ?>
         </a>
       <?php endif; ?>
     </div>
@@ -503,13 +508,13 @@ $initialChartPayload = [
     <table class="jfn-table">
       <thead>
         <tr>
-          <th>Batch/Lot</th>
-          <th>Bahan Baku &amp; Lokasi</th>
-          <th class="jfn-num">Saldo Akhir</th>
-          <th>Satuan</th>
-          <th>Tgl Kedaluwarsa &amp; Sisa Hari</th>
-          <th>Status Umur</th>
-          <th>Keterangan</th>
+          <th><?= esc(lang('Warehouse.dashboard.col_batch_lot')) ?></th>
+          <th><?= esc(lang('Warehouse.dashboard.col_item_location')) ?></th>
+          <th class="jfn-num"><?= esc(lang('Warehouse.dashboard.col_balance')) ?></th>
+          <th><?= esc(lang('Warehouse.dashboard.col_unit')) ?></th>
+          <th><?= esc(lang('Warehouse.dashboard.col_expiry_days')) ?></th>
+          <th><?= esc(lang('Warehouse.dashboard.col_age_status')) ?></th>
+          <th><?= esc(lang('Warehouse.dashboard.col_note')) ?></th>
         </tr>
       </thead>
       <tbody id="whMonitoringTbody">
@@ -519,7 +524,7 @@ $initialChartPayload = [
           $isExpired = $ageStatus === 'EXPIRED';
           $isNear    = $ageStatus === 'NEAR_EXPIRY';
           $daysRem   = $row['days_remaining'];
-          $daysText  = $daysRem !== null ? ' (' . $daysRem . ' hari)' : '';
+          $daysText  = $daysRem !== null ? lang('Warehouse.dashboard.days_suffix', ['days' => $daysRem]) : '';
           $hidden    = ($activeFilter !== 'all' && $activeFilter !== $ageStatus);
           ?>
           <tr data-age-status="<?= esc($ageStatus) ?>"
@@ -537,11 +542,11 @@ $initialChartPayload = [
             </td>
             <td class="jfn-nowrap">
               <?php if ($isExpired): ?>
-                <span class="jfn-chip jfn-chip-red">Expired &bull; Diblokir</span>
+                <span class="jfn-chip jfn-chip-red"><?= esc(lang('Warehouse.dashboard.badge_expired_blocked')) ?></span>
               <?php elseif ($isNear): ?>
-                <span class="jfn-chip jfn-chip-amber">Near-Expiry</span>
+                <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.dashboard.badge_near_expiry')) ?></span>
               <?php else: ?>
-                <span class="jfn-chip jfn-chip-green">Aktif</span>
+                <span class="jfn-chip jfn-chip-green"><?= esc(lang('Warehouse.dashboard.badge_active')) ?></span>
               <?php endif; ?>
             </td>
             <td class="<?= $isExpired || $isNear ? 'fw-bold' : '' ?>" style="<?= $isExpired ? 'color:#991B1B;' : '' ?>">
@@ -551,7 +556,7 @@ $initialChartPayload = [
         <?php endforeach; ?>
         <tr id="whMonitoringEmptyRow" style="display: none;">
           <td colspan="7" class="text-center py-4 jfn-caption">
-            Tidak ada batch bahan baku WH-RM untuk status umur yang dipilih.
+            <?= esc(lang('Warehouse.dashboard.monitor_empty')) ?>
           </td>
         </tr>
       </tbody>
@@ -560,30 +565,30 @@ $initialChartPayload = [
 
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-3 border-top">
     <span class="jfn-caption" id="whMonitoringLimitNote">
-      Menampilkan hingga 10 batch paling mendesak (urutan FEFO).
+      <?= esc(lang('Warehouse.dashboard.monitor_note_default')) ?>
     </span>
     <a href="<?= site_url('warehouse/batch-balances?warehouse_code=WH-RM') ?>" class="btn-jfn-secondary btn-jfn-sm">
-      Lihat Semua di Rekap Saldo &rarr;
+      <?= esc(lang('Warehouse.dashboard.view_all_balances')) ?>
     </a>
   </div>
 </section>
 
 <!-- 6. Alokasi Stok Barang Jadi (WH-FG) per Sales Order & Ringkasan 4 Gudang -->
-<section class="jfn-card" aria-label="Alokasi Stok Barang Jadi per Sales Order" data-live-refresh-zone="d2-wh-dash-fg-alloc" data-live-domain="D2">
+<section class="jfn-card" aria-label="<?= esc(lang('Warehouse.dashboard.fg_alloc_title'), 'attr') ?>" data-live-refresh-zone="d2-wh-dash-fg-alloc" data-live-domain="D2">
   <div class="jfn-card-header">
     <div>
-      <h2 class="jfn-h3">Alokasi Stok Barang Jadi (WH-FG) per Sales Order</h2>
-      <div class="jfn-caption">Jumlah stok barang jadi yang dikunci untuk pemenuhan Sales Order</div>
+      <h2 class="jfn-h3"><?= esc(lang('Warehouse.dashboard.fg_alloc_title')) ?></h2>
+      <div class="jfn-caption"><?= esc(lang('Warehouse.dashboard.fg_alloc_subtitle')) ?></div>
     </div>
     <span class="jfn-chip jfn-chip-bluegray jfn-nowrap">
-      <?= esc($fmtQty($fgAlloc['total_qty_locked'] ?? '0')) ?> PCS &bull; <?= (int) ($fgAlloc['so_count'] ?? 0) ?> SO Terkunci
+      <?= esc(lang('Warehouse.dashboard.fg_alloc_badge', ['qty' => $fmtQty($fgAlloc['total_qty_locked'] ?? '0'), 'count' => (int) ($fgAlloc['so_count'] ?? 0)])) ?>
     </span>
   </div>
 
   <?php if (($fgAlloc['rows'] ?? []) === []): ?>
     <div class="jfn-empty-state py-4">
-      <p class="fw-bold mb-1" style="font-size: 16px;">Belum ada stok barang jadi terkunci pada WH-FG.</p>
-      <p class="jfn-caption mb-0">Alokasi akan muncul otomatis setelah hasil inspeksi masuk melalui IR Receipt.</p>
+      <p class="fw-bold mb-1" style="font-size: 16px;"><?= esc(lang('Warehouse.dashboard.fg_alloc_empty_title')) ?></p>
+      <p class="jfn-caption mb-0"><?= esc(lang('Warehouse.dashboard.fg_alloc_empty_desc')) ?></p>
     </div>
   <?php else: ?>
     <div class="row g-3 mb-3">
@@ -623,6 +628,17 @@ $initialChartPayload = [
 <?= $this->section('scripts') ?>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
+    const I18N = <?= json_encode([
+        'trendIn'            => lang('Warehouse.dashboard.trend_subtitle_in'),
+        'trendOut'           => lang('Warehouse.dashboard.trend_subtitle_out'),
+        'totalBatch'         => lang('Warehouse.dashboard.age_total_batch'),
+        'monitorNoteEmpty'   => lang('Warehouse.dashboard.monitor_note_empty'),
+        'monitorNotePartial' => lang('Warehouse.dashboard.monitor_note_partial'),
+        'monitorNoteAll'     => lang('Warehouse.dashboard.monitor_note_all'),
+        'pendingToast'       => lang('Warehouse.dashboard.pending_feature_toast'),
+        'defaultPendingName' => lang('Warehouse.dashboard.default_pending_name'),
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
+
     const jsonEl = document.getElementById('jfnWarehouseDashboardJson');
     if (!jsonEl) return;
 
@@ -671,7 +687,7 @@ $initialChartPayload = [
         const prefix = JfnERP.escapeHtml(trend.subtitle_prefix || '');
         const safeUnit = JfnERP.escapeHtml(unitLabel);
         subtitleEl.innerHTML =
-          `${prefix} — Total: Masuk <strong>${JfnERP.escapeHtml(totalInStr)} ${safeUnit}</strong> • Keluar <strong>${JfnERP.escapeHtml(totalOutStr)} ${safeUnit}</strong>`;
+          `${prefix} — Total: ${JfnERP.escapeHtml(I18N.trendIn)} <strong>${JfnERP.escapeHtml(totalInStr)} ${safeUnit}</strong> • ${JfnERP.escapeHtml(I18N.trendOut)} <strong>${JfnERP.escapeHtml(totalOutStr)} ${safeUnit}</strong>`;
       }
 
       svg.replaceChildren();
@@ -834,7 +850,7 @@ $initialChartPayload = [
         fill: '#374151',
         'font-family': 'Plus Jakarta Sans, sans-serif',
       });
-      subText.textContent = 'Total Batch';
+      subText.textContent = I18N.totalBatch;
       svg.appendChild(subText);
     }
 
@@ -915,11 +931,14 @@ $initialChartPayload = [
 
       if (limitNote) {
         if (matchedCount === 0) {
-          limitNote.textContent = 'Tidak ada batch untuk filter yang dipilih.';
+          limitNote.textContent = I18N.monitorNoteEmpty;
         } else if (matchedCount > MAX_URGENT_ROWS) {
-          limitNote.textContent = `Menampilkan ${shownCount} dari ${matchedCount} batch paling mendesak (urutan FEFO).`;
+          limitNote.textContent = I18N.monitorNotePartial
+            .replace('{shown}', String(shownCount))
+            .replace('{total}', String(matchedCount));
         } else {
-          limitNote.textContent = `Menampilkan ${shownCount} batch paling mendesak (urutan FEFO).`;
+          limitNote.textContent = I18N.monitorNoteAll
+            .replace('{shown}', String(shownCount));
         }
       }
 
@@ -943,8 +962,8 @@ $initialChartPayload = [
     document.querySelectorAll('[data-pending-feature]').forEach((link) => {
       link.addEventListener('click', (e) => {
         e.preventDefault();
-        const featureName = link.dataset.pendingFeature || 'Fitur ini';
-        JfnERP.toast(`Halaman ${featureName} sedang disiapkan.`, 'info');
+        const featureName = link.dataset.pendingFeature || I18N.defaultPendingName;
+        JfnERP.toast(I18N.pendingToast.replace('{feature}', featureName), 'info');
       });
     });
   });

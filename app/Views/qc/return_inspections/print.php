@@ -171,7 +171,36 @@ if ($inspAt !== '-') {
         <div class="do-print-sig-title"><?= esc(lang('QualityLogistics.return_inspections.print_sig_ack')) ?></div>
         <div class="do-print-sig-role"><?= esc(lang('QualityLogistics.return_inspections.print_sig_mgr_role')) ?></div>
       </div>
-      <div class="do-print-sig-line"><?= esc(lang('QualityLogistics.return_inspections.print_sig_placeholder')) ?></div>
+      <?php
+      $prodSig = \App\Modules\D4\Services\D4PdfService::resolveProductionSignature(
+          'return_inspections',
+          (int) ($irr['id'] ?? 0),
+          (string) ($irr['ir_return_number'] ?? ''),
+          '',
+          72
+      );
+      if ($prodSig === null && ! empty($row['approved_by']) && $srId > 0) {
+          $prodSig = [
+              'html' => \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+                  'sales_returns',
+                  $srId,
+                  'APPROVED',
+                  (int) $row['approved_by'],
+                  isset($row['approved_at']) ? (string) $row['approved_at'] : null,
+                  (string) ($row['return_number'] ?? ''),
+                  $status,
+                  72
+              ),
+              'name' => (string) ($row['approved_by_name'] ?? 'Manager Sales'),
+          ];
+      }
+      ?>
+      <?php if ($prodSig !== null): ?>
+        <?= $prodSig['html'] ?>
+        <div class="do-print-sig-line"><?= esc($prodSig['name']) ?></div>
+      <?php else: ?>
+        <div class="do-print-sig-line"><?= esc(lang('QualityLogistics.return_inspections.print_sig_placeholder')) ?></div>
+      <?php endif; ?>
     </div>
   </div>
 </div>

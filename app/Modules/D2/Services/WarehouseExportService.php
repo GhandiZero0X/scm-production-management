@@ -262,7 +262,59 @@ class WarehouseExportService
                 );
                 $orientation = 'landscape';
                 $footerLeft  = 'Dicetak oleh: ' . $downloader . ' • ' . $printedAt;
-                $content     = $this->renderDompdf($htmlPreview, $orientation, $footerLeft);
+                $spbbId      = (int) ($dataset['entity_id'] ?? $filters['spbb_id'] ?? 0);
+                if ($normalizedType === self::TYPE_SPBB && $scope === self::SCOPE_SINGLE_SPBB && $spbbId > 0) {
+                    $spbbPreview = is_array($dataset['spbb_preview'] ?? null) ? $dataset['spbb_preview'] : [];
+                    $spbbData    = is_array($spbbPreview['spbb'] ?? null) ? $spbbPreview['spbb'] : $spbbPreview;
+                    $docNo       = (string) ($dataset['document_number'] ?? $spbbData['spbb_number'] ?? ('SPBB-' . $spbbId));
+                    $canonical   = [
+                        'entity'      => 'spbb_documents',
+                        'id'          => $spbbId,
+                        'spbb_number' => $docNo,
+                        'status'      => (string) ($spbbData['status'] ?? ''),
+                        'posted_by'   => (string) ($spbbData['posted_by'] ?? ''),
+                        'posted_at'   => (string) ($spbbData['posted_at'] ?? ''),
+                        'updated_at'  => (string) ($spbbData['updated_at'] ?? ''),
+                    ];
+                    $issued  = (new \App\Services\DocumentVerificationService())->issueOrGetPdf(
+                        'spbb_documents',
+                        $spbbId,
+                        $docNo,
+                        $canonical,
+                        fn(): string => $this->renderDompdf($htmlPreview, $orientation, $footerLeft),
+                        $userId > 0 ? $userId : null
+                    );
+                    $content = $issued['bytes'];
+                } elseif ($normalizedType === self::TYPE_SPBB && $scope === self::SCOPE_RECAP_BY_PRO && (int) ($dataset['entity_id'] ?? $filters['pro_id'] ?? 0) > 0) {
+                    $proEntityId = (int) ($dataset['entity_id'] ?? $filters['pro_id'] ?? 0);
+                    $spbbPreview = is_array($dataset['spbb_preview'] ?? null) ? $dataset['spbb_preview'] : [];
+                    $proData     = is_array($spbbPreview['pro'] ?? null) ? $spbbPreview['pro'] : [];
+                    $docNo       = (string) ($dataset['document_number'] ?? $proData['pro_number'] ?? ('PRO-' . $proEntityId));
+                    $spbbIds     = array_map(
+                        static fn(array $d): int => (int) ($d['id'] ?? $d['spbb_id'] ?? 0),
+                        is_array($proData['spbb_documents'] ?? null) ? $proData['spbb_documents'] : []
+                    );
+                    sort($spbbIds);
+                    $canonical   = [
+                        'entity'         => 'production_orders',
+                        'scope'          => self::SCOPE_RECAP_BY_PRO,
+                        'id'             => $proEntityId,
+                        'pro_number'     => $docNo,
+                        'spbb_ids'       => $spbbIds,
+                        'row_count'      => (int) ($dataset['row_count'] ?? 0),
+                    ];
+                    $issued  = (new \App\Services\DocumentVerificationService())->issueOrGetPdf(
+                        'production_orders',
+                        $proEntityId,
+                        $docNo . '_REKAP',
+                        $canonical,
+                        fn(): string => $this->renderDompdf($htmlPreview, $orientation, $footerLeft),
+                        $userId > 0 ? $userId : null
+                    );
+                    $content = $issued['bytes'];
+                } else {
+                    $content = $this->renderDompdf($htmlPreview, $orientation, $footerLeft);
+                }
                 $mimeType    = 'application/pdf';
             }
         } catch (DomainValidationException $e) {
@@ -1442,9 +1494,9 @@ class WarehouseExportService
         $safeFilter  = $this->esc($filterText);
 
         if ($scope === self::SCOPE_RECAP_BY_PRO) {
-            $docTitle   = 'REKAP SURAT PENGELUARAN BAHAN BAKU';
+            $docTitle   = lang('Warehouse.spbb.pdf_title_recap');
             $docCode    = (string) ($pro['pro_number'] ?? '');
-            $docBadge   = 'GABUNGAN SEMUA LEVEL WO';
+            $docBadge   = lang('Warehouse.spbb.pdf_badge_recap');
             $proNumber  = $docCode !== '' ? $this->esc($docCode) : '-';
             $fgLabel    = $this->esc(trim((string) ($pro['fg_code'] ?? '') . ' • ' . (string) ($pro['fg_name'] ?? '')));
             $proCount   = (int) ($pro['spbb_count'] ?? 1);
@@ -1455,44 +1507,61 @@ class WarehouseExportService
 
             $letterheadHtml = $this->renderPdfPartial('pdf/_official_letterhead.php', [
                 'logoDataUri'  => $safeLogo,
-                'divisionName' => 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI GUDANG & INVENTARIS',
+                'divisionName' => lang('Warehouse.spbb.pdf_division_full'),
                 'docTitle'     => $docTitle,
                 'docNumber'    => $docCode,
                 'docSubtitle'  => $docBadge,
             ]);
 
+            $lblProNo    = $this->esc(lang('Warehouse.spbb.col_pro_no') . ':');
+            $lblFg       = $this->esc(lang('Warehouse.spbb.pdf_fg_label'));
+            $lblTarget   = $this->esc(lang('Warehouse.spbb.pdf_target_label'));
+            $lblTotDocs  = $this->esc(lang('Warehouse.spbb.pdf_total_docs_label'));
+            $valTotDocs  = $this->esc(lang('Warehouse.spbb.pdf_total_docs_val', ['count' => $proCount]));
+            $lblPeriod   = $this->esc(lang('Warehouse.spbb.pdf_posting_period'));
+            $lblOrigWh   = $this->esc(lang('Warehouse.spbb.pdf_origin_wh'));
+
             $summaryLeft = <<<HTML
-              <div><span class="jfn-muted">No. PRO:</span> <strong class="jfn-mono">{$proNumber}</strong></div>
-              <div><span class="jfn-muted">Produk Jadi:</span> <strong>{$fgLabel}</strong></div>
-              <div><span class="jfn-muted">Target Produksi:</span> <strong>{$targetQty}</strong></div>
+              <div><span class="jfn-muted">{$lblProNo}</span> <strong class="jfn-mono">{$proNumber}</strong></div>
+              <div><span class="jfn-muted">{$lblFg}</span> <strong>{$fgLabel}</strong></div>
+              <div><span class="jfn-muted">{$lblTarget}</span> <strong>{$targetQty}</strong></div>
             HTML;
 
             $summaryRight = <<<HTML
-              <div><span class="jfn-muted">Total Dokumen SPBB:</span> <strong>{$proCount} Dokumen</strong></div>
-              <div><span class="jfn-muted">Periode Posting:</span> <strong>{$this->esc($periodText)}</strong></div>
-              <div><span class="jfn-muted">Gudang Asal:</span> <strong class="jfn-mono">WH-RM</strong></div>
+              <div><span class="jfn-muted">{$lblTotDocs}</span> <strong>{$valTotDocs}</strong></div>
+              <div><span class="jfn-muted">{$lblPeriod}</span> <strong>{$this->esc($periodText)}</strong></div>
+              <div><span class="jfn-muted">{$lblOrigWh}</span> <strong class="jfn-mono">WH-RM</strong></div>
             HTML;
 
-            $theadHtml = <<<'HTML'
+            $hSpbbType = $this->esc(lang('Warehouse.spbb.pdf_col_spbb_type'));
+            $hWoLevel  = $this->esc(lang('Warehouse.spbb.col_wo_level'));
+            $hRawMat   = $this->esc(lang('Warehouse.spbb.pdf_col_raw_material'));
+            $hBatchExp = $this->esc(lang('Warehouse.spbb.pdf_col_batch_exp'));
+            $hFlowLoc  = $this->esc(lang('Warehouse.spbb.pdf_col_flow_loc'));
+            $hQtyOut   = $this->esc(lang('Warehouse.spbb.pdf_col_qty_out'));
+            $hUnit     = $this->esc(lang('Warehouse.spbb.col_unit'));
+
+            $theadHtml = <<<HTML
               <tr>
                 <th style="width:4%;" class="num">No</th>
-                <th style="width:16%;">No. SPBB &amp; Tipe</th>
-                <th style="width:12%;">Level WO</th>
-                <th style="width:20%;">Bahan Baku</th>
-                <th style="width:14%;">Batch/Lot &amp; Exp</th>
-                <th style="width:18%;">Alur &amp; Lokasi</th>
-                <th style="width:9%;" class="num">Qty Keluar</th>
-                <th style="width:7%;" class="jfn-center">Satuan</th>
+                <th style="width:16%;">{$hSpbbType}</th>
+                <th style="width:12%;">{$hWoLevel}</th>
+                <th style="width:20%;">{$hRawMat}</th>
+                <th style="width:14%;">{$hBatchExp}</th>
+                <th style="width:18%;">{$hFlowLoc}</th>
+                <th style="width:9%;" class="num">{$hQtyOut}</th>
+                <th style="width:7%;" class="jfn-center">{$hUnit}</th>
               </tr>
             HTML;
 
             $tbodyHtml = '';
+            $lblParent = $this->esc(lang('Warehouse.spbb.pdf_parent_prefix'));
             foreach (($pro['consolidated_rows'] ?? []) as $idx => $crow) {
                 $no         = $idx + 1;
                 $cNum       = $this->esc((string) ($crow['spbb_number'] ?? ''));
                 $cType      = strtoupper((string) ($crow['spbb_type'] ?? 'AWAL'));
                 $parentText = ! empty($crow['parent_spbb_number'])
-                    ? ' &bull; Induk: ' . $this->esc((string) $crow['parent_spbb_number'])
+                    ? ' &bull; ' . $lblParent . ' ' . $this->esc((string) $crow['parent_spbb_number'])
                     : '';
                 $woType     = $this->esc((string) ($crow['wo_type'] ?? ''));
                 $lvlName    = $this->esc((string) ($crow['level_name'] ?? ''));
@@ -1536,7 +1605,8 @@ class WarehouseExportService
                     $nType = $this->esc((string) ($n['spbb_type'] ?? ''));
                     $nNum  = $this->esc((string) ($n['spbb_number'] ?? ''));
                     $nTxt  = $this->esc((string) ($n['notes'] ?? ''));
-                    $notesHtml .= "<div><strong>Catatan {$nType} (<span class=\"jfn-mono\">{$nNum}</span>):</strong> {$nTxt}</div>";
+                    $nLabel = $this->esc(lang('Warehouse.spbb.pdf_notes_recap', ['type' => (string) ($n['spbb_type'] ?? '')]));
+                    $notesHtml .= "<div><strong>{$nLabel} (<span class=\"jfn-mono\">{$nNum}</span>):</strong> {$nTxt}</div>";
                 }
                 $notesHtml .= '</div>';
             }
@@ -1598,8 +1668,8 @@ class WarehouseExportService
 
             $sigColumns = [
                 [
-                    'label' => 'Diserahkan Oleh,',
-                    'unit'  => 'Staff Gudang (WH-RM)',
+                    'label' => $this->esc(lang('Warehouse.spbb.pdf_sig_given')),
+                    'unit'  => $this->esc(lang('Warehouse.spbb.pdf_sig_unit_wh')),
                     'qr'    => $qrWhRecap,
                     'name'  => $signWhDisplay,
                 ],
@@ -1618,8 +1688,8 @@ class WarehouseExportService
                     48
                 );
                 $sigColumns[] = [
-                    'label' => 'Diterima Oleh,',
-                    'unit'  => 'Staff Produksi',
+                    'label' => $this->esc(lang('Warehouse.spbb.pdf_sig_received')),
+                    'unit'  => $this->esc(lang('Warehouse.spbb.pdf_sig_unit_prod')),
                     'qr'    => $qrProdRecap,
                     'name'  => $signProdDisplay,
                 ];
@@ -1640,8 +1710,8 @@ class WarehouseExportService
                     : '<div class="jfn-sig-space"></div>';
 
                 $sigColumns[] = [
-                    'label' => 'Diterima Oleh,',
-                    'unit'  => 'Tim Quality Control',
+                    'label' => $this->esc(lang('Warehouse.spbb.pdf_sig_received')),
+                    'unit'  => $this->esc(lang('Warehouse.spbb.pdf_sig_unit_qc')),
                     'qr'    => $qrQcRecap,
                     'name'  => $signQcDisplay,
                 ];
@@ -1699,7 +1769,7 @@ class WarehouseExportService
             foreach (array_values($docs) as $i => $doc) {
                 $pageNo      = $i + 1;
                 $breakClass  = $i < $totalDocs - 1 ? ' spbb-sheet-break' : '';
-                $pageBadge   = "Lembar {$pageNo} dari {$totalDocs}";
+                $pageBadge   = lang('Warehouse.spbb.pdf_page_of', ['page' => $pageNo, 'total' => $totalDocs]);
                 $sheetsHtml .= $this->renderSingleSpbbSheetHtml(
                     $doc,
                     $pro,
@@ -1781,17 +1851,17 @@ class WarehouseExportService
         string $breakClass = '',
         ?string $pageBadge = null
     ): string {
-        $docTitle  = 'SURAT PENGELUARAN BAHAN BAKU';
+        $docTitle  = lang('Warehouse.spbb.pdf_title_single');
         $docCode   = (string) ($spbb['spbb_number'] ?? '');
         $spbbType  = strtoupper((string) ($spbb['spbb_type'] ?? 'AWAL'));
-        $docBadge  = $spbbType === 'LANJUTAN' ? 'SPBB LANJUTAN' : 'SPBB AWAL';
+        $docBadge  = $spbbType === 'LANJUTAN' ? lang('Warehouse.spbb.badge_lanjutan') : lang('Warehouse.spbb.badge_awal');
         if ($pageBadge !== null) {
             $docBadge .= ' • ' . $pageBadge;
         }
 
         $letterheadHtml = $this->renderPdfPartial('pdf/_official_letterhead.php', [
             'logoDataUri'  => $safeLogo,
-            'divisionName' => 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI GUDANG & INVENTARIS',
+            'divisionName' => lang('Warehouse.spbb.pdf_division_full'),
             'docTitle'     => $docTitle,
             'docNumber'    => $docCode,
             'docSubtitle'  => $docBadge,
@@ -1803,33 +1873,46 @@ class WarehouseExportService
         $lvlName   = $this->esc((string) ($spbb['level_name'] ?? '-'));
         $postedAt  = $this->esc($this->formatWibDateTime((string) ($spbb['posted_at'] ?? ''), false));
         $flowText  = 'WH-RM &#8594; WH-PROD';
+        $lblPro    = $this->esc(lang('Warehouse.spbb.col_pro_no') . ':');
+        $lblWo     = $this->esc(lang('Warehouse.spbb.col_wo_no') . ':');
+        $lblParent = $this->esc(lang('Warehouse.spbb.pdf_parent_spbb'));
+        $lblReq    = $this->esc(lang('Warehouse.spbb.pdf_requester'));
+        $lblPostDt = $this->esc(lang('Warehouse.spbb.pdf_posting_date'));
+        $lblFlow   = $this->esc(lang('Warehouse.spbb.pdf_wh_flow'));
+        $lblTarget = $this->esc(lang('Warehouse.spbb.pdf_target_prod'));
         $thirdLeft = $spbbType === 'LANJUTAN'
-            ? '<div><span class="jfn-muted">SPBB Induk:</span> <strong class="jfn-mono">' . $this->esc((string) ($spbb['parent_spbb_number'] ?? '-')) . '</strong></div>'
-            : '<div><span class="jfn-muted">Pemohon:</span> <strong>' . $this->esc((string) ($spbb['requested_by_name'] ?? '-')) . '</strong></div>';
+            ? '<div><span class="jfn-muted">' . $lblParent . '</span> <strong class="jfn-mono">' . $this->esc((string) ($spbb['parent_spbb_number'] ?? '-')) . '</strong></div>'
+            : '<div><span class="jfn-muted">' . $lblReq . '</span> <strong>' . $this->esc((string) ($spbb['requested_by_name'] ?? '-')) . '</strong></div>';
 
         $summaryLeft = <<<HTML
-          <div><span class="jfn-muted">No. PRO:</span> <strong class="jfn-mono">{$proNumber}</strong></div>
-          <div><span class="jfn-muted">No. WO:</span> <strong class="jfn-mono">{$woNumber}</strong> ({$lvlName})</div>
+          <div><span class="jfn-muted">{$lblPro}</span> <strong class="jfn-mono">{$proNumber}</strong></div>
+          <div><span class="jfn-muted">{$lblWo}</span> <strong class="jfn-mono">{$woNumber}</strong> ({$lvlName})</div>
           {$thirdLeft}
         HTML;
 
         $summaryRight = <<<HTML
-          <div><span class="jfn-muted">Tanggal Posting:</span> <strong>{$postedAt}</strong></div>
-          <div><span class="jfn-muted">Alur Gudang:</span> <strong class="jfn-mono">{$flowText}</strong></div>
-          <div><span class="jfn-muted">Produk Target:</span> <strong>{$fgLabel}</strong></div>
+          <div><span class="jfn-muted">{$lblPostDt}</span> <strong>{$postedAt}</strong></div>
+          <div><span class="jfn-muted">{$lblFlow}</span> <strong class="jfn-mono">{$flowText}</strong></div>
+          <div><span class="jfn-muted">{$lblTarget}</span> <strong>{$fgLabel}</strong></div>
         HTML;
 
-        $destHead  = 'Tujuan (WH-PROD)';
+        $destHead  = $this->esc(lang('Warehouse.spbb.pdf_col_dest'));
+        $hRawMat   = $this->esc(lang('Warehouse.spbb.pdf_col_raw_material'));
+        $hBatch    = $this->esc(lang('Warehouse.dashboard.col_batch_lot'));
+        $hExpiry   = $this->esc(lang('Warehouse.spbb.col_expiry'));
+        $hOrigin   = $this->esc(lang('Warehouse.spbb.pdf_col_origin'));
+        $hQtyOut   = $this->esc(lang('Warehouse.spbb.pdf_col_qty_out'));
+        $hUnit     = $this->esc(lang('Warehouse.spbb.col_unit'));
         $theadHtml = <<<HTML
           <tr>
             <th style="width:4%;" class="num">No</th>
-            <th style="width:28%;">Bahan Baku</th>
-            <th style="width:16%;">Batch/Lot</th>
-            <th style="width:12%;">Tgl Kedaluwarsa</th>
-            <th style="width:12%;">Asal (WH-RM)</th>
+            <th style="width:28%;">{$hRawMat}</th>
+            <th style="width:16%;">{$hBatch}</th>
+            <th style="width:12%;">{$hExpiry}</th>
+            <th style="width:12%;">{$hOrigin}</th>
             <th style="width:12%;">{$destHead}</th>
-            <th style="width:10%;" class="num">Qty Keluar</th>
-            <th style="width:6%;" class="jfn-center">Satuan</th>
+            <th style="width:10%;" class="num">{$hQtyOut}</th>
+            <th style="width:6%;" class="jfn-center">{$hUnit}</th>
           </tr>
         HTML;
 
@@ -1860,7 +1943,8 @@ class WarehouseExportService
 
         $notesHtml = '';
         if (! empty($spbb['request_notes'])) {
-            $notesHtml = '<div class="notes-box"><strong>Catatan Pengeluaran:</strong> '
+            $lblNote = $this->esc(lang('Warehouse.spbb.pdf_notes_issue'));
+            $notesHtml = '<div class="notes-box"><strong>' . $lblNote . '</strong> '
                 . $this->esc((string) $spbb['request_notes']) . '</div>';
         }
 
@@ -1869,7 +1953,7 @@ class WarehouseExportService
             ? '( ' . $this->esc($rawWhSign) . ' )'
             : '( ............................ )';
 
-        $recvUnit    = 'Staff Produksi';
+        $recvUnit    = $this->esc(lang('Warehouse.spbb.pdf_sig_unit_prod'));
         $rawProdName = trim((string) ($spbb['requested_by_name'] ?? $signers['production'] ?? ''));
         $signRecv    = $rawProdName !== '' && $rawProdName !== '-'
             ? '( ' . $this->esc($rawProdName) . ' )'
@@ -1899,20 +1983,23 @@ class WarehouseExportService
             52
         );
 
+        $sigGiven    = $this->esc(lang('Warehouse.spbb.pdf_sig_given'));
+        $sigUnitWh   = $this->esc(lang('Warehouse.spbb.pdf_sig_unit_wh'));
+        $sigReceived = $this->esc(lang('Warehouse.spbb.pdf_sig_received'));
         $signatureHtml = <<<HTML
           <div class="jfn-keep-together">
             {$notesHtml}
             <table class="jfn-sig-table">
               <tr>
                 <td style="width:50%;">
-                  <div class="jfn-sig-label">Diserahkan Oleh,</div>
-                  <div class="jfn-sig-unit">Staff Gudang (WH-RM)</div>
+                  <div class="jfn-sig-label">{$sigGiven}</div>
+                  <div class="jfn-sig-unit">{$sigUnitWh}</div>
                   {$qrWh}
                   <div class="jfn-sig-line"></div>
                   <div class="jfn-sig-name">{$signWh}</div>
                 </td>
                 <td style="width:50%;">
-                  <div class="jfn-sig-label">Diterima Oleh,</div>
+                  <div class="jfn-sig-label">{$sigReceived}</div>
                   <div class="jfn-sig-unit">{$recvUnit}</div>
                   {$qrRecv}
                   <div class="jfn-sig-line"></div>

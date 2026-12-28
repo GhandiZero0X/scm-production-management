@@ -160,7 +160,7 @@ $inspAtText  = formatDisplayWib((string) ($ir['inspected_at'] ?? ''), 'd/m/Y H:i
 
   <table class="sign-table">
     <tr>
-      <td>
+      <td style="width:100%; text-align:center;">
         <div><?= esc(lang('QualityLogistics.inspection_reports.print_sig_checked')) ?></div>
         <?= \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
             'inspection_reports',
@@ -174,12 +174,6 @@ $inspAtText  = formatDisplayWib((string) ($ir['inspected_at'] ?? ''), 'd/m/Y H:i
         ) ?>
         <div class="sign-name"><?= esc((string) ($ir['inspector_name'] ?? 'QC Inspector')) ?></div>
         <div style="font-size:7pt; color:#475569; margin-top:2px;"><?= esc(lang('QualityLogistics.inspection_reports.print_sig_inspector_role')) ?></div>
-      </td>
-      <td>
-        <div><?= esc(lang('QualityLogistics.inspection_reports.print_sig_ack')) ?></div>
-        <div class="sign-space"></div>
-        <div class="sign-name">( _____________________ )</div>
-        <div style="font-size:7pt; color:#475569; margin-top:2px;"><?= esc(lang('QualityLogistics.inspection_reports.print_sig_mgr_role')) ?></div>
       </td>
     </tr>
   </table>

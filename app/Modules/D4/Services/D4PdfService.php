@@ -51,13 +51,24 @@ final class D4PdfService
             $safeFilename .= '.pdf';
         }
 
-        $pdf = self::renderHtml($html, $paper, $orientation);
+        return self::responseInlineBytes($response, self::renderHtml($html, $paper, $orientation), $filename);
+    }
+
+    public static function responseInlineBytes(
+        ResponseInterface $response,
+        string $pdfBytes,
+        string $filename
+    ): ResponseInterface {
+        $safeFilename = preg_replace('/[^a-zA-Z0-9._-]/', '_', $filename) ?? 'dokumen.pdf';
+        if (! str_ends_with(strtolower($safeFilename), '.pdf')) {
+            $safeFilename .= '.pdf';
+        }
 
         return $response
             ->setHeader('Content-Type', 'application/pdf')
             ->setHeader('Content-Disposition', 'inline; filename="' . $safeFilename . '"')
             ->setHeader('Cache-Control', 'private, max-age=0, must-revalidate')
-            ->setBody($pdf);
+            ->setBody($pdfBytes);
     }
 
     public static function logoDataUri(): string
@@ -73,5 +84,49 @@ final class D4PdfService
         }
 
         return 'data:image/png;base64,' . base64_encode($raw);
+    }
+
+    /**
+     * Ambil tanda tangan QR Production untuk dokumen QC (IR/QCI/IRR).
+     * Identitas QR memakai dokumen asli (entityType, entityId, docNumber, status) dengan role PRODUCTION,
+     * sementara nama/user penanda tangan diambil dari Production Staff (SPBB terkait).
+     *
+     * @return array{html: string, name: string}|null
+     */
+    public static function resolveProductionSignature(
+        string $entityType,
+        int $entityId,
+        string $docNumber = '',
+        string $status = '',
+        int $sizePx = 60
+    ): ?array {
+        if ($entityId <= 0) {
+            return null;
+        }
+        try {
+            $db = \Config\Database::connect();
+            $signer = \App\Services\DocumentQrSignatureService::findLinkedProductionSigner($db, $entityType, $entityId);
+            if ($signer === null) {
+                return null;
+            }
+
+            $qrHtml = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+                $entityType,
+                $entityId,
+                'PRODUCTION',
+                $signer['signer_user_id'],
+                $signer['signed_at'],
+                $docNumber,
+                $status,
+                $sizePx
+            );
+
+            return [
+                'html' => $qrHtml,
+                'name' => $signer['signer_name'],
+            ];
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

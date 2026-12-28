@@ -86,6 +86,12 @@ $statusChipClass = $result === 'TIDAK_LULUS'
         <span class="do-print-k"><?= esc(lang('QualityLogistics.line_inspections.col_pro_no')) ?></span>
         <span class="do-print-v do-print-mono"><?= esc((string) ($record['pro_number'] ?? '-')) ?></span>
       </div>
+      <?php if (! empty($record['batch_number'])): ?>
+      <div class="do-print-kv">
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.line_inspections.modal_detail_batch')) ?></span>
+        <span class="do-print-v do-print-mono"><?= esc((string) $record['batch_number']) ?></span>
+      </div>
+      <?php endif; ?>
     </div>
 
     <div class="do-print-box">
@@ -102,6 +108,12 @@ $statusChipClass = $result === 'TIDAK_LULUS'
         <span class="do-print-k"><?= esc(lang('QualityLogistics.line_inspections.print_time')) ?></span>
         <span class="do-print-v do-print-mono"><?= esc($inspDateFormatted) ?></span>
       </div>
+      <?php if (($record['wo_type'] ?? '') === 'L3' && (($record['sample_weight_min_g'] ?? null) !== null || ($record['sample_weight_avg_g'] ?? null) !== null)): ?>
+      <div class="do-print-kv">
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.line_inspections.sample_weight_title')) ?></span>
+        <span class="do-print-v do-print-mono"><?= esc(lang('QualityLogistics.line_inspections.sample_weight_min_short')) ?> <?= esc((string) ($record['sample_weight_min_g'] ?? '-')) ?> g / <?= esc(lang('QualityLogistics.line_inspections.sample_weight_avg_short')) ?> <?= esc((string) ($record['sample_weight_avg_g'] ?? '-')) ?> g</span>
+      </div>
+      <?php endif; ?>
     </div>
   </div>
 
@@ -142,6 +154,28 @@ $statusChipClass = $result === 'TIDAK_LULUS'
     <?= esc(! empty($record['notes']) ? (string) $record['notes'] : lang('QualityLogistics.line_inspections.empty_notes')) ?>
   </div>
 
+  <?php $qcUsedList = is_array($record['qc_consumables'] ?? null) ? $record['qc_consumables'] : []; ?>
+  <?php if ($qcUsedList !== []): ?>
+  <table class="do-print-table" style="margin-top: 12px; margin-bottom: 12px;">
+    <thead>
+      <tr>
+        <th style="width:40px; text-align:center;">No</th>
+        <th><?= esc(lang('QualityLogistics.line_inspections.modal_detail_qc_used')) ?></th>
+        <th style="width:140px; text-align:right;"><?= esc(lang('QualityLogistics.line_inspections.col_qty_used')) ?></th>
+      </tr>
+    </thead>
+    <tbody>
+      <?php foreach ($qcUsedList as $qIdx => $qc): ?>
+      <tr>
+        <td style="text-align:center;"><?= $qIdx + 1 ?></td>
+        <td><strong class="do-print-mono"><?= esc((string) ($qc['item_code'] ?? '')) ?></strong> <?= esc((string) ($qc['item_name'] ?? '')) ?></td>
+        <td style="text-align:right;" class="do-print-mono"><?= esc(rtrim(rtrim(number_format((float) ($qc['qty_used'] ?? 0), 4, ',', '.'), '0'), ',')) ?> <?= esc((string) ($qc['unit_code'] ?? '')) ?></td>
+      </tr>
+      <?php endforeach; ?>
+    </tbody>
+  </table>
+  <?php endif; ?>
+
   <div class="do-print-signatures" style="grid-template-columns: repeat(2, 1fr);">
     <div class="do-print-sig-box">
       <div>
@@ -165,7 +199,21 @@ $statusChipClass = $result === 'TIDAK_LULUS'
         <div class="do-print-sig-title"><?= esc(lang('QualityLogistics.line_inspections.print_sig_ack')) ?></div>
         <div class="do-print-sig-role"><?= esc(lang('QualityLogistics.line_inspections.print_sig_spv_role')) ?></div>
       </div>
-      <div class="do-print-sig-line"><?= esc(lang('QualityLogistics.line_inspections.print_sig_placeholder')) ?></div>
+      <?php
+      $prodSig = \App\Modules\D4\Services\D4PdfService::resolveProductionSignature(
+          'wo_qc_inspections',
+          (int) ($record['id'] ?? 0),
+          (string) ($record['inspection_number'] ?? ''),
+          '',
+          72
+      );
+      ?>
+      <?php if ($prodSig !== null): ?>
+        <?= $prodSig['html'] ?>
+        <div class="do-print-sig-line"><?= esc($prodSig['name']) ?></div>
+      <?php else: ?>
+        <div class="do-print-sig-line"><?= esc(lang('QualityLogistics.line_inspections.print_sig_placeholder')) ?></div>
+      <?php endif; ?>
     </div>
   </div>
 </div>

@@ -58,7 +58,7 @@ class ReceivingRmController extends BaseController
         $sidebar  = $this->resolveSidebar($roleCode);
 
         return view('warehouse/receiving/index', [
-            'title'        => 'Receiving Bahan Baku (RM) - PT Jatim Food Nusantara',
+            'title'        => lang('Warehouse.receiving.index_page_title'),
             'userName'     => session()->get('full_name'),
             'roleCode'     => $roleCode,
             'userRole'     => session()->get('role_name'),
@@ -69,8 +69,8 @@ class ReceivingRmController extends BaseController
             'notifCount'   => $sidebar['notif_count'],
             'canCreate'    => $roleCode === 'warehouse',
             'breadcrumbs'  => [
-                ['label' => 'Penerimaan & Produksi', 'url' => $dashUrl],
-                ['label' => 'Receiving RM', 'url' => null],
+                ['label' => lang('Warehouse.receiving.breadcrumb_parent'), 'url' => $dashUrl],
+                ['label' => lang('Warehouse.receiving.breadcrumb_receiving'), 'url' => null],
             ],
             'filters'      => $filters,
             'filterError'  => $filterError,
@@ -87,7 +87,7 @@ class ReceivingRmController extends BaseController
         $sidebar  = $this->resolveSidebar($roleCode);
 
         return view('warehouse/receiving/create', [
-            'title'        => 'Form Receiving Bahan Baku - PT Jatim Food Nusantara',
+            'title'        => lang('Warehouse.receiving.create_page_title'),
             'userName'     => session()->get('full_name'),
             'roleCode'     => $roleCode,
             'userRole'     => session()->get('role_name'),
@@ -97,8 +97,8 @@ class ReceivingRmController extends BaseController
             'badges'       => $sidebar['badges'],
             'notifCount'   => $sidebar['notif_count'],
             'breadcrumbs'  => [
-                ['label' => 'Receiving RM', 'url' => site_url('warehouse/receiving')],
-                ['label' => 'Buat Receiving Baru', 'url' => null],
+                ['label' => lang('Warehouse.receiving.breadcrumb_receiving'), 'url' => site_url('warehouse/receiving')],
+                ['label' => lang('Warehouse.receiving.breadcrumb_create'), 'url' => null],
             ],
             'formData'     => $formData,
         ]);
@@ -137,7 +137,7 @@ class ReceivingRmController extends BaseController
 
             $response = $this->apiCreated(
                 $created,
-                "Receiving {$created['receiving_number']} berhasil diposting ke WH-RM.",
+                lang('Warehouse.receiving.flash_posted', ['doc' => $created['receiving_number']]),
                 'D2'
             );
 
@@ -153,7 +153,7 @@ class ReceivingRmController extends BaseController
     {
         $receiving = Services::receivingRm()->getReceivingDetail($id);
         if ($receiving === null) {
-            throw PageNotFoundException::forPageNotFound("Dokumen Receiving RM #{$id} tidak ditemukan.");
+            throw PageNotFoundException::forPageNotFound(lang('Warehouse.receiving.err_not_found', ['id' => $id]));
         }
 
         $roleCode = (string) session()->get('role_code');
@@ -161,7 +161,7 @@ class ReceivingRmController extends BaseController
         $sidebar  = $this->resolveSidebar($roleCode);
 
         return view('warehouse/receiving/show', [
-            'title'        => 'Detail Receiving ' . $receiving['receiving_number'] . ' - PT Jatim Food Nusantara',
+            'title'        => lang('Warehouse.receiving.show_page_title', ['doc' => $receiving['receiving_number']]),
             'userName'     => session()->get('full_name'),
             'roleCode'     => $roleCode,
             'userRole'     => session()->get('role_name'),
@@ -171,8 +171,8 @@ class ReceivingRmController extends BaseController
             'badges'       => $sidebar['badges'],
             'notifCount'   => $sidebar['notif_count'],
             'breadcrumbs'  => [
-                ['label' => 'Receiving RM', 'url' => site_url('warehouse/receiving')],
-                ['label' => 'Detail ' . $receiving['receiving_number'], 'url' => null],
+                ['label' => lang('Warehouse.receiving.breadcrumb_receiving'), 'url' => site_url('warehouse/receiving')],
+                ['label' => lang('Warehouse.receiving.breadcrumb_detail', ['doc' => $receiving['receiving_number']]), 'url' => null],
             ],
             'receiving'    => $receiving,
         ]);

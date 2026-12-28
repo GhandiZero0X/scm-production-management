@@ -23,6 +23,26 @@ $bootstrapConfig = [
     'nearExpiryDays'         => $nearExpiryDays,
     'items'                  => $items,
     'locations'              => $locations,
+    'i18n'                   => [
+        'selectItem'      => lang('Warehouse.receiving.js_select_item'),
+        'selectLoc'       => lang('Warehouse.receiving.js_select_loc'),
+        'badgeEmpty'      => lang('Warehouse.receiving.js_badge_empty'),
+        'badgeGtReceipt'  => lang('Warehouse.receiving.js_badge_gt_receipt'),
+        'badgeInvalid'    => lang('Warehouse.receiving.js_badge_invalid'),
+        'badgeExpired'    => lang('Warehouse.receiving.age_expired'),
+        'badgeNearDays'   => lang('Warehouse.receiving.js_badge_near_days'),
+        'badgeActive'     => lang('Warehouse.receiving.age_active'),
+        'removeRow'       => lang('Warehouse.receiving.js_remove_row'),
+        'previewEmpty'    => lang('Warehouse.receiving.preview_empty'),
+        'minOneRow'       => lang('Warehouse.receiving.js_min_one_row'),
+        'resetToast'      => lang('Warehouse.receiving.js_reset_toast'),
+        'confirmTitle'    => lang('Warehouse.receiving.js_confirm_title'),
+        'confirmMsg'      => lang('Warehouse.receiving.js_confirm_msg'),
+        'confirmOk'       => lang('Warehouse.receiving.js_confirm_ok'),
+        'confirmCancel'   => lang('Warehouse.receiving.js_confirm_cancel'),
+        'submitting'      => lang('Warehouse.receiving.btn_submitting'),
+        'postedSuccess'   => lang('Warehouse.receiving.js_posted_success'),
+    ],
 ];
 ?>
 
@@ -75,14 +95,14 @@ $bootstrapConfig = [
 <!-- 1. Page Header -->
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Form Penerimaan Bahan Baku &mdash; <?= esc($previewReceivingNo) ?></h1>
+    <h1 class="jfn-h1"><?= esc(lang('Warehouse.receiving.create_heading', ['doc' => $previewReceivingNo])) ?></h1>
     <p class="jfn-caption mt-1 mb-0">
-      Catat penerimaan bahan baku ke Gudang WH-RM untuk membentuk Batch/Lot unik dan mutasi IN otomatis.
+      <?= esc(lang('Warehouse.receiving.create_subtitle')) ?>
     </p>
   </div>
   <div class="jfn-page-actions">
     <a href="<?= site_url('warehouse/receiving') ?>" class="btn-jfn-secondary">
-      &larr; Kembali ke Daftar
+      <?= esc(lang('Warehouse.receiving.back_to_list')) ?>
     </a>
   </div>
 </div>
@@ -92,18 +112,18 @@ $bootstrapConfig = [
   <input type="hidden" name="warehouse_code" value="<?= esc($warehouse['code']) ?>">
 
   <!-- 2. Panel 1 — Data Penerimaan -->
-  <section class="jfn-info-card mb-3" aria-label="Data Penerimaan">
+  <section class="jfn-info-card mb-3" aria-label="<?= esc(lang('Warehouse.receiving.sec1_title'), 'attr') ?>">
     <div class="jfn-card-header">
       <h2 class="jfn-section-title">
         <span class="jfn-step-num" aria-hidden="true">1</span>
-        <span>Data Dokumen Penerimaan</span>
+        <span><?= esc(lang('Warehouse.receiving.sec1_title')) ?></span>
       </h2>
     </div>
 
     <div class="row g-3 mb-3">
       <!-- Nomor Receiving (Locked Auto) -->
       <div class="col-12 col-md-6 col-xl-4">
-        <label class="form-label jfn-label">Nomor Receiving</label>
+        <label class="form-label jfn-label"><?= esc(lang('Warehouse.receiving.field_rcv_no')) ?></label>
         <div class="jfn-locked-field">
           <div class="jfn-locked-field-left">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary flex-shrink-0" aria-hidden="true">
@@ -111,13 +131,13 @@ $bootstrapConfig = [
             </svg>
             <span class="jfn-mono fw-semibold text-truncate" id="rcvPreviewNumber"><?= esc($previewReceivingNo) ?></span>
           </div>
-          <span class="jfn-chip jfn-chip-amber flex-shrink-0">Otomatis</span>
+          <span class="jfn-chip jfn-chip-amber flex-shrink-0"><?= esc(lang('Warehouse.receiving.badge_auto')) ?></span>
         </div>
       </div>
 
       <!-- Gudang Tujuan (Locked WH-RM) -->
       <div class="col-12 col-md-6 col-xl-4">
-        <label class="form-label jfn-label">Gudang Tujuan</label>
+        <label class="form-label jfn-label"><?= esc(lang('Warehouse.receiving.field_dest_wh')) ?></label>
         <div class="jfn-locked-field">
           <div class="jfn-locked-field-left">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary flex-shrink-0" aria-hidden="true">
@@ -130,7 +150,7 @@ $bootstrapConfig = [
 
       <!-- Tanggal Terima * -->
       <div class="col-12 col-md-6 col-xl-4">
-        <label for="inputReceiptDate" class="form-label jfn-label jfn-required">Tanggal Terima</label>
+        <label for="inputReceiptDate" class="form-label jfn-label jfn-required"><?= esc(lang('Warehouse.receiving.field_receipt_date')) ?></label>
         <input type="date"
                id="inputReceiptDate"
                name="receipt_date"
@@ -142,15 +162,15 @@ $bootstrapConfig = [
       <!-- Jenis Supplier * -->
       <?php $oldSupplierType = strtoupper((string) old('supplier_type', 'PERUSAHAAN')); ?>
       <div class="col-12 col-md-6 col-xl-4">
-        <label class="form-label jfn-label jfn-required">Jenis Supplier</label>
-        <div class="btn-group w-100 jfn-supplier-toggle" role="group" aria-label="Pilih Jenis Supplier">
+        <label class="form-label jfn-label jfn-required"><?= esc(lang('Warehouse.receiving.field_supplier_type')) ?></label>
+        <div class="btn-group w-100 jfn-supplier-toggle" role="group" aria-label="<?= esc(lang('Warehouse.receiving.field_supplier_type_aria'), 'attr') ?>">
           <input type="radio"
                  class="btn-check js-supplier-type"
                  name="supplier_type"
                  id="supplierTypePerusahaan"
                  value="PERUSAHAAN"
                  <?= $oldSupplierType !== 'UMKM' ? 'checked' : '' ?>>
-          <label class="btn btn-outline-secondary" for="supplierTypePerusahaan">Perusahaan</label>
+          <label class="btn btn-outline-secondary" for="supplierTypePerusahaan"><?= esc(lang('Warehouse.receiving.supplier_perusahaan')) ?></label>
 
           <input type="radio"
                  class="btn-check js-supplier-type"
@@ -158,44 +178,44 @@ $bootstrapConfig = [
                  id="supplierTypeUmkm"
                  value="UMKM"
                  <?= $oldSupplierType === 'UMKM' ? 'checked' : '' ?>>
-          <label class="btn btn-outline-secondary" for="supplierTypeUmkm">UMKM / Toko Kelontong</label>
+          <label class="btn btn-outline-secondary" for="supplierTypeUmkm"><?= esc(lang('Warehouse.receiving.supplier_umkm')) ?></label>
         </div>
       </div>
 
       <!-- No. Dokumen Supplier * (hanya untuk Perusahaan) -->
       <div class="col-12 col-md-6 col-xl-8 <?= $oldSupplierType === 'UMKM' ? 'd-none' : '' ?>" id="supplierDocRefWrapper">
-        <label for="inputSupplierDocRef" class="form-label jfn-label jfn-required">No. Dokumen Supplier</label>
+        <label for="inputSupplierDocRef" class="form-label jfn-label jfn-required"><?= esc(lang('Warehouse.receiving.field_supplier_doc')) ?></label>
         <input type="text"
                id="inputSupplierDocRef"
                name="supplier_doc_ref"
                class="form-control jfn-mono"
                maxlength="100"
-               placeholder="Contoh: SJ-TANI-DIENG/XII/091"
+               placeholder="<?= esc(lang('Warehouse.receiving.field_supplier_doc_ph'), 'attr') ?>"
                <?= $oldSupplierType === 'UMKM' ? '' : 'required' ?>>
       </div>
     </div>
 
     <div>
-      <label for="inputReceivingNotes" class="form-label jfn-label">Catatan Penerimaan (Opsional)</label>
+      <label for="inputReceivingNotes" class="form-label jfn-label"><?= esc(lang('Warehouse.receiving.field_notes')) ?></label>
       <input type="text"
              id="inputReceivingNotes"
              name="notes"
              class="form-control"
-             placeholder="Contoh: Kondisi karung bersih, segel pengiriman utuh...">
+             placeholder="<?= esc(lang('Warehouse.receiving.field_notes_ph'), 'attr') ?>">
     </div>
   </section>
 
   <!-- 3. Panel 2 — Detail Bahan Baku -->
-  <section class="jfn-card mb-3" aria-label="Detail Bahan Baku">
+  <section class="jfn-card mb-3" aria-label="<?= esc(lang('Warehouse.receiving.sec2_title'), 'attr') ?>">
     <div class="jfn-card-header">
       <div>
         <h2 class="jfn-section-title">
           <span class="jfn-step-num" aria-hidden="true">2</span>
-          <span>Daftar Barang Bahan Baku</span>
+          <span><?= esc(lang('Warehouse.receiving.sec2_title')) ?></span>
         </h2>
       </div>
       <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnAddReceivingRow">
-        + Tambah Baris
+        <?= esc(lang('Warehouse.receiving.btn_add_row')) ?>
       </button>
     </div>
 
@@ -203,13 +223,13 @@ $bootstrapConfig = [
       <table class="jfn-table" id="receivingItemsTable">
         <thead>
           <tr>
-            <th style="min-width:230px;">Bahan Baku <span class="text-danger">*</span></th>
-            <th style="min-width:155px;">Lokasi WH-RM <span class="text-danger">*</span></th>
-            <th class="jfn-num" style="min-width:120px;">Kuantitas Terima <span class="text-danger">*</span></th>
-            <th style="min-width:75px;">Satuan</th>
-            <th style="min-width:165px;">Tanggal Kedaluwarsa <span class="text-danger">*</span></th>
-            <th style="min-width:170px;">Batch/Lot (Auto)</th>
-            <th class="text-end" style="width:64px;">Aksi</th>
+            <th style="min-width:230px;"><?= esc(lang('Warehouse.receiving.form_col_item')) ?> <span class="text-danger">*</span></th>
+            <th style="min-width:155px;"><?= esc(lang('Warehouse.receiving.form_col_loc')) ?> <span class="text-danger">*</span></th>
+            <th class="jfn-num" style="min-width:120px;"><?= esc(lang('Warehouse.receiving.form_col_qty')) ?> <span class="text-danger">*</span></th>
+            <th style="min-width:75px;"><?= esc(lang('Warehouse.receiving.form_col_unit')) ?></th>
+            <th style="min-width:165px;"><?= esc(lang('Warehouse.receiving.form_col_expiry')) ?> <span class="text-danger">*</span></th>
+            <th style="min-width:170px;"><?= esc(lang('Warehouse.receiving.form_col_batch_auto')) ?></th>
+            <th class="text-end" style="width:64px;"><?= esc(lang('Warehouse.receiving.form_col_action')) ?></th>
           </tr>
         </thead>
         <tbody id="receivingRowsBody">
@@ -219,19 +239,19 @@ $bootstrapConfig = [
     </div>
 
     <p class="jfn-caption mt-2 mb-0">
-      Daftar pilihan hanya menampilkan item fisik aktif bertipe Bahan Baku (RM) &amp; Consumable QC dalam satuan dasar. Komponen utilitas non-inventori (Jasa: Listrik, Air, Gas) maupun Barang Jadi (FG) tidak melalui proses penerimaan bahan baku.
+      <?= esc(lang('Warehouse.receiving.form_helper')) ?>
     </p>
   </section>
 
   <!-- 4. Panel 3 — Pratinjau Mutasi Stok (WH-RM) -->
-  <section class="jfn-card" aria-label="Pratinjau Mutasi Stok (WH-RM)">
+  <section class="jfn-card" aria-label="<?= esc(lang('Warehouse.receiving.sec3_title'), 'attr') ?>">
     <div class="jfn-card-header">
       <div>
         <h2 class="jfn-section-title">
           <span class="jfn-step-num" aria-hidden="true">3</span>
-          <span>Pratinjau Mutasi Stok (WH-RM)</span>
+          <span><?= esc(lang('Warehouse.receiving.sec3_title')) ?></span>
         </h2>
-        <div class="jfn-caption">Diperbarui otomatis sesuai baris bahan baku yang diinput sebelum posting.</div>
+        <div class="jfn-caption"><?= esc(lang('Warehouse.receiving.sec3_subtitle')) ?></div>
       </div>
     </div>
 
@@ -239,17 +259,17 @@ $bootstrapConfig = [
       <table class="jfn-table" id="receivingPreviewTable">
         <thead>
           <tr>
-            <th>Batch/Lot</th>
-            <th>Bahan Baku</th>
-            <th>Gudang &amp; Lokasi</th>
-            <th class="jfn-num">Masuk (IN)</th>
-            <th class="jfn-num">Keluar (OUT)</th>
-            <th>Satuan</th>
+            <th><?= esc(lang('Warehouse.receiving.preview_col_batch')) ?></th>
+            <th><?= esc(lang('Warehouse.receiving.preview_col_item')) ?></th>
+            <th><?= esc(lang('Warehouse.receiving.preview_col_wh_loc')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.receiving.preview_col_in')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.receiving.preview_col_out')) ?></th>
+            <th><?= esc(lang('Warehouse.receiving.preview_col_unit')) ?></th>
           </tr>
         </thead>
         <tbody id="receivingPreviewBody">
           <tr>
-            <td colspan="6" class="text-center jfn-caption py-3">Pilih bahan baku dan isi kuantitas untuk melihat pratinjau mutasi stok.</td>
+            <td colspan="6" class="text-center jfn-caption py-3"><?= esc(lang('Warehouse.receiving.preview_empty')) ?></td>
           </tr>
         </tbody>
       </table>
@@ -257,9 +277,9 @@ $bootstrapConfig = [
 
     <!-- Inline Card Footer -->
     <div class="jfn-card-footer">
-      <button type="button" class="btn-jfn-secondary" id="btnResetReceivingForm">Batal / Reset</button>
-      <button type="submit" class="btn-jfn-primary" id="btnSubmitReceiving" data-jfn-loading-text="Memposting..." style="min-height: 46px; padding: 0 24px;">
-        Simpan &amp; Posting Receiving
+      <button type="button" class="btn-jfn-secondary" id="btnResetReceivingForm"><?= esc(lang('Warehouse.receiving.btn_reset_cancel')) ?></button>
+      <button type="submit" class="btn-jfn-primary" id="btnSubmitReceiving" data-jfn-loading-text="<?= esc(lang('Warehouse.receiving.btn_submitting'), 'attr') ?>" style="min-height: 46px; padding: 0 24px;">
+        <?= esc(lang('Warehouse.receiving.btn_submit')) ?>
       </button>
     </div>
   </section>

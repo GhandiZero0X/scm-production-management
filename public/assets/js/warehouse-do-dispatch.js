@@ -25,11 +25,18 @@
     const filterForm = document.getElementById('doDispatchFilterForm');
     const startInp = document.getElementById('doStartDate');
     const endInp = document.getElementById('doEndDate');
+    const idxI18nEl = document.getElementById('doDispatchIndexI18n');
+    let idxI18n = { dateRangeError: 'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.' };
+    if (idxI18nEl) {
+      try {
+        idxI18n = Object.assign(idxI18n, JSON.parse(idxI18nEl.textContent || '{}'));
+      } catch (_) {}
+    }
     if (filterForm && startInp && endInp) {
       filterForm.addEventListener('submit', (e) => {
         if (startInp.value && endInp.value && startInp.value > endInp.value) {
           e.preventDefault();
-          JfnERP.toast('Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.', 'warning');
+          JfnERP.toast(idxI18n.dateRangeError, 'warning');
           startInp.focus();
         }
       });
@@ -51,6 +58,30 @@
       return;
     }
 
+    const I18N = Object.assign({
+      noBalanceOpt: 'Tidak ada saldo tersedia',
+      badgeEnough: 'Cukup',
+      badgeNoBal: 'Tidak Ada Saldo',
+      badgeDup: 'Batch/Rak Duplikat',
+      badgeQtyZero: 'Qty ≤ 0',
+      badgeExceed: 'Melebihi Saldo',
+      pickedMatch: 'Terpilih: {sum} / {target} PCS (Sesuai)',
+      pickedMismatch: 'Terpilih: {sum} / {target} PCS (Belum Sesuai)',
+      previewEmpty: 'Belum ada baris alokasi picking yang valid.',
+      chkQtyErr: 'Pastikan jumlah fisik sesuai dokumen DO sebelum posting.',
+      chkPackErr: 'Pastikan kemasan utuh dan siap muat sebelum posting.',
+      errBatchReq: 'Batch dan lokasi rak wajib dipilih pada setiap baris picking.',
+      errDup: 'Kombinasi batch dan lokasi rak tidak boleh duplikat dalam satu item DO.',
+      errQtyPos: 'Qty picking harus berupa angka lebih dari 0.',
+      errExceed: 'Kuantitas keluar melebihi saldo tersedia pada rak/batch terkait.',
+      errTotalMis: 'Total kuantitas alokasi batch dan lokasi rak harus sama dengan target PCS Delivery Order.',
+      confirmTitle: 'Posting Barang Keluar {doc}?',
+      confirmMsg: 'Stok dari {wh} akan dipotong secara permanen, status DO menjadi Kirim, dan progres SO akan diperbarui.',
+      confirmOk: 'Ya, Posting Kirim',
+      postedSuccess: 'Barang Keluar DO berhasil diposting.',
+      btnRemove: 'Hapus',
+    }, config.i18n || {});
+
     const previewBody = document.getElementById('doMutationPreviewBody');
     const submitBtn = document.getElementById('btnPostDispatch');
     const notesInp = document.getElementById('inputDispatchNotes');
@@ -67,7 +98,7 @@
 
     function buildBalanceOptionsHtml(balances, selectedBatchId, selectedLocationId) {
       if (!Array.isArray(balances) || balances.length === 0) {
-        return '<option value="">Tidak ada saldo tersedia</option>';
+        return `<option value="">${JfnERP.escapeHtml(I18N.noBalanceOpt)}</option>`;
       }
       return balances
         .map((bal) => {
@@ -110,10 +141,10 @@
           </td>
           <td class="jfn-nowrap fw-semibold">PCS</td>
           <td class="jfn-nowrap js-picking-row-status">
-            <span class="jfn-chip jfn-chip-green">Cukup</span>
+            <span class="jfn-chip jfn-chip-green">${JfnERP.escapeHtml(I18N.badgeEnough)}</span>
           </td>
           <td class="text-center jfn-nowrap">
-            <button type="button" class="btn-jfn-danger-outline btn-jfn-sm js-btn-remove-row" title="Hapus baris">Hapus</button>
+            <button type="button" class="btn-jfn-danger-outline btn-jfn-sm js-btn-remove-row" title="${JfnERP.escapeHtml(I18N.btnRemove)}">${JfnERP.escapeHtml(I18N.btnRemove)}</button>
           </td>
         </tr>
       `;
@@ -171,20 +202,20 @@
           }
 
           let rowValid = true;
-          let badgeHtml = '<span class="jfn-chip jfn-chip-green">Cukup</span>';
+          let badgeHtml = `<span class="jfn-chip jfn-chip-green">${JfnERP.escapeHtml(I18N.badgeEnough)}</span>`;
 
           if (!batchId || !locId) {
             rowValid = false;
-            badgeHtml = '<span class="jfn-chip jfn-chip-red">Tidak Ada Saldo</span>';
+            badgeHtml = `<span class="jfn-chip jfn-chip-red">${JfnERP.escapeHtml(I18N.badgeNoBal)}</span>`;
           } else if (isDup) {
             rowValid = false;
-            badgeHtml = '<span class="jfn-chip jfn-chip-red">Batch/Rak Duplikat</span>';
+            badgeHtml = `<span class="jfn-chip jfn-chip-red">${JfnERP.escapeHtml(I18N.badgeDup)}</span>`;
           } else if (!Number.isFinite(qty) || qty <= 0) {
             rowValid = false;
-            badgeHtml = '<span class="jfn-chip jfn-chip-amber">Qty &le; 0</span>';
+            badgeHtml = `<span class="jfn-chip jfn-chip-amber">${JfnERP.escapeHtml(I18N.badgeQtyZero)}</span>`;
           } else if (qty - saldo > 0.0001) {
             rowValid = false;
-            badgeHtml = '<span class="jfn-chip jfn-chip-red">Melebihi Saldo</span>';
+            badgeHtml = `<span class="jfn-chip jfn-chip-red">${JfnERP.escapeHtml(I18N.badgeExceed)}</span>`;
           }
 
           if (!rowValid) {
@@ -215,17 +246,21 @@
         if (totalBadge) {
           if (itemMatch) {
             totalBadge.className = 'jfn-chip jfn-chip-green jfn-mono js-picking-total-badge';
-            totalBadge.textContent = `Terpilih: ${formatIdQty(sumItem)} / ${formatIdQty(targetBase)} PCS (Sesuai)`;
+            totalBadge.textContent = I18N.pickedMatch
+              .replace('{sum}', formatIdQty(sumItem))
+              .replace('{target}', formatIdQty(targetBase));
           } else {
             totalBadge.className = 'jfn-chip jfn-chip-amber jfn-mono js-picking-total-badge';
-            totalBadge.textContent = `Terpilih: ${formatIdQty(sumItem)} / ${formatIdQty(targetBase)} PCS (Belum Sesuai)`;
+            totalBadge.textContent = I18N.pickedMismatch
+              .replace('{sum}', formatIdQty(sumItem))
+              .replace('{target}', formatIdQty(targetBase));
           }
         }
       });
 
       if (previewBody) {
         if (previewRows.length === 0) {
-          previewBody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary py-3">Belum ada baris alokasi picking yang valid.</td></tr>';
+          previewBody.innerHTML = `<tr><td colspan="6" class="text-center text-secondary py-3">${JfnERP.escapeHtml(I18N.previewEmpty)}</td></tr>`;
         } else {
           previewBody.innerHTML = previewRows
             .map(
@@ -294,12 +329,12 @@
       if (isSubmitting) return;
 
       if (chkPhysQty && !chkPhysQty.checked) {
-        JfnERP.toast('Pastikan jumlah fisik sesuai dokumen DO sebelum posting.', 'warning');
+        JfnERP.toast(I18N.chkQtyErr, 'warning');
         chkPhysQty.focus();
         return;
       }
       if (chkPhysPack && !chkPhysPack.checked) {
-        JfnERP.toast('Pastikan kemasan utuh dan siap muat sebelum posting.', 'warning');
+        JfnERP.toast(I18N.chkPackErr, 'warning');
         chkPhysPack.focus();
         return;
       }
@@ -326,22 +361,22 @@
           const qty = Number(qtyInp ? qtyInp.value : 0);
 
           if (!batchId || !locId) {
-            clientError = 'Batch dan lokasi rak wajib dipilih pada setiap baris picking.';
+            clientError = I18N.errBatchReq;
             return;
           }
           const comboKey = `${batchId}:${locId}`;
           if (seenCombos.has(comboKey)) {
-            clientError = 'Kombinasi batch dan lokasi rak tidak boleh duplikat dalam satu item DO.';
+            clientError = I18N.errDup;
             return;
           }
           seenCombos.add(comboKey);
 
           if (!Number.isFinite(qty) || qty <= 0) {
-            clientError = 'Qty picking harus berupa angka lebih dari 0.';
+            clientError = I18N.errQtyPos;
             return;
           }
           if (qty - saldo > 0.0001) {
-            clientError = 'Kuantitas keluar melebihi saldo tersedia pada rak/batch terkait.';
+            clientError = I18N.errExceed;
             return;
           }
 
@@ -356,7 +391,7 @@
         });
 
         if (!clientError && Math.abs(sumItem - targetBase) > 0.0001) {
-          clientError = 'Total kuantitas alokasi batch dan lokasi rak harus sama dengan target PCS Delivery Order.';
+          clientError = I18N.errTotalMis;
         }
       });
 
@@ -366,9 +401,9 @@
       }
 
       const confirmed = await JfnERP.confirm({
-        title: `Posting Barang Keluar ${config.doNumber || ''}?`,
-        message: `Stok dari ${config.sourceWarehouse || 'WH-FG'} akan dipotong secara permanen, status DO menjadi Kirim, dan progres SO akan diperbarui.`,
-        confirmText: 'Ya, Posting Kirim',
+        title: I18N.confirmTitle.replace('{doc}', String(config.doNumber || '')),
+        message: I18N.confirmMsg.replace('{wh}', String(config.sourceWarehouse || 'WH-FG')),
+        confirmText: I18N.confirmOk,
         variant: 'primary',
       });
       if (!confirmed) return;
@@ -387,7 +422,7 @@
           },
         });
 
-        JfnERP.toast(res.message || 'Barang Keluar DO berhasil diposting.', 'success');
+        JfnERP.toast(res.message || I18N.postedSuccess, 'success');
         const targetUrl = res?.data?.redirect_url;
         if (targetUrl) {
           window.setTimeout(() => window.location.assign(targetUrl), 550);

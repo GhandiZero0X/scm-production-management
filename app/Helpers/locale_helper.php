@@ -120,6 +120,54 @@ if (! function_exists('ui_role_label')) {
     }
 }
 
+if (! function_exists('ui_warehouse_name')) {
+    function ui_warehouse_name(?string $code, ?string $fallback = null): string
+    {
+        $whCode = strtoupper(trim((string) $code));
+        if ($whCode !== '') {
+            $key        = 'Admin.warehouses.warehouse_names.' . $whCode;
+            $translated = (string) lang($key);
+            if ($translated !== $key) {
+                return $translated;
+            }
+        }
+
+        return (string) ($fallback ?? $whCode);
+    }
+}
+
+if (! function_exists('ui_location_name')) {
+    function ui_location_name(?string $code, ?string $fallback = null): string
+    {
+        $locCode = strtoupper(trim((string) $code));
+        if ($locCode !== '') {
+            $key        = 'Admin.warehouses.location_names.' . $locCode;
+            $translated = (string) lang($key);
+            if ($translated !== $key) {
+                return $translated;
+            }
+        }
+
+        return (string) ($fallback ?? $locCode);
+    }
+}
+
+if (! function_exists('ui_qc_parameter_name')) {
+    function ui_qc_parameter_name(?string $code, ?string $fallback = null): string
+    {
+        $paramCode = strtoupper(trim((string) $code));
+        if ($paramCode !== '') {
+            $key        = 'QualityLogistics.parameters.names.' . $paramCode;
+            $translated = (string) lang($key);
+            if ($translated !== $key) {
+                return $translated;
+            }
+        }
+
+        return (string) ($fallback ?? $paramCode);
+    }
+}
+
 if (! function_exists('ui_js_i18n')) {
     /**
      * @return array<string, mixed>

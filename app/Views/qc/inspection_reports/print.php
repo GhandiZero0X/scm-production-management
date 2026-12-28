@@ -191,8 +191,8 @@ if ($inspDateFormatted !== '-') {
     </table>
   <?php endif; ?>
 
-  <div class="do-print-signatures" style="grid-template-columns: repeat(2, 1fr);">
-    <div class="do-print-sig-box">
+  <div class="do-print-signatures" style="grid-template-columns: 1fr;">
+    <div class="do-print-sig-box" style="max-width: 280px; margin: 0 auto;">
       <div>
         <div class="do-print-sig-title"><?= esc(lang('QualityLogistics.inspection_reports.print_sig_checked')) ?></div>
         <div class="do-print-sig-role"><?= esc(lang('QualityLogistics.inspection_reports.print_sig_inspector_role')) ?></div>
@@ -208,13 +208,6 @@ if ($inspDateFormatted !== '-') {
           72
       ) ?>
       <div class="do-print-sig-line"><?= esc((string) ($ir['inspector_name'] ?? $printedBy)) ?></div>
-    </div>
-    <div class="do-print-sig-box">
-      <div>
-        <div class="do-print-sig-title"><?= esc(lang('QualityLogistics.inspection_reports.print_sig_ack')) ?></div>
-        <div class="do-print-sig-role"><?= esc(lang('QualityLogistics.inspection_reports.print_sig_mgr_role')) ?></div>
-      </div>
-      <div class="do-print-sig-line"><?= esc(lang('QualityLogistics.inspection_reports.print_sig_placeholder')) ?></div>
     </div>
   </div>
 </div>

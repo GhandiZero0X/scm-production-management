@@ -10,10 +10,13 @@
   const svgEl = document.getElementById('qcTrendSvg');
   if (!btnWo || !btnIr || !subtitleEl || !svgEl) return;
 
+  const i18n = window.QC_DASH_I18N || {};
   const bootEl = document.getElementById('qcDashboardBoot');
   let trendData = {
     wo: {
-      subtitle: 'Perbandingan hasil Lulus (Disetujui) dan Gagal/Hold — Total: Lulus 94 • Gagal/Hold 12',
+      pass_total: 94,
+      fail_total: 12,
+      subtitle: '',
       days: [
         { label: '09/12', pass: 12, fail: 2 },
         { label: '10/12', pass: 14, fail: 1 },
@@ -25,7 +28,9 @@
       ],
     },
     ir: {
-      subtitle: 'Perbandingan hasil IR Produk Jadi Disetujui dan Hold/Ditolak — Total: Lolos 48 • Hold/Tolak 7',
+      pass_total: 48,
+      fail_total: 7,
+      subtitle: '',
       days: [
         { label: '09/12', pass: 6, fail: 1 },
         { label: '10/12', pass: 7, fail: 1 },
@@ -47,11 +52,24 @@
     }
   }
 
+  function formatSubtitle(mode, series, days) {
+    const tpl = mode === 'ir' ? i18n.trend_ir_subtitle : i18n.trend_wo_subtitle;
+    if (tpl) {
+      const passed = typeof series.pass_total === 'number'
+        ? series.pass_total
+        : days.reduce((sum, d) => sum + Number(d.pass || 0), 0);
+      const failed = typeof series.fail_total === 'number'
+        ? series.fail_total
+        : days.reduce((sum, d) => sum + Number(d.fail || 0), 0);
+      return tpl.replace('{passed}', String(passed)).replace('{failed}', String(failed));
+    }
+    return series.subtitle || '';
+  }
+
   function renderTrendSvg(mode) {
     const series = trendData[mode] || trendData.wo;
-    subtitleEl.textContent = series.subtitle || '';
-
     const days = Array.isArray(series.days) ? series.days : [];
+    subtitleEl.textContent = formatSubtitle(mode, series, days);
     const maxVal = Math.max(4, ...days.map((d) => Math.max(Number(d.pass || 0), Number(d.fail || 0))));
     const yBase = 184;
     const chartH = 160;

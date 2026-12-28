@@ -249,10 +249,14 @@ class QcLineInspectionController extends BaseController
             'Nomor WO',
             'Tahap Lini',
             'Nomor PRO',
+            'Batch',
             'Produk Jadi',
             'Urutan Cek',
             'Status Hasil',
+            'Sampel L3 Min (g)',
+            'Sampel L3 Avg (g)',
             'Ringkasan Parameter',
+            'Perlengkapan QC Terpakai',
             'Catatan Temuan',
             'Inspektur',
             'Waktu Inspeksi',
@@ -260,15 +264,29 @@ class QcLineInspectionController extends BaseController
 
         $dataRows = [];
         foreach ($historyList as $row) {
+            $qcUsedList = [];
+            foreach ((array) ($row['qc_consumables'] ?? []) as $qc) {
+                $qcUsedList[] = trim((string) ($qc['item_code'] ?? '') . ' ' . (string) ($qc['qty_used'] ?? '0') . ' ' . (string) ($qc['unit_code'] ?? ''));
+            }
+            $rawStatus = strtoupper((string) ($row['result_status'] ?? ''));
+            $statusLabel = match ($rawStatus) {
+                'LULUS'       => lang('QualityLogistics.line_inspections.status_pass'),
+                'TIDAK_LULUS' => lang('QualityLogistics.line_inspections.status_fail'),
+                default       => $rawStatus,
+            };
             $dataRows[] = [
                 (string) ($row['inspection_number'] ?? ''),
                 (string) ($row['wo_number'] ?? ''),
                 (string) ($row['wo_type'] ?? '') . ' - ' . (string) ($row['level_name'] ?? ''),
                 (string) ($row['pro_number'] ?? ''),
+                ($row['batch_number'] ?? '') !== '' ? (string) $row['batch_number'] : '-',
                 (string) ($row['fg_code'] ?? '') . ' - ' . (string) ($row['fg_name'] ?? ''),
                 'Cek ke-' . (string) ($row['check_sequence'] ?? ''),
-                (string) ($row['result_status'] ?? ''),
+                $statusLabel,
+                ($row['sample_weight_min_g'] ?? null) !== null && $row['sample_weight_min_g'] !== '' ? (string) $row['sample_weight_min_g'] : '-',
+                ($row['sample_weight_avg_g'] ?? null) !== null && $row['sample_weight_avg_g'] !== '' ? (string) $row['sample_weight_avg_g'] : '-',
                 (string) ($row['param_summary'] ?? ''),
+                $qcUsedList !== [] ? implode('; ', $qcUsedList) : '-',
                 ($row['notes'] ?? '') !== '' ? (string) $row['notes'] : '-',
                 (string) ($row['inspector_name'] ?? ''),
                 (string) ($row['inspected_at_fmt'] ?? ''),
@@ -357,9 +375,25 @@ class QcLineInspectionController extends BaseController
                 'logoDataUri' => D4PdfService::logoDataUri(),
             ]);
 
-            $filename = 'inspeksi_lini_' . ($record['inspection_number'] ?? ('qci_' . $qciId)) . '.pdf';
+            $filename  = 'inspeksi_lini_' . ($record['inspection_number'] ?? ('qci_' . $qciId)) . '.pdf';
+            $canonical = [
+                'entity'            => 'wo_qc_inspections',
+                'id'                => $qciId,
+                'inspection_number' => (string) ($record['inspection_number'] ?? ''),
+                'result_status'     => (string) ($record['result_status'] ?? ''),
+                'inspected_at'      => (string) ($record['inspected_at'] ?? ''),
+                'updated_at'        => (string) ($record['updated_at'] ?? ''),
+            ];
+            $issued = (new \App\Services\DocumentVerificationService())->issueOrGetPdf(
+                'wo_qc_inspections',
+                $qciId,
+                (string) ($record['inspection_number'] ?? ('QCI-' . $qciId)),
+                $canonical,
+                static fn(): string => D4PdfService::renderHtml($html, 'A4', 'portrait'),
+                (int) ($actor['id'] ?? 0) ?: null
+            );
 
-            return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'portrait');
+            return D4PdfService::responseInlineBytes($this->response, $issued['bytes'], $filename);
         }
 
         return view('qc/line_inspections/print', [

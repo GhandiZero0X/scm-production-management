@@ -41,9 +41,9 @@ $fmtDate = static function (?string $ymd): string {
 };
 
 $typeBadge = match ($doType) {
-    'REJECT'    => '<span class="jfn-chip jfn-chip-red">REJECT</span>',
-    'PENGGANTI' => '<span class="jfn-chip jfn-chip-amber">PENGGANTI</span>',
-    default     => '<span class="jfn-chip jfn-chip-blue">REGULER</span>',
+    'REJECT'    => '<span class="jfn-chip jfn-chip-red">' . esc(lang('Warehouse.do_dispatch.type_reject')) . '</span>',
+    'PENGGANTI' => '<span class="jfn-chip jfn-chip-amber">' . esc(lang('Warehouse.do_dispatch.type_pengganti')) . '</span>',
+    default     => '<span class="jfn-chip jfn-chip-blue">' . esc(lang('Warehouse.do_dispatch.type_reguler')) . '</span>',
 };
 
 $jsItems = [];
@@ -68,6 +68,29 @@ $formConfig = [
     'soNumber'        => (string) ($do['so_number'] ?? ''),
     'sourceWarehouse' => $sourceWh,
     'items'           => $jsItems,
+    'i18n'            => [
+        'noBalanceOpt'  => lang('Warehouse.do_dispatch.js_no_balance_opt'),
+        'badgeEnough'   => lang('Warehouse.do_dispatch.js_badge_enough'),
+        'badgeNoBal'    => lang('Warehouse.do_dispatch.js_badge_no_bal'),
+        'badgeDup'      => lang('Warehouse.do_dispatch.js_badge_dup'),
+        'badgeQtyZero'  => lang('Warehouse.do_dispatch.js_badge_qty_zero'),
+        'badgeExceed'   => lang('Warehouse.do_dispatch.js_badge_exceed'),
+        'pickedMatch'   => lang('Warehouse.do_dispatch.js_picked_match'),
+        'pickedMismatch'=> lang('Warehouse.do_dispatch.js_picked_mismatch'),
+        'previewEmpty'  => lang('Warehouse.do_dispatch.js_preview_empty'),
+        'chkQtyErr'     => lang('Warehouse.do_dispatch.js_chk_qty_err'),
+        'chkPackErr'    => lang('Warehouse.do_dispatch.js_chk_pack_err'),
+        'errBatchReq'   => lang('Warehouse.do_dispatch.js_err_batch_req'),
+        'errDup'        => lang('Warehouse.do_dispatch.js_err_dup'),
+        'errQtyPos'     => lang('Warehouse.do_dispatch.js_err_qty_pos'),
+        'errExceed'     => lang('Warehouse.do_dispatch.js_err_exceed'),
+        'errTotalMis'   => lang('Warehouse.do_dispatch.js_err_total_mismatch'),
+        'confirmTitle'  => lang('Warehouse.do_dispatch.js_confirm_title'),
+        'confirmMsg'    => lang('Warehouse.do_dispatch.js_confirm_msg'),
+        'confirmOk'     => lang('Warehouse.do_dispatch.js_confirm_ok'),
+        'postedSuccess' => lang('Warehouse.do_dispatch.js_posted'),
+        'btnRemove'     => lang('Common.actions.delete'),
+    ],
 ];
 ?>
 
@@ -81,34 +104,34 @@ $formConfig = [
 <!-- 1. Page Header -->
 <div class="jfn-page-header">
   <div class="d-flex flex-wrap align-items-center gap-2">
-    <h1 class="jfn-h1">Verifikasi &amp; Posting Kirim &mdash; <?= esc((string) ($do['do_number'] ?? '')) ?></h1>
+    <h1 class="jfn-h1"><?= esc(lang('Warehouse.do_dispatch.process_title', ['do' => (string) ($do['do_number'] ?? '')])) ?></h1>
     <span class="jfn-doc-pill jfn-doc-so">Ref: <?= esc((string) ($do['so_number'] ?? '')) ?></span>
     <?= $typeBadge ?>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('warehouse/do-dispatch?tab=queue') ?>" class="btn-jfn-secondary">&larr; Kembali</a>
+    <a href="<?= site_url('warehouse/do-dispatch?tab=queue') ?>" class="btn-jfn-secondary"><?= esc(lang('Warehouse.spbb.back_btn')) ?></a>
   </div>
 </div>
 
 <?php if (empty($data['all_sufficient'])): ?>
   <div class="jfn-alert jfn-alert-danger" role="alert">
-    <span><strong>Saldo Tidak Mencukupi:</strong> Saldo aktif pada gudang <?= esc($sourceWh) ?> belum mencukupi kebutuhan DO ini. Posting keluar diblokir.</span>
+    <span><strong><?= esc(lang('Warehouse.do_dispatch.proc_warn_title')) ?></strong> <?= esc(lang('Warehouse.do_dispatch.proc_warn_desc', ['wh' => $sourceWh])) ?></span>
   </div>
 <?php endif; ?>
 
 <form id="doDispatchForm" novalidate>
   <!-- 2. Panel 1 — Informasi Pengiriman & Delivery Order -->
-  <section class="jfn-info-card mb-3" aria-label="Informasi Pengiriman dan Delivery Order">
+  <section class="jfn-info-card mb-3" aria-label="<?= esc(lang('Warehouse.do_dispatch.proc_sec1_title'), 'attr') ?>">
     <div class="jfn-card-header">
       <h2 class="jfn-section-title">
         <span class="jfn-step-num" aria-hidden="true">1</span>
-        <span>Data Pengiriman &amp; Delivery Order</span>
+        <span><?= esc(lang('Warehouse.do_dispatch.proc_sec1_title')) ?></span>
       </h2>
     </div>
 
     <div class="row g-3 pb-3 mb-3 border-bottom">
       <div class="col-12 col-md-4">
-        <label class="form-label jfn-label">Nomor Delivery Order</label>
+        <label class="form-label jfn-label"><?= esc(lang('Warehouse.do_dispatch.proc_do_no')) ?></label>
         <div class="jfn-locked-field">
           <div class="jfn-locked-field-left">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary flex-shrink-0" aria-hidden="true">
@@ -121,41 +144,41 @@ $formConfig = [
       </div>
 
       <div class="col-12 col-md-4">
-        <label class="form-label jfn-label">Ref Sales Order</label>
+        <label class="form-label jfn-label"><?= esc(lang('Warehouse.do_dispatch.proc_ref_so')) ?></label>
         <input type="text" class="form-control jfn-mono" value="<?= esc((string) ($do['so_number'] ?? '')) ?>" readonly>
       </div>
 
       <div class="col-12 col-md-4">
-        <label class="form-label jfn-label">Waktu Posting Kirim</label>
+        <label class="form-label jfn-label"><?= esc(lang('Warehouse.do_dispatch.proc_dispatch_time')) ?></label>
         <input type="text" class="form-control" value="<?= esc((string) ($data['default_dispatch_time'] ?? '')) ?> WIB" readonly>
       </div>
     </div>
 
     <div class="row g-3 pb-3 mb-3 border-bottom">
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="jfn-kv-label">Customer</div>
+        <div class="jfn-kv-label"><?= esc(lang('Warehouse.do_dispatch.col_customer')) ?></div>
         <div class="jfn-kv-value fw-semibold"><?= esc((string) ($do['customer_name'] ?? '-')) ?></div>
       </div>
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="jfn-kv-label">Alamat Pengiriman</div>
+        <div class="jfn-kv-label"><?= esc(lang('Warehouse.do_dispatch.proc_ship_addr')) ?></div>
         <div class="jfn-kv-value fw-medium"><?= esc((string) ($do['shipping_address'] ?? '-')) ?></div>
       </div>
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="jfn-kv-label">Gudang Sumber &amp; Kunci</div>
+        <div class="jfn-kv-label"><?= esc(lang('Warehouse.do_dispatch.proc_wh_lock')) ?></div>
         <div class="jfn-kv-value jfn-mono fw-semibold">
           <?php if ($doType === 'REJECT'): ?>
             WH-DEFECT &bull; SIAP_JUAL_REJECT
           <?php else: ?>
-            WH-FG &bull; Kunci <?= esc((string) ($do['so_number'] ?? '')) ?>
+            WH-FG &bull; <?= esc((string) ($do['so_number'] ?? '')) ?>
           <?php endif; ?>
         </div>
       </div>
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="jfn-kv-label">Tipe Delivery Order</div>
+        <div class="jfn-kv-label"><?= esc(lang('Warehouse.do_dispatch.proc_do_type_label')) ?></div>
         <div class="jfn-kv-value d-flex flex-wrap align-items-center gap-2">
           <?= $typeBadge ?>
           <?php if ($doType === 'PENGGANTI'): ?>
-            <span class="jfn-chip jfn-chip-gray">Tanpa Tagihan Baru</span>
+            <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Warehouse.do_dispatch.proc_no_bill')) ?></span>
             <?php if (! empty($do['return_number'])): ?>
               <span class="jfn-doc-pill jfn-doc-ret"><?= esc((string) $do['return_number']) ?></span>
             <?php endif; ?>
@@ -166,12 +189,12 @@ $formConfig = [
 
     <div class="row g-3 mb-3">
       <div class="col-12">
-        <label for="inputDispatchNotes" class="form-label jfn-label">Catatan Muat Gudang (Opsional)</label>
+        <label for="inputDispatchNotes" class="form-label jfn-label"><?= esc(lang('Warehouse.do_dispatch.proc_notes_label')) ?></label>
         <input type="text"
                id="inputDispatchNotes"
                class="form-control"
                maxlength="255"
-               placeholder="Mis. Muat utuh, kemasan segel &amp; kondisi baik..."
+               placeholder="<?= esc(lang('Warehouse.do_dispatch.proc_notes_ph'), 'attr') ?>"
                value="<?= esc((string) ($do['delivery_notes'] ?? '')) ?>">
       </div>
     </div>
@@ -183,23 +206,23 @@ $formConfig = [
         </svg>
         <span>
           <strong class="text-dark"><?= esc((string) $it['item_code']) ?> &bull; <?= esc((string) $it['item_name']) ?></strong>:
-          Pesanan DO <strong class="text-dark"><?= esc($fmtCompactQty((string) $it['qty_delivered'])) ?> <?= esc((string) $it['unit_code']) ?></strong>
+          <?= esc(lang('Warehouse.do_dispatch.proc_order_line')) ?> <strong class="text-dark"><?= esc($fmtCompactQty((string) $it['qty_delivered'])) ?> <?= esc((string) $it['unit_code']) ?></strong>
           (1 <?= esc((string) $it['unit_code']) ?> = <?= esc($fmtCompactQty((string) $it['conversion_factor_snapshot'])) ?> <?= esc((string) ($it['base_unit_code'] ?? 'PCS')) ?>)
-          &rarr; Target Picking Gudang: <strong class="text-dark"><?= esc($fmtQty((string) $it['qty_delivered_base'])) ?> <?= esc((string) ($it['base_unit_code'] ?? 'PCS')) ?></strong>.
+          &rarr; <?= esc(lang('Warehouse.do_dispatch.proc_target_line')) ?> <strong class="text-dark"><?= esc($fmtQty((string) $it['qty_delivered_base'])) ?> <?= esc((string) ($it['base_unit_code'] ?? 'PCS')) ?></strong>.
         </span>
       </div>
     <?php endforeach; ?>
   </section>
 
   <!-- 3. Panel 2 — Alokasi Picking Batch & Lokasi Rak -->
-  <section class="jfn-card mb-3" aria-label="Alokasi Picking Batch dan Lokasi Rak">
+  <section class="jfn-card mb-3" aria-label="<?= esc(lang('Warehouse.do_dispatch.proc_sec2_title', ['wh' => $sourceWh]), 'attr') ?>">
     <div class="jfn-card-header">
       <div>
         <h2 class="jfn-section-title">
           <span class="jfn-step-num" aria-hidden="true">2</span>
-          <span>Alokasi Picking Batch &amp; Lokasi Rak (<?= esc($sourceWh) ?>)</span>
+          <span><?= esc(lang('Warehouse.do_dispatch.proc_sec2_title', ['wh' => $sourceWh])) ?></span>
         </h2>
-        <div class="jfn-caption">Mendukung split batch/rak. Total terpilih per item wajib sama dengan Target Picking (PCS).</div>
+        <div class="jfn-caption"><?= esc(lang('Warehouse.do_dispatch.proc_sec2_subtitle')) ?></div>
       </div>
     </div>
 
@@ -217,7 +240,7 @@ $formConfig = [
             <?php if ($doType === 'REJECT'): ?>
               <span class="jfn-chip jfn-chip-red">WH-DEFECT &bull; SIAP_JUAL_REJECT</span>
             <?php else: ?>
-              <span class="jfn-chip jfn-chip-amber">Kunci SO: <?= esc((string) ($do['so_number'] ?? '')) ?></span>
+              <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.do_dispatch.show_col_so_lock')) ?>: <?= esc((string) ($do['so_number'] ?? '')) ?></span>
             <?php endif; ?>
             <span class="jfn-caption">
               Order: <?= esc($fmtCompactQty((string) $it['qty_delivered'])) ?> <?= esc((string) $it['unit_code']) ?>
@@ -226,13 +249,13 @@ $formConfig = [
           </div>
           <div class="d-flex flex-wrap align-items-center gap-2">
             <span class="jfn-chip jfn-chip-green jfn-mono js-picking-total-badge" data-doi-id="<?= $doiId ?>">
-              Terpilih: 0,00 / <?= esc($fmtQty($targetBase)) ?> PCS
+              <?= esc(lang('Warehouse.do_dispatch.proc_picked_badge', ['target' => $fmtQty($targetBase)])) ?>
             </span>
             <button type="button"
                     class="btn-jfn-secondary btn-jfn-sm js-btn-add-picking"
                     data-doi-id="<?= $doiId ?>"
                     <?= $balances === [] ? 'disabled' : '' ?>>
-              + Tambah Baris Picking
+              <?= esc(lang('Warehouse.do_dispatch.proc_btn_add_row')) ?>
             </button>
           </div>
         </div>
@@ -241,28 +264,28 @@ $formConfig = [
           <table class="jfn-table">
             <thead>
               <tr>
-                <th class="jfn-required">Batch/Lot &amp; Lokasi Rak (<?= esc($sourceWh) ?>)</th>
-                <th>Lokasi Rak</th>
-                <th>Tanggal Kedaluwarsa</th>
-                <th class="jfn-num">Saldo Rak Tersedia</th>
-                <th class="jfn-num jfn-required">Kuantitas Picking (PCS)</th>
-                <th>Satuan</th>
-                <th>Status</th>
-                <th class="text-center">Aksi</th>
+                <th class="jfn-required"><?= esc(lang('Warehouse.do_dispatch.proc_col_batch_rack', ['wh' => $sourceWh])) ?></th>
+                <th><?= esc(lang('Warehouse.do_dispatch.proc_col_rack')) ?></th>
+                <th><?= esc(lang('Warehouse.spbb.col_expiry')) ?></th>
+                <th class="jfn-num"><?= esc(lang('Warehouse.do_dispatch.proc_col_avail_bal')) ?></th>
+                <th class="jfn-num jfn-required"><?= esc(lang('Warehouse.do_dispatch.proc_col_qty_pick')) ?></th>
+                <th><?= esc(lang('Common.labels.unit')) ?></th>
+                <th><?= esc(lang('Common.labels.status')) ?></th>
+                <th class="text-center"><?= esc(lang('Common.labels.action')) ?></th>
               </tr>
             </thead>
             <tbody class="js-picking-tbody" data-doi-id="<?= $doiId ?>">
               <?php if ($balances === []): ?>
                 <tr class="js-picking-row" data-doi-id="<?= $doiId ?>">
                   <td colspan="8" class="text-center text-danger py-3">
-                    Tidak ada saldo stok yang memenuhi syarat pada <?= esc($sourceWh) ?> untuk item ini.
+                    <?= esc(lang('Warehouse.do_dispatch.proc_no_eligible', ['wh' => $sourceWh])) ?>
                   </td>
                 </tr>
               <?php else: ?>
                 <?php foreach ($suggested as $sug): ?>
                   <tr class="js-picking-row" data-doi-id="<?= $doiId ?>">
                     <td>
-                      <select class="form-select form-select-sm jfn-mono js-picking-balance" aria-label="Batch dan Rak">
+                      <select class="form-select form-select-sm jfn-mono js-picking-balance" aria-label="<?= esc(lang('Warehouse.do_dispatch.proc_col_rack'), 'attr') ?>">
                         <?php foreach ($balances as $bal): ?>
                           <?php
                           $isSel = ((int) $bal['batch_id'] === (int) $sug['batch_id'])
@@ -290,13 +313,13 @@ $formConfig = [
                              min="0.0001"
                              value="<?= esc(number_format((float) $sug['qty_picked'], 4, '.', '')) ?>"
                              class="form-control form-control-sm jfn-qty-input js-picking-qty ms-auto"
-                             aria-label="Kuantitas Picking PCS"
+                             aria-label="<?= esc(lang('Warehouse.do_dispatch.proc_col_qty_pick'), 'attr') ?>"
                              required>
                     </td>
                     <td class="jfn-nowrap fw-semibold">PCS</td>
-                    <td class="jfn-nowrap js-picking-row-status"><span class="jfn-chip jfn-chip-green">Cukup</span></td>
+                    <td class="jfn-nowrap js-picking-row-status"><span class="jfn-chip jfn-chip-green"><?= esc(lang('Warehouse.do_dispatch.proc_badge_enough')) ?></span></td>
                     <td class="text-center jfn-nowrap">
-                      <button type="button" class="btn-jfn-danger-outline btn-jfn-sm js-btn-remove-row">Hapus</button>
+                      <button type="button" class="btn-jfn-danger-outline btn-jfn-sm js-btn-remove-row"><?= esc(lang('Common.actions.delete')) ?></button>
                     </td>
                   </tr>
                 <?php endforeach; ?>
@@ -312,7 +335,7 @@ $formConfig = [
         <div class="form-check">
           <input class="form-check-input" type="checkbox" id="chkPhysQtyMatch" checked>
           <label class="form-check-label jfn-label mb-0" for="chkPhysQtyMatch">
-            Jumlah fisik &amp; batch sesuai dokumen Delivery Order
+            <?= esc(lang('Warehouse.do_dispatch.proc_chk_qty')) ?>
           </label>
         </div>
       </div>
@@ -320,7 +343,7 @@ $formConfig = [
         <div class="form-check">
           <input class="form-check-input" type="checkbox" id="chkPhysPackaging" checked>
           <label class="form-check-label jfn-label mb-0" for="chkPhysPackaging">
-            Kemasan karton/pack utuh, segel aman &amp; siap muat
+            <?= esc(lang('Warehouse.do_dispatch.proc_chk_pack')) ?>
           </label>
         </div>
       </div>
@@ -328,14 +351,14 @@ $formConfig = [
   </section>
 
   <!-- 4. Panel 3 — Pratinjau Mutasi Stok -->
-  <section class="jfn-card" aria-label="Pratinjau Mutasi Stok">
+  <section class="jfn-card" aria-label="<?= esc(lang('Warehouse.do_dispatch.proc_sec3_title', ['wh' => $sourceWh]), 'attr') ?>">
     <div class="jfn-card-header">
       <div>
         <h2 class="jfn-section-title">
           <span class="jfn-step-num" aria-hidden="true">3</span>
-          <span>Pratinjau Mutasi Stok (<?= esc($sourceWh) ?>)</span>
+          <span><?= esc(lang('Warehouse.do_dispatch.proc_sec3_title', ['wh' => $sourceWh])) ?></span>
         </h2>
-        <div class="jfn-caption">Mutasi keluar (DO_OUT) akan memotong stock_balances secara atomik dan tercatat di stock_ledger dalam satuan dasar PCS.</div>
+        <div class="jfn-caption"><?= esc(lang('Warehouse.do_dispatch.proc_sec3_subtitle')) ?></div>
       </div>
     </div>
 
@@ -343,26 +366,26 @@ $formConfig = [
       <table class="jfn-table">
         <thead>
           <tr>
-            <th>Gudang &amp; Lokasi</th>
-            <th>Batch/Lot</th>
-            <th>No. Sales Order</th>
-            <th class="jfn-num">Masuk (IN)</th>
-            <th class="jfn-num">Keluar (OUT)</th>
-            <th>Satuan</th>
+            <th><?= esc(lang('Warehouse.spbb.col_wh_loc')) ?></th>
+            <th><?= esc(lang('Warehouse.dashboard.col_batch_lot')) ?></th>
+            <th><?= esc(lang('Warehouse.receipts.col_so')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_in')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_out')) ?></th>
+            <th><?= esc(lang('Common.labels.unit')) ?></th>
           </tr>
         </thead>
         <tbody id="doMutationPreviewBody">
           <tr>
-            <td colspan="6" class="text-center text-secondary py-3">Memuat pratinjau mutasi...</td>
+            <td colspan="6" class="text-center text-secondary py-3"><?= esc(lang('Warehouse.do_dispatch.proc_preview_loading')) ?></td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <div class="jfn-card-footer">
-      <a href="<?= site_url('warehouse/do-dispatch?tab=queue') ?>" class="btn-jfn-secondary">Batal</a>
+      <a href="<?= site_url('warehouse/do-dispatch?tab=queue') ?>" class="btn-jfn-secondary"><?= esc(lang('Common.actions.cancel')) ?></a>
       <button type="submit" id="btnPostDispatch" class="btn-jfn-primary" style="min-height: 46px; padding: 0 24px;" <?= empty($data['all_sufficient']) ? 'disabled' : '' ?>>
-        Posting Kirim
+        <?= esc(lang('Warehouse.do_dispatch.proc_btn_submit')) ?>
       </button>
     </div>
   </section>

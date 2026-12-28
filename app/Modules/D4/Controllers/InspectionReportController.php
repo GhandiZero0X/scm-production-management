@@ -214,6 +214,17 @@ class InspectionReportController extends BaseController
             'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
         ]);
 
+        // Kumpulkan seluruh parameter FINAL_IR unik agar masing-masing menjadi kolom terpisah
+        $paramColumns = [];
+        foreach ($rows as $r) {
+            foreach ((array) ($r['parameters'] ?? []) as $p) {
+                $pKey = (string) ($p['param_code'] ?? $p['param_name'] ?? '');
+                if ($pKey !== '' && ! isset($paramColumns[$pKey])) {
+                    $paramColumns[$pKey] = (string) ($p['param_name'] ?? $p['param_code'] ?? $pKey);
+                }
+            }
+        }
+
         $headers = [
             lang('QualityLogistics.inspection_reports.excel_h_ir_no'),
             lang('QualityLogistics.inspection_reports.excel_h_pro_no'),
@@ -224,21 +235,27 @@ class InspectionReportController extends BaseController
             lang('QualityLogistics.inspection_reports.excel_h_qty_hold_init'),
             lang('QualityLogistics.inspection_reports.excel_h_qty_hold_rem'),
             lang('QualityLogistics.inspection_reports.excel_h_qty_rej'),
-            lang('QualityLogistics.inspection_reports.excel_h_params'),
-            lang('QualityLogistics.inspection_reports.excel_h_status'),
-            lang('QualityLogistics.inspection_reports.excel_h_inspector'),
-            lang('QualityLogistics.inspection_reports.excel_h_insp_time'),
-            lang('QualityLogistics.inspection_reports.excel_h_hold_notes'),
         ];
+        foreach ($paramColumns as $paramLabel) {
+            $headers[] = $paramLabel;
+        }
+        $headers[] = lang('QualityLogistics.inspection_reports.excel_h_status');
+        $headers[] = lang('QualityLogistics.inspection_reports.excel_h_inspector');
+        $headers[] = lang('QualityLogistics.inspection_reports.excel_h_insp_time');
+        $headers[] = lang('QualityLogistics.inspection_reports.excel_h_hold_notes');
 
         $dataRows = [];
         foreach ($rows as $r) {
-            $paramSummary = implode('; ', array_map(
-                static fn (array $p): string => ($p['param_name'] ?? $p['param_code']) . ': ' . ($p['recorded_value_text'] ?: '-'),
-                $r['parameters'] ?? []
-            ));
+            $rowParamMap = [];
+            foreach ((array) ($r['parameters'] ?? []) as $p) {
+                $pKey = (string) ($p['param_code'] ?? $p['param_name'] ?? '');
+                if ($pKey !== '') {
+                    $val = trim((string) ($p['recorded_value_text'] ?? ''));
+                    $rowParamMap[$pKey] = $val !== '' ? $val : '-';
+                }
+            }
 
-            $dataRows[] = [
+            $excelRow = [
                 (string) ($r['ir_number'] ?? ''),
                 (string) ($r['pro_number'] ?? ''),
                 (string) ($r['item_code'] ?? ''),
@@ -248,12 +265,23 @@ class InspectionReportController extends BaseController
                 $r['qty_hold'] ?? 0,
                 $r['qty_hold_remaining'] ?? 0,
                 $r['qty_rejected'] ?? 0,
-                $paramSummary !== '' ? $paramSummary : '-',
-                (string) ($r['status'] ?? ''),
-                (string) ($r['inspector_name'] ?? ''),
-                (string) ($r['inspected_at'] ?? ''),
-                (string) ($r['hold_notes'] ?? ''),
             ];
+            foreach (array_keys($paramColumns) as $pKey) {
+                $excelRow[] = $rowParamMap[$pKey] ?? '-';
+            }
+            $rawStatus = (string) ($r['status'] ?? '');
+            $statusLabel = match ($rawStatus) {
+                'Posted'       => lang('QualityLogistics.inspection_reports.status_posted'),
+                'Hold Pending' => lang('QualityLogistics.inspection_reports.status_hold_pending'),
+                'Closed'       => lang('QualityLogistics.inspection_reports.status_closed'),
+                default        => $rawStatus,
+            };
+            $excelRow[] = $statusLabel;
+            $excelRow[] = (string) ($r['inspector_name'] ?? '');
+            $excelRow[] = (string) ($r['inspected_at'] ?? '');
+            $excelRow[] = (string) ($r['hold_notes'] ?? '');
+
+            $dataRows[] = $excelRow;
         }
 
         $excel    = new ExcelExportService();
@@ -336,9 +364,27 @@ class InspectionReportController extends BaseController
                 'logoDataUri' => D4PdfService::logoDataUri(),
             ]);
 
-            $filename = 'laporan_inspeksi_' . ($ir['ir_number'] ?? ('ir_' . $irId)) . '.pdf';
+            $filename  = 'laporan_inspeksi_' . ($ir['ir_number'] ?? ('ir_' . $irId)) . '.pdf';
+            $canonical = [
+                'entity'             => 'inspection_reports',
+                'id'                 => $irId,
+                'ir_number'          => (string) ($ir['ir_number'] ?? ''),
+                'status'             => (string) ($ir['status'] ?? ''),
+                'qty_accepted'       => (string) ($ir['qty_accepted'] ?? '0'),
+                'qty_hold_remaining' => (string) ($ir['qty_hold_remaining'] ?? '0'),
+                'qty_rejected'       => (string) ($ir['qty_rejected'] ?? '0'),
+                'updated_at'         => (string) ($ir['updated_at'] ?? ''),
+            ];
+            $issued = (new \App\Services\DocumentVerificationService())->issueOrGetPdf(
+                'inspection_reports',
+                $irId,
+                (string) ($ir['ir_number'] ?? ('IR-' . $irId)),
+                $canonical,
+                static fn(): string => D4PdfService::renderHtml($html, 'A4', 'portrait'),
+                (int) ($actor['user_id'] ?? 0) ?: null
+            );
 
-            return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'portrait');
+            return D4PdfService::responseInlineBytes($this->response, $issued['bytes'], $filename);
         }
 
         return view('qc/inspection_reports/print', [
