@@ -18,7 +18,6 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     $routes->post('users/(:num)/unlock', '\Modules\Core\Controllers\Admin\UserMasterController::unlock/$1', ['as' => 'admin.users.unlock']);
     $routes->post('users/(:num)/reset-totp', '\Modules\Core\Controllers\Admin\UserMasterController::resetTotp/$1', ['as' => 'admin.users.reset_totp']);
     $routes->post('users/(:num)/regenerate-recovery-codes', '\Modules\Core\Controllers\Admin\UserMasterController::regenerateRecoveryCodes/$1', ['as' => 'admin.users.regenerate_recovery']);
-    $routes->get('users/export-csv', '\Modules\Core\Controllers\Admin\UserMasterController::exportCsv', ['as' => 'admin.users.export']);
     $routes->get('users/export-excel', '\Modules\Core\Controllers\Admin\UserMasterController::exportCsv', ['as' => 'admin.users.export_excel']);
 
     // UC-02: Level & Hak Akses (Master Role CRUD)
@@ -30,15 +29,12 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     $routes->post('roles/(:num)/delete', '\Modules\Core\Controllers\Admin\RolePermissionController::delete/$1', ['as' => 'admin.roles.delete']);
     $routes->get('roles/(:num)/permissions', '\Modules\Core\Controllers\Admin\RolePermissionController::editPermissions/$1', ['as' => 'admin.roles.permissions']);
     $routes->post('roles/(:num)/permissions', '\Modules\Core\Controllers\Admin\RolePermissionController::updatePermissions/$1', ['as' => 'admin.roles.permissions.save']);
-    $routes->get('roles/export-csv', '\Modules\Core\Controllers\Admin\RolePermissionController::exportCsv', ['as' => 'admin.roles.export']);
     $routes->get('roles/export-excel', '\Modules\Core\Controllers\Admin\RolePermissionController::exportCsv', ['as' => 'admin.roles.export_excel']);
 
     // UC-28/UC-29: Master Log Activity
     $routes->get('logs', '\Modules\Core\Controllers\Admin\AuditLogController::index', ['as' => 'admin.logs.index']);
-    $routes->get('logs/export-csv', '\Modules\Core\Controllers\Admin\AuditLogController::exportExcel', ['as' => 'admin.logs.export']);
     $routes->get('logs/export-excel', '\Modules\Core\Controllers\Admin\AuditLogController::exportExcel', ['as' => 'admin.logs.export_excel']);
     $routes->get('logs/export-pdf', '\Modules\Core\Controllers\Admin\AuditLogController::exportPdf', ['as' => 'admin.logs.export_pdf']);
-    $routes->get('logs/export/csv', '\Modules\Core\Controllers\Admin\AuditLogController::exportExcel', ['as' => 'admin.logs.export.csv']);
     $routes->get('logs/export/xlsx', '\Modules\Core\Controllers\Admin\AuditLogController::exportExcel', ['as' => 'admin.logs.export.xlsx']);
     $routes->get('logs/export/pdf', '\Modules\Core\Controllers\Admin\AuditLogController::exportPdf', ['as' => 'admin.logs.export.pdf']);
     $routes->get('logs/export', '\Modules\Core\Controllers\Admin\AuditLogController::export', ['as' => 'admin.logs.export.auto']);
@@ -50,7 +46,6 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     $routes->get('units/(:num)/edit', '\Modules\Core\Controllers\Admin\UnitMasterController::edit/$1', ['as' => 'admin.units.edit']);
     $routes->post('units/(:num)', '\Modules\Core\Controllers\Admin\UnitMasterController::update/$1', ['as' => 'admin.units.update']);
     $routes->post('units/(:num)/toggle-status', '\Modules\Core\Controllers\Admin\UnitMasterController::toggleStatus/$1', ['as' => 'admin.units.toggle']);
-    $routes->get('units/export-csv', '\Modules\Core\Controllers\Admin\UnitMasterController::exportCsv', ['as' => 'admin.units.export']);
     $routes->get('units/export-excel', '\Modules\Core\Controllers\Admin\UnitMasterController::exportCsv', ['as' => 'admin.units.export_excel']);
 
     // UC-03: Master Customer
@@ -60,7 +55,6 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     $routes->get('customers/(:num)/edit', '\Modules\Core\Controllers\Admin\CustomerMasterController::edit/$1', ['as' => 'admin.customers.edit']);
     $routes->post('customers/(:num)', '\Modules\Core\Controllers\Admin\CustomerMasterController::update/$1', ['as' => 'admin.customers.update']);
     $routes->post('customers/(:num)/toggle-status', '\Modules\Core\Controllers\Admin\CustomerMasterController::toggleStatus/$1', ['as' => 'admin.customers.toggle']);
-    $routes->get('customers/export-csv', '\Modules\Core\Controllers\Admin\CustomerMasterController::exportCsv', ['as' => 'admin.customers.export']);
     $routes->get('customers/export-excel', '\Modules\Core\Controllers\Admin\CustomerMasterController::exportCsv', ['as' => 'admin.customers.export_excel']);
 
     // UC-03: Master Item
@@ -70,7 +64,6 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     $routes->get('items/(:num)/edit', '\Modules\Core\Controllers\Admin\ItemMasterController::edit/$1', ['as' => 'admin.items.edit']);
     $routes->post('items/(:num)', '\Modules\Core\Controllers\Admin\ItemMasterController::update/$1', ['as' => 'admin.items.update']);
     $routes->post('items/(:num)/toggle-status', '\Modules\Core\Controllers\Admin\ItemMasterController::toggleStatus/$1', ['as' => 'admin.items.toggle']);
-    $routes->get('items/export-csv', '\Modules\Core\Controllers\Admin\ItemMasterController::exportCsv', ['as' => 'admin.items.export']);
     $routes->get('items/export-excel', '\Modules\Core\Controllers\Admin\ItemMasterController::exportCsv', ['as' => 'admin.items.export_excel']);
 
     // UC-03: Konversi Satuan Jual
@@ -80,7 +73,6 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     $routes->get('unit-conversions/(:num)/edit', '\Modules\Core\Controllers\Admin\UnitConversionController::edit/$1', ['as' => 'admin.unit_conversions.edit']);
     $routes->post('unit-conversions/(:num)', '\Modules\Core\Controllers\Admin\UnitConversionController::update/$1', ['as' => 'admin.unit_conversions.update']);
     $routes->post('unit-conversions/(:num)/toggle-status', '\Modules\Core\Controllers\Admin\UnitConversionController::toggleStatus/$1', ['as' => 'admin.unit_conversions.toggle']);
-    $routes->get('unit-conversions/export-csv', '\Modules\Core\Controllers\Admin\UnitConversionController::exportCsv', ['as' => 'admin.unit_conversions.export']);
     $routes->get('unit-conversions/export-excel', '\Modules\Core\Controllers\Admin\UnitConversionController::exportCsv', ['as' => 'admin.unit_conversions.export_excel']);
     $routes->get('conversions', static fn() => redirect()->to(site_url('admin/unit-conversions')));
 
@@ -104,10 +96,8 @@ $routes->group('master/export', ['filter' => 'auth'], static function (RouteColl
 
 $routes->group('audit', ['filter' => 'auth'], static function (RouteCollection $routes) {
     $routes->get('logs', '\Modules\Core\Controllers\Admin\AuditLogController::index', ['as' => 'audit.logs.index']);
-    $routes->get('logs/export-csv', '\Modules\Core\Controllers\Admin\AuditLogController::exportExcel', ['as' => 'audit.logs.export']);
     $routes->get('logs/export-excel', '\Modules\Core\Controllers\Admin\AuditLogController::exportExcel', ['as' => 'audit.logs.export_excel']);
     $routes->get('logs/export-pdf', '\Modules\Core\Controllers\Admin\AuditLogController::exportPdf', ['as' => 'audit.logs.export_pdf']);
-    $routes->get('logs/export/csv', '\Modules\Core\Controllers\Admin\AuditLogController::exportExcel', ['as' => 'audit.logs.export.csv']);
     $routes->get('logs/export/xlsx', '\Modules\Core\Controllers\Admin\AuditLogController::exportExcel', ['as' => 'audit.logs.export.xlsx']);
     $routes->get('logs/export/pdf', '\Modules\Core\Controllers\Admin\AuditLogController::exportPdf', ['as' => 'audit.logs.export.pdf']);
     $routes->get('logs/export', '\Modules\Core\Controllers\Admin\AuditLogController::export', ['as' => 'audit.logs.export.auto']);
