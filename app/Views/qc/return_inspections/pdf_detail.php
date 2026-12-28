@@ -122,7 +122,7 @@ $inspAt      = formatDisplayWib((string) ($irr['inspected_at'] ?? $row['qc_verif
         <div>Mengetahui,</div>
         <div class="sign-space"></div>
         <div class="sign-name">( _____________________ )</div>
-        <div style="font-size:7pt; color:#475569; margin-top:2px;">Manager SO / Gudang</div>
+        <div style="font-size:7pt; color:#475569; margin-top:2px;">Manager Sales / Gudang</div>
       </td>
     </tr>
   </table>

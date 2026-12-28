@@ -27,7 +27,7 @@ class SalesReportController extends BaseController
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
             return redirect()->to(site_url('reports/sales'))
-                ->with('error', 'Tanggal awal periode tidak boleh lebih besar dari tanggal akhir.');
+                ->with('error', lang('Sales.reports.err_date_range'));
         }
 
         $builder = $db->table('sales_order_items soi')
@@ -90,12 +90,12 @@ class SalesReportController extends BaseController
         $items     = $db->table('items')->select('id, code, name')->where('item_type', 'FG')->where('is_active', true)->orderBy('name', 'ASC')->get()->getResultArray();
 
         return view('D1/reports/sales', [
-            'pageTitle'    => 'Laporan Penjualan',
+            'pageTitle'    => lang('Sales.reports.sales_title'),
             'roleCode'     => $role,
             'activeMenu'   => 'report_sales',
             'breadcrumbs'  => [
-                ['label' => 'Laporan'],
-                ['label' => 'Laporan Penjualan'],
+                ['label' => lang('Sales.reports.bc_reports')],
+                ['label' => lang('Sales.reports.sales_title')],
             ],
             'filters'      => [
                 'start_date'  => $startDate,
@@ -133,7 +133,7 @@ class SalesReportController extends BaseController
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
             return redirect()->to(site_url('reports/so-status'))
-                ->with('error', 'Tanggal awal periode tidak boleh lebih besar dari tanggal akhir.');
+                ->with('error', lang('Sales.reports.err_date_range'));
         }
 
         $builder = $db->table('sales_order_items soi')
@@ -190,12 +190,12 @@ class SalesReportController extends BaseController
         $customers = $db->table('customers')->select('id, code, name')->where('is_active', true)->orderBy('name', 'ASC')->get()->getResultArray();
 
         return view('D1/reports/so_status', [
-            'pageTitle'   => 'Laporan Status & Pemenuhan Sales Order',
+            'pageTitle'   => lang('Sales.reports.so_status_title'),
             'roleCode'    => $role,
             'activeMenu'  => 'report_so_status',
             'breadcrumbs' => [
-                ['label' => 'Laporan'],
-                ['label' => 'Status & Pemenuhan SO'],
+                ['label' => lang('Sales.reports.bc_reports')],
+                ['label' => lang('Sales.reports.bc_so_status')],
             ],
             'filters'     => [
                 'start_date'  => $startDate,
@@ -231,7 +231,7 @@ class SalesReportController extends BaseController
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
             return redirect()->to(site_url('reports/profit-loss'))
-                ->with('error', 'Tanggal awal periode tidak boleh lebih besar dari tanggal akhir.');
+                ->with('error', lang('Sales.reports.err_date_range'));
         }
 
         $builder = $db->table('sales_order_items soi')

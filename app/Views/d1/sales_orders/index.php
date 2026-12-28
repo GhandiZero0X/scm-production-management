@@ -1,7 +1,7 @@
 <?php
-$stats     = $stats ?? ['draft_revisi' => 0, 'pending_approval' => 0, 'in_progress' => 0, 'total_active_amount' => '0.00'];
-$filters   = $filters ?? ['q' => '', 'so_type' => '', 'status' => '', 'customer_id' => '', 'start_date' => '', 'end_date' => ''];
-$orders    = $orders ?? [];
+$stats            = $stats ?? ['draft_revisi' => 0, 'pending_approval' => 0, 'in_progress' => 0, 'total_active_amount' => '0.00'];
+$filters          = $filters ?? ['q' => '', 'so_type' => '', 'status' => '', 'customer_id' => '', 'start_date' => '', 'end_date' => ''];
+$orders           = $orders ?? [];
 $customers        = $customers ?? [];
 $roleCode         = $roleCode ?? 'sales';
 $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $creditHeldDrafts : [];
@@ -42,8 +42,8 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
 <?php if ($creditHeldDrafts !== []): ?>
     <div class="jfn-card mt-3 border-warning">
         <div class="jfn-card-header">
-            <h2 class="jfn-h3 mb-0"><i class="bi bi-wallet2 text-warning me-2"></i>Draft SO Menunggu Pelunasan / DP / Siap Dilanjutkan</h2>
-            <span class="jfn-chip jfn-chip-amber"><?= count($creditHeldDrafts) ?> SO</span>
+            <h2 class="jfn-h3 mb-0"><i class="bi bi-wallet2 text-warning me-2"></i><?= esc(lang('Sales.so.credit_hold_title')) ?></h2>
+            <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Sales.dashboard.credit_hold_count', ['count' => count($creditHeldDrafts)])) ?></span>
         </div>
         <div class="d-flex flex-column gap-2">
             <?php foreach ($creditHeldDrafts as $ch): ?>
@@ -55,11 +55,11 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
                             <?= esc($ch['label']) ?>
                         </span>
                         <?php if ((float) $ch['shortage_amount'] > 0): ?>
-                            <span class="jfn-caption ms-2">Kurang: <strong class="jfn-mono">Rp <?= number_format((float) $ch['shortage_amount'], 0, ',', '.') ?></strong></span>
+                            <span class="jfn-caption ms-2"><?= esc(lang('Sales.dashboard.credit_hold_short')) ?> <strong class="jfn-mono">Rp <?= number_format((float) $ch['shortage_amount'], 0, ',', '.') ?></strong></span>
                         <?php endif; ?>
                     </div>
                     <a href="<?= site_url('sales/orders/' . $ch['id']) ?>" class="btn-jfn-primary btn-jfn-sm">
-                        Buka SO
+                        <?= esc(lang('Sales.dashboard.open_so_btn')) ?>
                     </a>
                 </div>
             <?php endforeach; ?>
@@ -70,30 +70,30 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
 <div class="row g-3">
     <div class="col-md-3">
         <div class="jfn-kpi-card jfn-kpi-card--slate">
-            <div class="jfn-kpi-title">Draft &amp; Revisi</div>
+            <div class="jfn-kpi-title"><?= esc(lang('Sales.so.kpi_draft_title')) ?></div>
             <div class="jfn-kpi-value"><?= esc((string) $stats['draft_revisi']) ?> SO</div>
-            <div class="jfn-kpi-caption">Perlu dilengkapi atau diajukan</div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Sales.so.kpi_draft_sub')) ?></div>
         </div>
     </div>
     <div class="col-md-3">
         <div class="jfn-kpi-card jfn-kpi-card--amber">
-            <div class="jfn-kpi-title">Menunggu Approval</div>
+            <div class="jfn-kpi-title"><?= esc(lang('Sales.so.kpi_pending_title')) ?></div>
             <div class="jfn-kpi-value"><?= esc((string) $stats['pending_approval']) ?> SO</div>
-            <div class="jfn-kpi-caption">Termasuk Zona Peringatan Margin</div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Sales.so.kpi_pending_sub')) ?></div>
         </div>
     </div>
     <div class="col-md-3">
         <div class="jfn-kpi-card jfn-kpi-card--blue">
-            <div class="jfn-kpi-title">Sedang Diproses / Kirim</div>
+            <div class="jfn-kpi-title"><?= esc(lang('Sales.so.kpi_progress_title')) ?></div>
             <div class="jfn-kpi-value"><?= esc((string) $stats['in_progress']) ?> SO</div>
-            <div class="jfn-kpi-caption">Approved &amp; Partially Delivered</div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Sales.so.kpi_progress_sub')) ?></div>
         </div>
     </div>
     <div class="col-md-3">
         <div class="jfn-kpi-card jfn-kpi-card--gold">
-            <div class="jfn-kpi-title">Total Nilai SO Aktif</div>
+            <div class="jfn-kpi-title"><?= esc(lang('Sales.so.kpi_active_val_title')) ?></div>
             <div class="jfn-kpi-value">Rp <?= number_format((float) $stats['total_active_amount'], 0, ',', '.') ?></div>
-            <div class="jfn-kpi-caption">Periode berjalan</div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Sales.so.kpi_active_val_sub')) ?></div>
         </div>
     </div>
 </div>
@@ -101,19 +101,19 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
 <div class="jfn-card">
     <form method="get" action="<?= site_url($roleCode === 'manager_sales' ? 'manager-so/sales-orders' : 'sales/orders') ?>" class="row g-2 mb-3">
         <div class="col-lg-3">
-            <input type="text" name="q" class="form-control" value="<?= esc($filters['q']) ?>" placeholder="Cari No. SO / Customer...">
+            <input type="text" name="q" class="form-control" value="<?= esc($filters['q']) ?>" placeholder="<?= esc(lang('Sales.so.search_ph'), 'attr') ?>">
         </div>
         <div class="col-lg-2">
             <select name="so_type" class="form-select">
-                <option value="">Semua Tipe</option>
-                <option value="REGULER" <?= $filters['so_type'] === 'REGULER' ? 'selected' : '' ?>>Reguler</option>
-                <option value="REJECT" <?= $filters['so_type'] === 'REJECT' ? 'selected' : '' ?>>Reject</option>
+                <option value=""><?= esc(lang('Sales.so.filter_all_type')) ?></option>
+                <option value="REGULER" <?= $filters['so_type'] === 'REGULER' ? 'selected' : '' ?>><?= esc(lang('Sales.so.type_regular')) ?></option>
+                <option value="REJECT" <?= $filters['so_type'] === 'REJECT' ? 'selected' : '' ?>><?= esc(lang('Sales.so.type_reject')) ?></option>
             </select>
         </div>
         <div class="col-lg-2">
             <select name="status" class="form-select">
-                <option value="">Semua Status</option>
-                <option value="DRAFT_REVISI" <?= $filters['status'] === 'DRAFT_REVISI' ? 'selected' : '' ?>>Draft &amp; Revisi</option>
+                <option value=""><?= esc(lang('Sales.so.filter_all_status')) ?></option>
+                <option value="DRAFT_REVISI" <?= $filters['status'] === 'DRAFT_REVISI' ? 'selected' : '' ?>><?= esc(lang('Sales.so.filter_draft_revisi')) ?></option>
                 <option value="Pending Approval" <?= $filters['status'] === 'Pending Approval' ? 'selected' : '' ?>>Pending Approval</option>
                 <option value="Approved" <?= $filters['status'] === 'Approved' ? 'selected' : '' ?>>Approved</option>
                 <option value="Partially Delivered" <?= $filters['status'] === 'Partially Delivered' ? 'selected' : '' ?>>Partially Delivered</option>
@@ -122,7 +122,7 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
         </div>
         <div class="col-lg-2">
             <select name="customer_id" class="form-select">
-                <option value="">Semua Customer</option>
+                <option value=""><?= esc(lang('Sales.so.filter_all_customer')) ?></option>
                 <?php foreach ($customers as $c): ?>
                     <option value="<?= esc((string) $c['id']) ?>" <?= (string) $c['id'] === $filters['customer_id'] ? 'selected' : '' ?>>
                         <?= esc((string) $c['name']) ?>
@@ -134,7 +134,7 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
             <input type="date" name="start_date" class="form-control" value="<?= esc($filters['start_date']) ?>">
         </div>
         <div class="col-lg-1 d-grid">
-            <button type="submit" class="btn-jfn-primary">Filter</button>
+            <button type="submit" class="btn-jfn-primary"><?= esc(lang('Sales.so.filter_btn')) ?></button>
         </div>
     </form>
 
@@ -142,22 +142,22 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>No. SO</th>
-                    <th>Tanggal</th>
-                    <th>Customer</th>
-                    <th>Tipe</th>
-                    <th>Qty &amp; Satuan</th>
-                    <th class="jfn-num">Total Netto</th>
-                    <th>Zona</th>
-                    <th>Status</th>
-                    <th>Progres Kirim</th>
-                    <th class="text-end">Aksi</th>
+                    <th><?= esc(lang('Sales.so.col_so_number')) ?></th>
+                    <th><?= esc(lang('Sales.so.col_date_short')) ?></th>
+                    <th><?= esc(lang('Sales.so.col_customer')) ?></th>
+                    <th><?= esc(lang('Sales.so.col_type_short')) ?></th>
+                    <th><?= esc(lang('Sales.so.col_qty_unit')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Sales.so.col_total')) ?></th>
+                    <th><?= esc(lang('Sales.so.col_zone')) ?></th>
+                    <th><?= esc(lang('Sales.so.col_status')) ?></th>
+                    <th><?= esc(lang('Sales.so.col_delivery_progress')) ?></th>
+                    <th class="text-end"><?= esc(lang('Sales.so.col_action')) ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($orders === []): ?>
                     <tr>
-                        <td colspan="10" class="jfn-empty-state">Belum ada data Sales Order sesuai filter.</td>
+                        <td colspan="10" class="jfn-empty-state"><?= esc(lang('Sales.so.empty')) ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($orders as $ord): ?>
@@ -171,6 +171,7 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
                         $status = (string) ($ord['status'] ?? 'Draft');
                         $canEdit = ($roleCode === 'sales') && in_array($status, ['Draft', 'Draft - Perlu Revisi'], true);
                         $detailUrl = site_url(($roleCode === 'manager_sales' ? 'manager-so/so-approval/' : 'sales/orders/') . $ord['id']);
+                        $soType = strtoupper((string) ($ord['so_type'] ?? 'REGULER'));
                         ?>
                         <tr>
                             <td class="jfn-nowrap">
@@ -181,21 +182,21 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
                                 <span class="jfn-doc-pill jfn-doc-code mb-1"><?= esc((string) ($ord['customer_code'] ?? '-')) ?></span>
                                 <div class="fw-semibold"><?= esc((string) ($ord['customer_name'] ?? '-')) ?></div>
                             </td>
-                            <td><span class="jfn-chip jfn-chip-gray"><?= esc(ucfirst(strtolower((string) $ord['so_type']))) ?></span></td>
+                            <td><span class="jfn-chip jfn-chip-gray"><?= esc($soType === 'REJECT' ? lang('Sales.so.type_reject') : lang('Sales.so.type_regular')) ?></span></td>
                             <td class="jfn-nowrap">
                                 <div class="fw-semibold"><?= number_format((float) ($qs['ordered_unit'] ?? 0), 0, ',', '.') ?> <?= esc((string) ($qs['unit_code'] ?? 'PCS')) ?></div>
                                 <span class="jfn-so-submeta"><?= number_format($ordBase, 0, ',', '.') ?> PCS</span>
                             </td>
                             <td class="jfn-num fw-bold jfn-mono">Rp <?= number_format((float) ($ord['net_amount'] ?? $ord['total_amount'] ?? 0), 0, ',', '.') ?></td>
                             <td class="jfn-nowrap">
-                                <?php if ($ord['so_type'] === 'REJECT'): ?>
+                                <?php if ($soType === 'REJECT'): ?>
                                     <span class="text-muted">—</span>
                                 <?php elseif ($zone === 'BAHAYA' || $zone === 'ZONA_BAHAYA'): ?>
-                                    <span class="jfn-chip jfn-chip-red">Zona Bahaya</span>
+                                    <span class="jfn-chip jfn-chip-red"><?= esc(lang('Sales.so.zone_danger')) ?></span>
                                 <?php elseif ($zone === 'PERINGATAN' || $zone === 'ZONA_PERINGATAN'): ?>
-                                    <span class="jfn-chip jfn-chip-amber">Zona Peringatan Margin</span>
+                                    <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Sales.so.zone_warning')) ?></span>
                                 <?php else: ?>
-                                    <span class="jfn-chip jfn-chip-green">Zona Aman</span>
+                                    <span class="jfn-chip jfn-chip-green"><?= esc(lang('Sales.so.zone_safe')) ?></span>
                                 <?php endif; ?>
                                 <?php if (! empty($ord['approval_level'])): ?>
                                     <div class="jfn-so-submeta mt-1"><?= esc((string) $ord['approval_level']) ?></div>
@@ -226,9 +227,9 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
                             </td>
                             <td class="text-end jfn-nowrap">
                                 <div class="d-inline-flex gap-1">
-                                    <a href="<?= $detailUrl ?>" class="btn-jfn-secondary btn-jfn-sm" title="Detail"><i class="bi bi-eye"></i></a>
+                                    <a href="<?= $detailUrl ?>" class="btn-jfn-secondary btn-jfn-sm" title="<?= esc(lang('Sales.so.tip_detail'), 'attr') ?>"><i class="bi bi-eye"></i></a>
                                     <?php if ($canEdit): ?>
-                                        <a href="<?= site_url('sales/orders/' . $ord['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm" title="Ubah Draft"><i class="bi bi-pencil"></i></a>
+                                        <a href="<?= site_url('sales/orders/' . $ord['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm" title="<?= esc(lang('Sales.so.tip_edit_draft'), 'attr') ?>"><i class="bi bi-pencil"></i></a>
                                     <?php endif; ?>
                                 </div>
                             </td>

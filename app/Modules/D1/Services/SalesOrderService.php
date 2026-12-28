@@ -498,7 +498,7 @@ class SalesOrderService
         }
 
         // Hanya SO di bawah HPP (Zona Bahaya) yang dieskalasi ke Direksi;
-        // selain itu (termasuk masalah limit kredit / DP) cukup ke Manager SO.
+        // selain itu (termasuk masalah limit kredit / DP) cukup ke Manager Sales.
         $approvalLevel = $hasDanger ? 'DIREKSI' : 'MANAGER_SO';
 
         // Aturan wajib: SO yang kena limit (kurang > 0) disimpan sebagai Draft menunggu pelunasan/DP.

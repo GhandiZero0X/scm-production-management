@@ -21,7 +21,7 @@ class SalesOrderRejectController extends BaseController
     public function create()
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/orders'))->with('error', 'Hanya Sales Staff yang dapat membuat SO Reject.');
+            return redirect()->to(site_url('sales/orders'))->with('error', lang('Sales.so.err_sales_only_reject'));
         }
 
         $baseCatalog = $this->repo->getFormCatalog();
@@ -51,13 +51,13 @@ class SalesOrderRejectController extends BaseController
         }
 
         return view('D1/sales_orders/reject_form', [
-            'pageTitle'     => 'Buat Sales Order Reject (SO-REJ)',
+            'pageTitle'     => lang('Sales.so.reject_title'),
             'roleCode'      => 'sales',
             'activeMenu'    => 'sales_so',
             'breadcrumbs'   => [
-                ['label' => 'Sales', 'url' => site_url('dashboard/sales')],
-                ['label' => 'Daftar SO', 'url' => site_url('sales/orders')],
-                ['label' => 'Buat SO Reject'],
+                ['label' => lang('Nav.groups.sales'), 'url' => site_url('dashboard/sales')],
+                ['label' => lang('Nav.items.sales_so'), 'url' => site_url('sales/orders')],
+                ['label' => lang('Sales.so.add_reject_btn')],
             ],
             'customers'     => $baseCatalog['customers'],
             'conversions'   => $baseCatalog['conversions'],
@@ -68,7 +68,7 @@ class SalesOrderRejectController extends BaseController
     public function store()
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/orders'))->with('error', 'Anda tidak memiliki hak akses untuk aksi ini.');
+            return redirect()->to(site_url('sales/orders'))->with('error', lang('Sales.so.err_forbidden'));
         }
 
         try {
@@ -76,7 +76,10 @@ class SalesOrderRejectController extends BaseController
             $created = $this->service->createRejectOrder($this->request->getPost(), $actorId);
 
             return redirect()->to(site_url('sales/orders/' . $created['id']))
-                ->with('success', "Sales Order Reject {$created['so_number']} berhasil disimpan ({$created['status']}).");
+                ->with('success', lang('Sales.so.flash_reject_saved', [
+                    'number' => (string) $created['so_number'],
+                    'status' => (string) $created['status'],
+                ]));
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }

@@ -21,12 +21,12 @@ class ManagerDashboardController extends BaseController
         $data = $this->dashboardService->getDashboardData();
 
         $payload = array_merge($data, [
-            'pageTitle'   => 'Dashboard Manager SO',
+            'pageTitle'   => 'Dashboard Manager Sales',
             'activeMenu'  => 'dash_manager_sales',
             'roleCode'    => 'manager_sales',
             'breadcrumbs' => [
                 ['label' => 'Utama'],
-                ['label' => 'Dashboard Manager SO'],
+                ['label' => 'Dashboard Manager Sales'],
             ],
         ]);
 

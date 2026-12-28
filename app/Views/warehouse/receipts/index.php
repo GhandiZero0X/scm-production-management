@@ -468,7 +468,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
     <?php if ($rows === []): ?>
       <div class="jfn-empty-state">
         <p class="fw-semibold mb-1">Belum ada data antrean Return Receipt menunggu.</p>
-        <p class="jfn-caption mb-0">Dokumen retur berstatus Approved dari Manager SO akan otomatis tampil di sini.</p>
+        <p class="jfn-caption mb-0">Dokumen retur berstatus Approved dari Manager Sales akan otomatis tampil di sini.</p>
       </div>
     <?php else: ?>
       <div class="jfn-table-wrap">
