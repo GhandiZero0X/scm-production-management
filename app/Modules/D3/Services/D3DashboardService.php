@@ -364,10 +364,12 @@ class D3DashboardService
     private function loadPpicCharts(string $period): array
     {
         return [
-            'period' => $this->periodRange($period),
+            'period'           => $this->periodRange($period),
             'production_trend' => $this->loadProductionTrend($period),
             'hpp_by_product'   => $this->loadHppByProductChart($period),
             'bom_status'       => $this->loadBomStatusChart(),
+            'cost_composition' => $this->loadCostCompositionChart($period),
+            'top_overused'     => $this->loadTopOverusedMaterialsChart($period),
         ];
     }
 
@@ -521,15 +523,20 @@ class D3DashboardService
              HAVING CASE WHEN COALESCE(SUM(pr.qty_produced), 0) > 0
                          THEN SUM(pr.total_hpp_snapshot) / SUM(pr.qty_produced)
                          ELSE COALESCE(AVG(NULLIF(po.hpp_per_unit, 0)), 0) END > 0
-             ORDER BY 3::numeric DESC
+             ORDER BY CASE WHEN COALESCE(SUM(pr.qty_produced), 0) > 0
+                           THEN SUM(pr.total_hpp_snapshot) / SUM(pr.qty_produced)
+                           ELSE COALESCE(AVG(NULLIF(po.hpp_per_unit, 0)), 0) END DESC
              LIMIT 6"
         )->getResultArray();
 
-        return array_map(static fn (array $row): array => [
+        $out = array_map(static fn (array $row): array => [
             'item_code' => (string) ($row['item_code'] ?? ''),
             'item_name' => (string) ($row['item_name'] ?? ''),
             'avg_hpp' => bcadd((string) ($row['avg_hpp'] ?? '0'), '0', 2),
         ], $rows);
+        usort($out, static fn (array $a, array $b): int => bccomp($b['avg_hpp'], $a['avg_hpp'], 2));
+
+        return $out;
     }
 
     /** @return array{segments: list<array<string, mixed>>, total: int} */
@@ -556,6 +563,115 @@ class D3DashboardService
         }
 
         return ['segments' => $segments, 'total' => array_sum($counts)];
+    }
+
+    /** @return array{segments: list<array<string, mixed>>, total: string} */
+    private function loadCostCompositionChart(string $period): array
+    {
+        $range = $this->periodRange($period);
+        $snapRows = $this->db->query(
+            "/*d3-chart-cost-comp*/ SELECT s.item_type_snapshot AS item_type, COALESCE(SUM(s.subtotal_cost), 0)::text AS total_cost
+             FROM wo_bom_snapshots s
+             JOIN work_orders wo ON wo.id = s.work_order_id
+             WHERE (wo.created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE ?
+               AND (wo.created_at AT TIME ZONE 'Asia/Jakarta')::date < DATE ?
+             GROUP BY s.item_type_snapshot",
+            [$range['start'], $range['end']]
+        )->getResultArray();
+
+        $totals = ['RM' => '0.00', 'JASA' => '0.00', 'QC_CONSUMABLE' => '0.00', 'SPBB_LANJUTAN' => '0.00'];
+        foreach ($snapRows as $row) {
+            $type = (string) ($row['item_type'] ?? '');
+            if (isset($totals[$type])) {
+                $totals[$type] = bcadd((string) ($row['total_cost'] ?? '0'), '0', 2);
+            }
+        }
+
+        $spbbRow = $this->db->query(
+            "/*d3-chart-cost-spbb*/ SELECT COALESCE(SUM(po.total_hpp_spbb_lanjutan), 0)::text AS total_spbb
+             FROM production_orders po
+             WHERE (po.created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE ?
+               AND (po.created_at AT TIME ZONE 'Asia/Jakarta')::date < DATE ?",
+            [$range['start'], $range['end']]
+        )->getRowArray();
+        $totals['SPBB_LANJUTAN'] = bcadd((string) ($spbbRow['total_spbb'] ?? '0'), '0', 2);
+
+        $grand = '0.00';
+        foreach ($totals as $v) {
+            $grand = bcadd($grand, $v, 2);
+        }
+
+        $defs = [
+            'RM'            => ['label' => lang('Production.dashboard.cost_comp_rm'), 'tone' => 'amber', 'url' => 'reports/material-usage?item_type=RM'],
+            'JASA'          => ['label' => lang('Production.dashboard.cost_comp_utility'), 'tone' => 'blue', 'url' => 'reports/material-usage?item_type=JASA'],
+            'QC_CONSUMABLE' => ['label' => lang('Production.dashboard.cost_comp_qc'), 'tone' => 'green', 'url' => 'reports/material-usage?item_type=QC_CONSUMABLE'],
+            'SPBB_LANJUTAN' => ['label' => lang('Production.dashboard.cost_comp_spbb'), 'tone' => 'red', 'url' => 'production/spbb-requests'],
+        ];
+
+        $segments = [];
+        foreach ($defs as $key => $meta) {
+            $val = $totals[$key];
+            $pct = bccomp($grand, '0', 2) > 0 ? (float) bcdiv(bcmul($val, '100', 4), $grand, 1) : 0.0;
+            $segments[] = [
+                'key'   => $key,
+                'label' => $meta['label'],
+                'value' => $val,
+                'pct'   => $pct,
+                'tone'  => $meta['tone'],
+                'url'   => $meta['url'],
+            ];
+        }
+
+        return ['segments' => $segments, 'total' => $grand];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function loadTopOverusedMaterialsChart(string $period): array
+    {
+        $range = $this->periodRange($period);
+        $rows = $this->db->query(
+            "/*d3-chart-overused*/ SELECT
+                 i.code AS item_code,
+                 i.name AS item_name,
+                 COALESCE(u.code, '') AS unit_code,
+                 COALESCE(SUM(s.qty_recipe), 0)::text AS total_recipe,
+                 COALESCE(SUM(s.qty_consumed), 0)::text AS total_consumed,
+                 COALESCE(SUM(s.qty_consumed - s.qty_recipe), 0)::text AS total_over,
+                 COALESCE(SUM((s.qty_consumed - s.qty_recipe) * s.standard_cost_snapshot), 0)::text AS over_cost
+             FROM wo_bom_snapshots s
+             JOIN work_orders wo ON wo.id = s.work_order_id
+             JOIN items i ON i.id = s.item_id
+             LEFT JOIN units u ON u.id = i.unit_id
+             WHERE (wo.created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE ?
+               AND (wo.created_at AT TIME ZONE 'Asia/Jakarta')::date < DATE ?
+               AND s.qty_recipe > 0
+               AND s.qty_consumed > s.qty_recipe
+             GROUP BY i.id, i.code, i.name, u.code
+             ORDER BY SUM((s.qty_consumed - s.qty_recipe) * s.standard_cost_snapshot) DESC,
+                      SUM(s.qty_consumed - s.qty_recipe) DESC
+             LIMIT 5",
+            [$range['start'], $range['end']]
+        )->getResultArray();
+
+        $out = [];
+        foreach ($rows as $row) {
+            $recipe = bcadd((string) ($row['total_recipe'] ?? '0'), '0', 4);
+            $consumed = bcadd((string) ($row['total_consumed'] ?? '0'), '0', 4);
+            $over = bcadd((string) ($row['total_over'] ?? '0'), '0', 4);
+            $overPct = bccomp($recipe, '0', 4) > 0 ? (float) bcdiv(bcmul($over, '100', 4), $recipe, 1) : 0.0;
+            $out[] = [
+                'item_code'      => (string) ($row['item_code'] ?? ''),
+                'item_name'      => (string) ($row['item_name'] ?? ''),
+                'unit_code'      => (string) ($row['unit_code'] ?? ''),
+                'total_recipe'   => $recipe,
+                'total_consumed' => $consumed,
+                'total_over'     => $over,
+                'over_pct'       => $overPct,
+                'over_cost'      => bcadd((string) ($row['over_cost'] ?? '0'), '0', 2),
+            ];
+        }
+
+        return $out;
     }
 
     private function loadProResultPendingQcCount(): int

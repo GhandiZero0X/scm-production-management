@@ -2388,6 +2388,8 @@ body[data-jfn-domain="D3"] .jfn-main .ppic-row-actions {
 body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-sticky-action .btn-jfn-secondary,
 body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-sticky-action .btn-jfn-ghost,
 body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-sticky-action .btn-jfn-primary { min-width: 72px; }
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td .jfn-doc-pill,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td .jfn-chip { white-space: nowrap; }
 
 /* Dropdown dan modal mengikuti skala yang sama. */
 body[data-jfn-domain="D3"] .jfn-main .jfn-mono { font-size: 13px; }
