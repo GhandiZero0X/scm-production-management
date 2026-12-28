@@ -102,29 +102,29 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
                             <td class="jfn-num text-muted jfn-nowrap"><?= esc($updFmt) ?></td>
                             <td class="jfn-nowrap">
                                 <?php if ($isActive): ?>
-                                    <span class="jfn-chip jfn-chip-green">Aktif</span>
+                                    <span class="jfn-chip jfn-chip-green"><?= esc(lang('Admin.pricing.status_active')) ?></span>
                                 <?php else: ?>
-                                    <span class="jfn-chip jfn-chip-gray">Nonaktif</span>
+                                    <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Admin.pricing.status_inactive')) ?></span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-end jfn-nowrap">
                                 <?php if ($canWrite || $canDelete): ?>
                                     <div class="d-inline-flex gap-1">
                                         <?php if ($canWrite): ?>
-                                            <a href="<?= site_url('master/reject-prices/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">Ubah</a>
+                                            <a href="<?= site_url('master/reject-prices/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Admin.pricing.btn_edit')) ?></a>
                                         <?php endif; ?>
                                         <?php if ($canDelete): ?>
                                             <button type="button"
                                                     class="<?= $isActive ? 'btn-jfn-danger-outline' : 'btn-jfn-secondary' ?> btn-jfn-sm js-toggle-reject"
                                                     data-url="<?= site_url('master/reject-prices/' . $row['id'] . '/toggle-status') ?>"
-                                                    data-title="<?= $isActive ? 'Nonaktifkan Harga Reject' : 'Aktifkan Harga Reject' ?>"
-                                                    data-msg="Yakin ingin <?= $isActive ? 'menonaktifkan' : 'mengaktifkan' ?> harga reject untuk <?= esc((string) $row['item_code']) ?>?">
-                                                <?= $isActive ? 'Nonaktifkan' : 'Aktifkan' ?>
+                                                    data-title="<?= esc($isActive ? lang('Admin.pricing.reject_toggle_deactivate_title') : lang('Admin.pricing.reject_toggle_activate_title'), 'attr') ?>"
+                                                    data-msg="<?= esc(lang($isActive ? 'Admin.pricing.reject_toggle_deactivate_msg' : 'Admin.pricing.reject_toggle_activate_msg', ['code' => (string) $row['item_code']]), 'attr') ?>">
+                                                <?= esc($isActive ? lang('Admin.pricing.btn_deactivate') : lang('Admin.pricing.btn_activate')) ?>
                                             </button>
                                         <?php endif; ?>
                                     </div>
                                 <?php else: ?>
-                                    <span class="text-muted small">Baca saja</span>
+                                    <span class="text-muted small"><?= esc(lang('Admin.pricing.read_only')) ?></span>
                                 <?php endif; ?>
                             </td>
                         </tr>
@@ -135,22 +135,26 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
     </div>
 
     <p class="jfn-caption mt-3 mb-2">
-        Nominal ditetapkan per 1 satuan dasar (PCS) dan otomatis dikalikan faktor konversi apabila dijual dalam satuan Pack, Dus, Karton, atau Pallet pada SO Reject.
+        <?= esc(lang('Admin.pricing.reject_conversion_note')) ?>
     </p>
 
     <div class="jfn-pagination-bar">
         <p class="jfn-caption mb-0 jfn-num">
-            Menampilkan <?= (int) $pagination['from'] ?>&ndash;<?= (int) $pagination['to'] ?> dari <?= (int) $pagination['total'] ?> skema harga reject
+            <?= esc(lang('Admin.pricing.reject_pagination_summary', [
+                'from'  => (string) (int) $pagination['from'],
+                'to'    => (string) (int) $pagination['to'],
+                'total' => (string) (int) $pagination['total'],
+            ])) ?>
         </p>
         <div class="d-flex align-items-center gap-1">
             <a href="<?= $buildPageUrl(max(1, (int) $pagination['page'] - 1)) ?>"
-               class="jfn-page-btn <?= $pagination['page'] <= 1 ? 'is-disabled' : '' ?>">Sebelumnya</a>
+               class="jfn-page-btn <?= $pagination['page'] <= 1 ? 'is-disabled' : '' ?>"><?= esc(lang('Admin.pricing.page_prev')) ?></a>
             <?php for ($p = 1; $p <= (int) $pagination['total_pages']; $p++): ?>
                 <a href="<?= $buildPageUrl($p) ?>"
                    class="jfn-page-btn <?= $p === (int) $pagination['page'] ? 'is-active' : '' ?>"><?= $p ?></a>
             <?php endfor; ?>
             <a href="<?= $buildPageUrl(min((int) $pagination['total_pages'], (int) $pagination['page'] + 1)) ?>"
-               class="jfn-page-btn <?= $pagination['page'] >= $pagination['total_pages'] ? 'is-disabled' : '' ?>">Berikutnya</a>
+               class="jfn-page-btn <?= $pagination['page'] >= $pagination['total_pages'] ? 'is-disabled' : '' ?>"><?= esc(lang('Admin.pricing.page_next')) ?></a>
         </div>
     </div>
 </section>
@@ -159,22 +163,29 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
 
 <?php $this->section('scripts'); ?>
 <script>
-document.querySelectorAll('.js-toggle-reject').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-        const ok = await JfnERP.confirm({
-            title: btn.dataset.title,
-            message: btn.dataset.msg,
-            confirmText: 'Ya, Lanjutkan',
-            variant: 'danger',
-        });
-        if (!ok) return;
+(function () {
+    const I18N = <?= json_encode([
+        'confirm_continue' => lang('Admin.pricing.btn_confirm_continue'),
+        'status_updated'   => lang('Admin.pricing.reject_flash_status_updated'),
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 
-        try {
-            const res = await JfnERP.apiFetch(btn.dataset.url, { method: 'PATCH', domain: 'D1' });
-            JfnERP.toast(res.message || 'Status harga reject berhasil diperbarui.', 'success');
-            setTimeout(() => window.location.reload(), 400);
-        } catch (_) {}
+    document.querySelectorAll('.js-toggle-reject').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const ok = await JfnERP.confirm({
+                title: btn.dataset.title,
+                message: btn.dataset.msg,
+                confirmText: I18N.confirm_continue,
+                variant: 'danger',
+            });
+            if (!ok) return;
+
+            try {
+                const res = await JfnERP.apiFetch(btn.dataset.url, { method: 'PATCH', domain: 'D1' });
+                JfnERP.toast(res.message || I18N.status_updated, 'success');
+                setTimeout(() => window.location.reload(), 400);
+            } catch (_) {}
+        });
     });
-});
+})();
 </script>
 <?php $this->endSection(); ?>

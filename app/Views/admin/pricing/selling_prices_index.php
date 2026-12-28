@@ -88,7 +88,7 @@ $status   = $filters['status'] ?? 'active';
                             : '—';
                         $normalFmt  = $row['normal_selling_price'] !== null
                             ? 'Rp ' . number_format((float) $row['normal_selling_price'], 0, ',', '.')
-                            : 'Belum ada BOM aktif';
+                            : lang('Admin.pricing.selling_no_bom');
                         $effDateRaw = (string) ($row['effective_date'] ?? '');
                         $effDateFmt = formatDisplayWib($effDateRaw !== '' ? $effDateRaw : null, 'd/m/Y', '—');
                         ?>
@@ -102,25 +102,25 @@ $status   = $filters['status'] ?? 'active';
                             <td class="jfn-num text-muted jfn-nowrap"><?= esc($effDateFmt) ?></td>
                             <td class="jfn-nowrap">
                                 <?php if ($isActive): ?>
-                                    <span class="jfn-chip jfn-chip-green">Aktif</span>
+                                    <span class="jfn-chip jfn-chip-green"><?= esc(lang('Admin.pricing.status_active')) ?></span>
                                 <?php else: ?>
-                                    <span class="jfn-chip jfn-chip-gray">Riwayat</span>
+                                    <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Admin.pricing.status_history')) ?></span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-end jfn-nowrap">
                                 <?php if ($canWrite): ?>
                                     <div class="d-inline-flex gap-1">
-                                        <a href="<?= site_url('master/selling-prices/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">Ubah</a>
+                                        <a href="<?= site_url('master/selling-prices/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Admin.pricing.btn_edit')) ?></a>
                                         <button type="button"
                                                 class="<?= $isActive ? 'btn-jfn-danger-outline' : 'btn-jfn-secondary' ?> btn-jfn-sm js-toggle-selling"
                                                 data-url="<?= site_url('master/selling-prices/' . $row['id'] . '/toggle-status') ?>"
-                                                data-title="<?= $isActive ? 'Nonaktifkan Margin' : 'Aktifkan Margin' ?>"
-                                                data-msg="Yakin ingin <?= $isActive ? 'menonaktifkan' : 'mengaktifkan' ?> margin standar untuk <?= esc((string) $row['item_code']) ?>?">
-                                            <?= $isActive ? 'Nonaktifkan' : 'Aktifkan' ?>
+                                                data-title="<?= esc($isActive ? lang('Admin.pricing.selling_toggle_deactivate_title') : lang('Admin.pricing.selling_toggle_activate_title'), 'attr') ?>"
+                                                data-msg="<?= esc(lang($isActive ? 'Admin.pricing.selling_toggle_deactivate_msg' : 'Admin.pricing.selling_toggle_activate_msg', ['code' => (string) $row['item_code']]), 'attr') ?>">
+                                            <?= esc($isActive ? lang('Admin.pricing.btn_deactivate') : lang('Admin.pricing.btn_activate')) ?>
                                         </button>
                                     </div>
                                 <?php else: ?>
-                                    <span class="text-muted small">Baca saja</span>
+                                    <span class="text-muted small"><?= esc(lang('Admin.pricing.read_only')) ?></span>
                                 <?php endif; ?>
                             </td>
                         </tr>
@@ -130,7 +130,7 @@ $status   = $filters['status'] ?? 'active';
         </table>
     </div>
     <p class="jfn-caption mt-3 mb-0">
-        Harga Jual Normal per satuan pesanan dihitung otomatis saat pembuatan Sales Order: (Estimasi HPP dasar &times; Faktor Konversi Satuan) &times; (1 + Margin Jual Standar).
+        <?= esc(lang('Admin.pricing.selling_formula_note')) ?>
     </p>
 </section>
 
@@ -138,22 +138,29 @@ $status   = $filters['status'] ?? 'active';
 
 <?php $this->section('scripts'); ?>
 <script>
-document.querySelectorAll('.js-toggle-selling').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-        const ok = await JfnERP.confirm({
-            title: btn.dataset.title,
-            message: btn.dataset.msg,
-            confirmText: 'Ya, Lanjutkan',
-            variant: 'danger',
-        });
-        if (!ok) return;
+(function () {
+    const I18N = <?= json_encode([
+        'confirm_continue' => lang('Admin.pricing.btn_confirm_continue'),
+        'status_updated'   => lang('Admin.pricing.selling_flash_status_updated'),
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 
-        try {
-            const res = await JfnERP.apiFetch(btn.dataset.url, { method: 'PATCH', domain: 'D1' });
-            JfnERP.toast(res.message || 'Status margin berhasil diperbarui.', 'success');
-            setTimeout(() => window.location.reload(), 400);
-        } catch (_) {}
+    document.querySelectorAll('.js-toggle-selling').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const ok = await JfnERP.confirm({
+                title: btn.dataset.title,
+                message: btn.dataset.msg,
+                confirmText: I18N.confirm_continue,
+                variant: 'danger',
+            });
+            if (!ok) return;
+
+            try {
+                const res = await JfnERP.apiFetch(btn.dataset.url, { method: 'PATCH', domain: 'D1' });
+                JfnERP.toast(res.message || I18N.status_updated, 'success');
+                setTimeout(() => window.location.reload(), 400);
+            } catch (_) {}
+        });
     });
-});
+})();
 </script>
 <?php $this->endSection(); ?>

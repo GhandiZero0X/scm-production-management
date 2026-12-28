@@ -58,7 +58,7 @@ class RejectPriceController extends BaseController
         if ($this->wantsJson()) {
             return $this->apiSuccess(
                 ['items' => $rows],
-                'Daftar harga khusus reject berhasil dimuat.',
+                lang('Admin.pricing.reject_flash_loaded'),
                 200,
                 'D1',
                 ['pagination' => $pagination]
@@ -68,13 +68,13 @@ class RejectPriceController extends BaseController
         $roleCode = (string) session('role_code');
 
         return view('admin/pricing/reject_prices_index', [
-            'title'       => 'Master Harga Khusus Reject — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Master Harga Khusus Reject',
+            'title'       => lang('Admin.pricing.reject_page_title'),
+            'pageTitle'   => lang('Admin.pricing.reject_title'),
             'domainCode'  => 'D1',
             'activeMenu'  => $this->resolveActiveMenu($roleCode),
             'breadcrumbs' => [
-                ['label' => 'Master Harga & Diskon'],
-                ['label' => 'Harga Khusus Reject'],
+                ['label' => lang('Admin.pricing.bc_group')],
+                ['label' => lang('Admin.pricing.tab_reject')],
             ],
             'rows'       => $rows,
             'filters'    => $filters,
@@ -89,14 +89,14 @@ class RejectPriceController extends BaseController
         $roleCode = (string) session('role_code');
 
         return view('admin/pricing/reject_prices_form', [
-            'title'       => 'Tambah Harga Khusus Reject — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Tambah Harga Khusus Reject',
+            'title'       => lang('Admin.pricing.reject_create_page_title'),
+            'pageTitle'   => lang('Admin.pricing.reject_create_title'),
             'domainCode'  => 'D1',
             'activeMenu'  => $this->resolveActiveMenu($roleCode),
             'breadcrumbs' => [
-                ['label' => 'Master Harga & Diskon'],
-                ['label' => 'Harga Khusus Reject', 'url' => site_url('master/reject-prices')],
-                ['label' => 'Tambah Harga Reject'],
+                ['label' => lang('Admin.pricing.bc_group')],
+                ['label' => lang('Admin.pricing.tab_reject'), 'url' => site_url('master/reject-prices')],
+                ['label' => lang('Admin.pricing.bc_reject_create')],
             ],
             'mode'    => 'create',
             'record'  => null,
@@ -114,14 +114,14 @@ class RejectPriceController extends BaseController
             if ($this->wantsJson()) {
                 return $this->apiCreated(
                     $created,
-                    'Harga khusus reject berhasil disimpan.',
+                    lang('Admin.pricing.reject_flash_created'),
                     'D1',
                     ['redirect_url' => site_url('master/reject-prices')]
                 );
             }
 
             return redirect()->to(site_url('master/reject-prices'))
-                ->with('success', 'Harga khusus reject berhasil disimpan.');
+                ->with('success', lang('Admin.pricing.reject_flash_created'));
         } catch (Throwable $e) {
             if ($this->wantsJson()) {
                 return $this->apiFromException($e);
@@ -136,20 +136,20 @@ class RejectPriceController extends BaseController
         $record = $this->service->find($id);
         if ($record === null) {
             return redirect()->to(site_url('master/reject-prices'))
-                ->with('error', 'Data harga khusus reject tidak ditemukan.');
+                ->with('error', lang('Admin.pricing.reject_flash_not_found'));
         }
 
         $roleCode = (string) session('role_code');
 
         return view('admin/pricing/reject_prices_form', [
-            'title'       => 'Ubah Harga Khusus Reject — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Ubah Harga Khusus Reject',
+            'title'       => lang('Admin.pricing.reject_edit_page_title'),
+            'pageTitle'   => lang('Admin.pricing.reject_edit_title'),
             'domainCode'  => 'D1',
             'activeMenu'  => $this->resolveActiveMenu($roleCode),
             'breadcrumbs' => [
-                ['label' => 'Master Harga & Diskon'],
-                ['label' => 'Harga Khusus Reject', 'url' => site_url('master/reject-prices')],
-                ['label' => 'Ubah Harga Reject'],
+                ['label' => lang('Admin.pricing.bc_group')],
+                ['label' => lang('Admin.pricing.tab_reject'), 'url' => site_url('master/reject-prices')],
+                ['label' => lang('Admin.pricing.bc_reject_edit')],
             ],
             'mode'    => 'edit',
             'record'  => $record,
@@ -167,7 +167,7 @@ class RejectPriceController extends BaseController
             if ($this->wantsJson()) {
                 return $this->apiSuccess(
                     $updated,
-                    'Harga khusus reject berhasil diperbarui.',
+                    lang('Admin.pricing.reject_flash_updated'),
                     200,
                     'D1',
                     ['redirect_url' => site_url('master/reject-prices')]
@@ -175,7 +175,7 @@ class RejectPriceController extends BaseController
             }
 
             return redirect()->to(site_url('master/reject-prices'))
-                ->with('success', 'Harga khusus reject berhasil diperbarui.');
+                ->with('success', lang('Admin.pricing.reject_flash_updated'));
         } catch (Throwable $e) {
             if ($this->wantsJson()) {
                 return $this->apiFromException($e);
@@ -189,7 +189,9 @@ class RejectPriceController extends BaseController
     {
         try {
             $active = $this->service->toggleStatus($id);
-            $msg    = $active ? 'Harga khusus reject diaktifkan.' : 'Harga khusus reject dinonaktifkan.';
+            $msg    = $active
+                ? lang('Admin.pricing.reject_flash_activated')
+                : lang('Admin.pricing.reject_flash_deactivated');
 
             if ($this->wantsJson()) {
                 return $this->apiSuccess(['id' => $id, 'is_active' => $active], $msg);
@@ -210,8 +212,8 @@ class RejectPriceController extends BaseController
         try {
             $result = $this->service->delete($id);
             $msg    = $result['deactivated']
-                ? 'Harga khusus reject sudah dipakai pada transaksi sehingga dinonaktifkan.'
-                : 'Harga khusus reject berhasil dihapus.';
+                ? lang('Admin.pricing.reject_flash_deleted_used')
+                : lang('Admin.pricing.reject_flash_deleted');
 
             if ($this->wantsJson()) {
                 return $this->apiSuccess($result, $msg);
@@ -249,14 +251,14 @@ class RejectPriceController extends BaseController
             if ($excelRows === []) {
                 throw DomainValidationException::unprocessable(
                     'VAL-126',
-                    'Data tidak ditemukan untuk filter yang dipilih sehingga berkas ekspor tidak dapat dibuat.'
+                    lang('Admin.pricing.export_empty')
                 );
             }
 
             if (count($excelRows) > 10000) {
                 throw DomainValidationException::unprocessable(
                     'VAL-127',
-                    'Jumlah data melebihi batas maksimum ekspor. Persempit rentang tanggal atau filter terlebih dahulu.'
+                    lang('Admin.pricing.export_max_rows')
                 );
             }
 
@@ -339,6 +341,6 @@ class RejectPriceController extends BaseController
     {
         return $e instanceof DomainValidationException
             ? $e->getMessage()
-            : 'Terjadi kesalahan saat memproses data. Silakan coba kembali.';
+            : lang('Admin.pricing.generic_error');
     }
 }

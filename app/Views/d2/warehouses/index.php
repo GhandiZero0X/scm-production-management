@@ -35,34 +35,32 @@ $locations = $selectedWarehouse['locations'] ?? [];
       <span><?= esc(lang('Common.actions.back_dashboard')) ?></span>
     </a>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <h1 class="jfn-h1"><?= esc(lang('Warehouse.warehouses.title')) ?></h1>
+      <h1 class="jfn-h1"><?= esc(lang('Admin.warehouses.title')) ?></h1>
       <?php if ($isReadOnly): ?>
-        <span class="jfn-chip jfn-chip-bluegray">Baca Saja</span>
+        <span class="jfn-chip jfn-chip-bluegray"><?= esc(lang('Admin.warehouses.badge_readonly')) ?></span>
       <?php endif; ?>
     </div>
     <p class="jfn-caption mt-1 mb-0">
-      <?= $canManage
-        ? 'Kelola daftar zona gudang penyimpanan beserta kode rak lokasi aktif dan pantau status saldo stok.'
-        : 'Daftar gudang resmi, lokasi rak penyimpanan, dan status ketersediaan saldo aktif.' ?>
+      <?= esc($canManage ? lang('Admin.warehouses.subtitle_admin') : lang('Admin.warehouses.subtitle_ref')) ?>
     </p>
   </div>
   <div class="jfn-page-actions">
     <?php if (in_array($roleCode ?? '', ['admin_master', 'warehouse', 'ppic_manager'], true)): ?>
       <a href="<?= site_url('master/warehouses/export/xlsx') ?>" class="btn-jfn-secondary">
-        <i class="bi bi-file-earmark-excel"></i> Export Excel
+        <i class="bi bi-file-earmark-excel"></i> <?= esc(lang('Admin.warehouses.export_excel')) ?>
       </a>
     <?php endif; ?>
     <?php if (in_array($roleCode ?? '', ['warehouse', 'ppic_manager'], true)): ?>
       <a href="<?= site_url('master/warehouses/export/pdf') ?>" class="btn-jfn-danger-outline">
-        <i class="bi bi-file-earmark-pdf"></i> Export PDF
+        <i class="bi bi-file-earmark-pdf"></i> <?= esc(lang('Admin.warehouses.export_pdf')) ?>
       </a>
     <?php endif; ?>
     <?php if ($canManage): ?>
       <button type="button" class="btn-jfn-secondary" id="btnAddWarehouse">
-        <i class="bi bi-plus-lg"></i> Tambah Gudang
+        <i class="bi bi-plus-lg"></i> <?= esc(lang('Admin.warehouses.btn_add_warehouse')) ?>
       </button>
       <button type="button" class="btn-jfn-primary" id="btnAddLocation">
-        <i class="bi bi-plus-lg"></i> Tambah Lokasi
+        <i class="bi bi-plus-lg"></i> <?= esc(lang('Admin.warehouses.btn_add_location')) ?>
       </button>
     <?php endif; ?>
   </div>
@@ -98,20 +96,20 @@ $locations = $selectedWarehouse['locations'] ?? [];
           <div class="d-flex align-items-center justify-content-between gap-2">
             <a href="<?= site_url('master/warehouses') . '?warehouse_code=' . urlencode((string) $wh['code']) ?>"
               class="text-decoration-none stretched-link"
-              aria-label="Pilih Gudang <?= esc($wh['code']) ?> — <?= esc($wh['name']) ?>">
+              aria-label="<?= esc(lang('Admin.warehouses.aria_select_warehouse', ['code' => (string) $wh['code'], 'name' => (string) $wh['name']]), 'attr') ?>">
               <span class="jfn-doc-pill jfn-doc-pro"><?= esc($wh['code']) ?></span>
             </a>
             <div class="d-flex align-items-center gap-1 position-relative" style="z-index: 2;">
               <?php if ($whActive): ?>
-                <span class="jfn-chip jfn-chip-green">Aktif</span>
+                <span class="jfn-chip jfn-chip-green"><?= esc(lang('Admin.warehouses.status_active')) ?></span>
               <?php else: ?>
-                <span class="jfn-chip jfn-chip-gray">Nonaktif</span>
+                <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Admin.warehouses.status_inactive')) ?></span>
               <?php endif; ?>
               <?php if ($canManage): ?>
                 <button type="button"
                   class="btn-jfn-secondary btn-jfn-sm px-2 js-edit-warehouse"
-                  title="Ubah Gudang <?= esc($wh['code']) ?>"
-                  aria-label="Ubah Gudang <?= esc($wh['code']) ?>"
+                  title="<?= esc(lang('Admin.warehouses.aria_edit_warehouse', ['code' => (string) $wh['code']]), 'attr') ?>"
+                  aria-label="<?= esc(lang('Admin.warehouses.aria_edit_warehouse', ['code' => (string) $wh['code']]), 'attr') ?>"
                   data-id="<?= (int) $wh['warehouse_id'] ?>"
                   data-code="<?= esc($wh['code']) ?>"
                   data-name="<?= esc($wh['name']) ?>"
@@ -126,24 +124,24 @@ $locations = $selectedWarehouse['locations'] ?? [];
         </div>
 
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top">
-          <span class="jfn-caption text-nowrap"><?= $locCount ?> Lokasi</span>
+          <span class="jfn-caption text-nowrap"><?= esc(lang('Admin.warehouses.location_count', ['count' => (string) $locCount])) ?></span>
           <div class="d-flex flex-wrap align-items-center justify-content-end gap-1 ms-auto">
             <?php if ($hasStock): ?>
-              <span class="jfn-chip jfn-chip-amber">Memiliki Saldo</span>
+              <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Admin.warehouses.status_stocked')) ?></span>
             <?php else: ?>
-              <span class="jfn-chip jfn-chip-gray">Kosong</span>
+              <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Admin.warehouses.status_empty')) ?></span>
             <?php endif; ?>
             <?php if ($canManage): ?>
               <?php if ($whActive): ?>
                 <span class="d-inline-block position-relative" style="z-index: 2;"
-                  <?= $canDeactWh ? '' : 'title="Gudang dengan lokasi aktif atau saldo stok &gt; 0 tidak dapat dinonaktifkan"' ?>>
+                  <?= $canDeactWh ? '' : 'title="' . esc(lang('Admin.warehouses.tip_wh_cannot_deactivate'), 'attr') . '"' ?>>
                   <button type="button"
                     class="<?= $canDeactWh ? 'btn-jfn-danger-outline' : 'btn-jfn-secondary' ?> btn-jfn-sm js-toggle-warehouse"
                     <?= $canDeactWh ? '' : 'disabled aria-disabled="true"' ?>
                     data-id="<?= (int) $wh['warehouse_id'] ?>"
                     data-code="<?= esc($wh['code']) ?>"
                     data-next-active="0">
-                    Nonaktifkan
+                    <?= esc(lang('Admin.warehouses.btn_deactivate')) ?>
                   </button>
                 </span>
               <?php else: ?>
@@ -153,7 +151,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
                   data-id="<?= (int) $wh['warehouse_id'] ?>"
                   data-code="<?= esc($wh['code']) ?>"
                   data-next-active="1">
-                  Aktifkan
+                  <?= esc(lang('Admin.warehouses.btn_activate')) ?>
                 </button>
               <?php endif; ?>
             <?php endif; ?>
@@ -169,41 +167,41 @@ $locations = $selectedWarehouse['locations'] ?? [];
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h3">
-        Daftar Lokasi — <?= esc($selectedWarehouse['code'] ?? '-') ?> (<?= esc($selectedWarehouse['name'] ?? '-') ?>)
+        <?= esc(lang('Admin.warehouses.loc_list_title', ['code' => (string) ($selectedWarehouse['code'] ?? '-'), 'name' => (string) ($selectedWarehouse['name'] ?? '-')])) ?>
       </h2>
-      <div class="jfn-caption">Klik "Lihat Saldo" pada lokasi rak untuk meninjau rincian batch dan saldo aktif secara real-time.</div>
+      <div class="jfn-caption"><?= esc(lang('Admin.warehouses.loc_list_subtitle')) ?></div>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <input type="text" id="locSearchInput" class="form-control" style="width: 240px;" placeholder="Cari kode atau nama lokasi...">
-      <select id="locStatusFilter" class="form-select" style="width: 170px;" data-jfn-native aria-label="Filter Status Lokasi">
-        <option value="all" selected>Semua Status</option>
-        <option value="active">Aktif</option>
-        <option value="inactive">Nonaktif</option>
+      <input type="text" id="locSearchInput" class="form-control" style="width: 240px;" placeholder="<?= esc(lang('Admin.warehouses.search_loc_ph'), 'attr') ?>">
+      <select id="locStatusFilter" class="form-select" style="width: 170px;" data-jfn-native aria-label="<?= esc(lang('Admin.warehouses.filter_loc_status_aria'), 'attr') ?>">
+        <option value="all" selected><?= esc(lang('Admin.warehouses.all_status')) ?></option>
+        <option value="active"><?= esc(lang('Admin.warehouses.status_active')) ?></option>
+        <option value="inactive"><?= esc(lang('Admin.warehouses.status_inactive')) ?></option>
       </select>
-      <select id="locStockFilter" class="form-select" style="width: 195px;" data-jfn-native aria-label="Filter Status Saldo">
-        <option value="all" selected>Semua Status Saldo</option>
-        <option value="stocked">Memiliki Saldo</option>
-        <option value="empty">Kosong</option>
+      <select id="locStockFilter" class="form-select" style="width: 195px;" data-jfn-native aria-label="<?= esc(lang('Admin.warehouses.filter_loc_stock_aria'), 'attr') ?>">
+        <option value="all" selected><?= esc(lang('Admin.warehouses.all_stock_status')) ?></option>
+        <option value="stocked"><?= esc(lang('Admin.warehouses.status_stocked')) ?></option>
+        <option value="empty"><?= esc(lang('Admin.warehouses.status_empty')) ?></option>
       </select>
     </div>
   </div>
 
   <?php if ($locations === []): ?>
     <div class="jfn-empty-state">
-      <p class="mb-0 fw-semibold">Belum ada lokasi rak terdaftar pada gudang ini.</p>
+      <p class="mb-0 fw-semibold"><?= esc(lang('Admin.warehouses.empty_locations')) ?></p>
     </div>
   <?php else: ?>
     <div class="jfn-table-wrap">
       <table class="jfn-table" id="warehouseLocationTable">
         <thead>
           <tr>
-            <th>Kode Lokasi</th>
-            <th>Nama Lokasi</th>
-            <th>Gudang Induk</th>
-            <th class="jfn-num">Batch Aktif</th>
-            <th>Status Saldo</th>
-            <th>Status Lokasi</th>
-            <th class="text-end">Aksi</th>
+            <th><?= esc(lang('Admin.warehouses.col_loc_code')) ?></th>
+            <th><?= esc(lang('Admin.warehouses.col_loc_name')) ?></th>
+            <th><?= esc(lang('Admin.warehouses.col_parent_wh')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Admin.warehouses.col_active_batches')) ?></th>
+            <th><?= esc(lang('Admin.warehouses.col_stock_status')) ?></th>
+            <th><?= esc(lang('Admin.warehouses.col_loc_status')) ?></th>
+            <th class="text-end"><?= esc(lang('Admin.warehouses.col_action')) ?></th>
           </tr>
         </thead>
         <tbody>
@@ -221,16 +219,16 @@ $locations = $selectedWarehouse['locations'] ?? [];
               <td class="jfn-num fw-semibold"><?= (int) ($loc['active_batch_count'] ?? 0) ?></td>
               <td class="jfn-nowrap">
                 <?php if ($locHasStock): ?>
-                  <span class="jfn-chip jfn-chip-amber">Memiliki Saldo</span>
+                  <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Admin.warehouses.status_stocked')) ?></span>
                 <?php else: ?>
-                  <span class="jfn-chip jfn-chip-gray">Kosong</span>
+                  <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Admin.warehouses.status_empty')) ?></span>
                 <?php endif; ?>
               </td>
               <td class="jfn-nowrap">
                 <?php if ($locActive): ?>
-                  <span class="jfn-chip jfn-chip-green">Aktif</span>
+                  <span class="jfn-chip jfn-chip-green"><?= esc(lang('Admin.warehouses.status_active')) ?></span>
                 <?php else: ?>
-                  <span class="jfn-chip jfn-chip-gray">Nonaktif</span>
+                  <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Admin.warehouses.status_inactive')) ?></span>
                 <?php endif; ?>
               </td>
               <td class="jfn-nowrap text-end">
@@ -241,7 +239,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
                     data-location-code="<?= esc($loc['code']) ?>"
                     data-location-name="<?= esc($loc['name']) ?>"
                     data-warehouse-code="<?= esc($selectedWarehouse['code']) ?>">
-                    Lihat Saldo
+                    <?= esc(lang('Admin.warehouses.btn_view_balance')) ?>
                   </button>
                   <?php if ($canManage): ?>
                     <button type="button"
@@ -251,16 +249,16 @@ $locations = $selectedWarehouse['locations'] ?? [];
                       data-code="<?= esc($loc['code']) ?>"
                       data-name="<?= esc($loc['name']) ?>"
                       data-active="<?= $locActive ? '1' : '0' ?>">
-                      Ubah
+                      <?= esc(lang('Admin.warehouses.btn_edit')) ?>
                     </button>
                     <?php if ($locActive): ?>
                       <button type="button"
                         class="<?= $locHasStock ? 'btn-jfn-secondary' : 'btn-jfn-danger-outline' ?> btn-jfn-sm js-toggle-location"
-                        <?= $locHasStock ? 'disabled aria-disabled="true" title="Lokasi tidak dapat dinonaktifkan karena masih memiliki saldo stok."' : '' ?>
+                        <?= $locHasStock ? 'disabled aria-disabled="true" title="' . esc(lang('Admin.warehouses.tip_loc_cannot_deactivate'), 'attr') . '"' : '' ?>
                         data-id="<?= (int) $loc['location_id'] ?>"
                         data-code="<?= esc($loc['code']) ?>"
                         data-next-active="0">
-                        Nonaktifkan
+                        <?= esc(lang('Admin.warehouses.btn_deactivate')) ?>
                       </button>
                     <?php else: ?>
                       <button type="button"
@@ -268,7 +266,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
                         data-id="<?= (int) $loc['location_id'] ?>"
                         data-code="<?= esc($loc['code']) ?>"
                         data-next-active="1">
-                        Aktifkan
+                        <?= esc(lang('Admin.warehouses.btn_activate')) ?>
                       </button>
                     <?php endif; ?>
                   <?php endif; ?>
@@ -282,7 +280,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
   <?php endif; ?>
 
   <p class="jfn-caption mt-3 mb-0">
-    Lokasi yang masih memiliki saldo stok tidak dapat dinonaktifkan.
+    <?= esc(lang('Admin.warehouses.footer_note')) ?>
   </p>
 </section>
 
@@ -292,29 +290,29 @@ $locations = $selectedWarehouse['locations'] ?? [];
     <div class="modal-content jfn-modal">
       <div class="modal-header">
         <div>
-          <h2 class="jfn-h3 modal-title" id="modalLocationBalanceTitle">Detail Saldo Lokasi</h2>
+          <h2 class="jfn-h3 modal-title" id="modalLocationBalanceTitle"><?= esc(lang('Admin.warehouses.modal_bal_title')) ?></h2>
           <div class="jfn-caption" id="modalLocationBalanceSub">-</div>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(lang('Admin.warehouses.btn_close'), 'attr') ?>"></button>
       </div>
       <div class="modal-body">
-        <div id="modalLocationLoading" class="py-4 text-center jfn-caption">Memuat saldo batch lokasi...</div>
+        <div id="modalLocationLoading" class="py-4 text-center jfn-caption"><?= esc(lang('Admin.warehouses.modal_bal_loading')) ?></div>
         <div id="modalLocationEmpty" class="jfn-empty-state d-none">
-          <p class="mb-0 fw-semibold">Belum ada data saldo aktif di lokasi ini.</p>
+          <p class="mb-0 fw-semibold"><?= esc(lang('Admin.warehouses.modal_bal_empty')) ?></p>
         </div>
         <div class="jfn-table-wrap d-none" id="modalLocationTableWrap">
           <table class="jfn-table">
             <thead>
               <tr>
-                <th>Batch/Lot</th>
-                <th>Barang</th>
-                <th>Tgl Kedaluwarsa</th>
-                <th>Status Umur</th>
-                <th>Alokasi SO / Disposisi</th>
-                <th class="jfn-num">Masuk (IN)</th>
-                <th class="jfn-num">Keluar (OUT)</th>
-                <th class="jfn-num">Saldo Akhir</th>
-                <th>Satuan</th>
+                <th><?= esc(lang('Admin.warehouses.col_batch_lot')) ?></th>
+                <th><?= esc(lang('Admin.warehouses.col_item')) ?></th>
+                <th><?= esc(lang('Admin.warehouses.col_expired_date')) ?></th>
+                <th><?= esc(lang('Admin.warehouses.col_age_status')) ?></th>
+                <th><?= esc(lang('Admin.warehouses.col_alloc_disposition')) ?></th>
+                <th class="jfn-num"><?= esc(lang('Admin.warehouses.col_qty_in')) ?></th>
+                <th class="jfn-num"><?= esc(lang('Admin.warehouses.col_qty_out')) ?></th>
+                <th class="jfn-num"><?= esc(lang('Admin.warehouses.col_qty_on_hand')) ?></th>
+                <th><?= esc(lang('Admin.warehouses.col_unit')) ?></th>
               </tr>
             </thead>
             <tbody id="modalLocationTbody"></tbody>
@@ -322,9 +320,9 @@ $locations = $selectedWarehouse['locations'] ?? [];
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Tutup</button>
+        <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal"><?= esc(lang('Admin.warehouses.btn_close')) ?></button>
         <?php if (! empty($canViewStockCard)): ?>
-          <a href="#" id="modalOpenStockCardBtn" class="btn-jfn-primary">Buka Kartu Stok</a>
+          <a href="#" id="modalOpenStockCardBtn" class="btn-jfn-primary"><?= esc(lang('Admin.warehouses.btn_open_stock_card')) ?></a>
         <?php endif; ?>
       </div>
     </div>
@@ -340,35 +338,35 @@ $locations = $selectedWarehouse['locations'] ?? [];
           <?= csrf_field() ?>
           <input type="hidden" id="whFormId" value="">
           <div class="modal-header">
-            <h2 class="jfn-h3 modal-title" id="modalWarehouseTitle">Tambah Master Gudang</h2>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            <h2 class="jfn-h3 modal-title" id="modalWarehouseTitle"><?= esc(lang('Admin.warehouses.modal_wh_create_title')) ?></h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(lang('Admin.warehouses.btn_close'), 'attr') ?>"></button>
           </div>
           <div class="modal-body d-flex flex-column gap-3">
             <div>
-              <label for="whFormCode" class="form-label jfn-label jfn-required">Kode Gudang</label>
-              <input type="text" id="whFormCode" name="code" maxlength="20" class="form-control jfn-mono" placeholder="Contoh: WH-COLD" required>
-              <div class="jfn-caption mt-1">Kode unik zona gudang (huruf kapital, angka, atau tanda hubung).</div>
+              <label for="whFormCode" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.warehouses.label_wh_code')) ?></label>
+              <input type="text" id="whFormCode" name="code" maxlength="20" class="form-control jfn-mono" placeholder="<?= esc(lang('Admin.warehouses.ph_wh_code'), 'attr') ?>" required>
+              <div class="jfn-caption mt-1"><?= esc(lang('Admin.warehouses.hint_wh_code')) ?></div>
             </div>
             <div>
-              <label for="whFormName" class="form-label jfn-label jfn-required">Nama Gudang</label>
-              <input type="text" id="whFormName" name="name" maxlength="100" class="form-control" placeholder="Contoh: Gudang Pendingin Bahan" required>
+              <label for="whFormName" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.warehouses.label_wh_name')) ?></label>
+              <input type="text" id="whFormName" name="name" maxlength="100" class="form-control" placeholder="<?= esc(lang('Admin.warehouses.ph_wh_name'), 'attr') ?>" required>
             </div>
             <div class="p-3 jfn-switch-box d-flex align-items-center justify-content-between gap-3">
               <div>
-                <div class="fw-semibold">Status Gudang Aktif</div>
-                <div class="jfn-caption">Zona gudang aktif dapat menampung lokasi rak dan mutasi stok.</div>
+                <div class="fw-semibold"><?= esc(lang('Admin.warehouses.label_wh_active')) ?></div>
+                <div class="jfn-caption"><?= esc(lang('Admin.warehouses.hint_wh_active')) ?></div>
               </div>
               <div class="d-inline-flex align-items-center gap-2 shrink-0">
                 <div class="form-check form-switch m-0">
                   <input class="form-check-input" type="checkbox" role="switch" id="whFormActive" name="is_active" value="1" checked>
                 </div>
-                <span id="whFormStatusLabel" class="jfn-toggle-status is-active">Aktif</span>
+                <span id="whFormStatusLabel" class="jfn-toggle-status is-active"><?= esc(lang('Admin.warehouses.status_active')) ?></span>
               </div>
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn-jfn-secondary" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" class="btn-jfn-primary" id="btnSaveWarehouse">Simpan Gudang</button>
+            <button type="button" class="btn-jfn-secondary" data-bs-dismiss="modal"><?= esc(lang('Admin.warehouses.btn_cancel')) ?></button>
+            <button type="submit" class="btn-jfn-primary" id="btnSaveWarehouse"><?= esc(lang('Admin.warehouses.btn_save_wh')) ?></button>
           </div>
         </form>
       </div>
@@ -383,14 +381,14 @@ $locations = $selectedWarehouse['locations'] ?? [];
           <?= csrf_field() ?>
           <input type="hidden" id="locFormId" value="">
           <div class="modal-header">
-            <h2 class="jfn-h3 modal-title" id="modalLocationTitle">Tambah Lokasi Rak Baru</h2>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            <h2 class="jfn-h3 modal-title" id="modalLocationTitle"><?= esc(lang('Admin.warehouses.modal_loc_create_title')) ?></h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(lang('Admin.warehouses.btn_close'), 'attr') ?>"></button>
           </div>
           <div class="modal-body d-flex flex-column gap-3">
             <div>
-              <label for="locFormWarehouseId" class="form-label jfn-label jfn-required">Gudang Induk</label>
+              <label for="locFormWarehouseId" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.warehouses.label_parent_wh')) ?></label>
               <select id="locFormWarehouseId" name="warehouse_id" class="form-select" required data-jfn-native>
-                <option value="">-- Pilih Gudang Aktif --</option>
+                <option value=""><?= esc(lang('Admin.warehouses.ph_select_wh')) ?></option>
                 <?php foreach ($activeWarehouses as $aw): ?>
                   <option value="<?= (int) $aw['warehouse_id'] ?>">
                     <?= esc($aw['code']) ?> &mdash; <?= esc($aw['name']) ?>
@@ -399,30 +397,30 @@ $locations = $selectedWarehouse['locations'] ?? [];
               </select>
             </div>
             <div>
-              <label for="locFormCode" class="form-label jfn-label jfn-required">Kode Lokasi</label>
-              <input type="text" id="locFormCode" name="code" maxlength="30" class="form-control jfn-mono" placeholder="Contoh: LOC-RM-B1" required>
-              <div class="jfn-caption mt-1">Harus unik di seluruh gudang.</div>
+              <label for="locFormCode" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.warehouses.label_loc_code')) ?></label>
+              <input type="text" id="locFormCode" name="code" maxlength="30" class="form-control jfn-mono" placeholder="<?= esc(lang('Admin.warehouses.ph_loc_code'), 'attr') ?>" required>
+              <div class="jfn-caption mt-1"><?= esc(lang('Admin.warehouses.hint_loc_code')) ?></div>
             </div>
             <div>
-              <label for="locFormName" class="form-label jfn-label jfn-required">Nama Lokasi</label>
-              <input type="text" id="locFormName" name="name" maxlength="100" class="form-control" placeholder="Contoh: Rak Bahan Baku B1" required>
+              <label for="locFormName" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.warehouses.label_loc_name')) ?></label>
+              <input type="text" id="locFormName" name="name" maxlength="100" class="form-control" placeholder="<?= esc(lang('Admin.warehouses.ph_loc_name'), 'attr') ?>" required>
             </div>
             <div class="p-3 jfn-switch-box d-flex align-items-center justify-content-between gap-3">
               <div>
-                <div class="fw-semibold">Status Lokasi Aktif</div>
-                <div class="jfn-caption">Lokasi aktif tersedia sebagai tujuan penerimaan dan penyimpanan stok.</div>
+                <div class="fw-semibold"><?= esc(lang('Admin.warehouses.label_loc_active')) ?></div>
+                <div class="jfn-caption"><?= esc(lang('Admin.warehouses.hint_loc_active')) ?></div>
               </div>
               <div class="d-inline-flex align-items-center gap-2 shrink-0">
                 <div class="form-check form-switch m-0">
                   <input class="form-check-input" type="checkbox" role="switch" id="locFormActive" name="is_active" value="1" checked>
                 </div>
-                <span id="locFormStatusLabel" class="jfn-toggle-status is-active">Aktif</span>
+                <span id="locFormStatusLabel" class="jfn-toggle-status is-active"><?= esc(lang('Admin.warehouses.status_active')) ?></span>
               </div>
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn-jfn-secondary" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" class="btn-jfn-primary" id="btnSaveLocation">Simpan Lokasi</button>
+            <button type="button" class="btn-jfn-secondary" data-bs-dismiss="modal"><?= esc(lang('Admin.warehouses.btn_cancel')) ?></button>
+            <button type="submit" class="btn-jfn-primary" id="btnSaveLocation"><?= esc(lang('Admin.warehouses.btn_save_loc')) ?></button>
           </div>
         </form>
       </div>
@@ -434,6 +432,35 @@ $locations = $selectedWarehouse['locations'] ?? [];
 <?= $this->section('scripts') ?>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
+    const I18N = <?= json_encode([
+        'age_expired'                 => lang('Admin.warehouses.age_expired'),
+        'age_near_expiry'             => lang('Admin.warehouses.age_near_expiry'),
+        'age_active'                  => lang('Admin.warehouses.age_active'),
+        'modal_bal_title_tpl'         => lang('Admin.warehouses.modal_bal_title_code', ['code' => '__CODE__']),
+        'disp_ready_reject'           => lang('Admin.warehouses.disp_ready_reject'),
+        'disp_pending'                => lang('Admin.warehouses.disp_pending'),
+        'status_active'               => lang('Admin.warehouses.status_active'),
+        'status_inactive'             => lang('Admin.warehouses.status_inactive'),
+        'modal_wh_create_title'       => lang('Admin.warehouses.modal_wh_create_title'),
+        'modal_wh_edit_title_tpl'     => lang('Admin.warehouses.modal_wh_edit_title', ['code' => '__CODE__']),
+        'modal_loc_create_title'      => lang('Admin.warehouses.modal_loc_create_title'),
+        'modal_loc_edit_title_tpl'    => lang('Admin.warehouses.modal_loc_edit_title', ['code' => '__CODE__']),
+        'saving'                      => lang('Admin.warehouses.btn_saving'),
+        'confirm_continue'            => lang('Admin.warehouses.btn_confirm_continue'),
+        'confirm_wh_activate_title'   => lang('Admin.warehouses.confirm_wh_activate_title'),
+        'confirm_wh_deactivate_title' => lang('Admin.warehouses.confirm_wh_deactivate_title'),
+        'confirm_wh_activate_tpl'     => lang('Admin.warehouses.confirm_wh_activate_msg', ['code' => '__CODE__']),
+        'confirm_wh_deactivate_tpl'   => lang('Admin.warehouses.confirm_wh_deactivate_msg', ['code' => '__CODE__']),
+        'confirm_loc_activate_title'  => lang('Admin.warehouses.confirm_loc_activate_title'),
+        'confirm_loc_deactivate_title'=> lang('Admin.warehouses.confirm_loc_deactivate_title'),
+        'confirm_loc_activate_tpl'    => lang('Admin.warehouses.confirm_loc_activate_msg', ['code' => '__CODE__']),
+        'confirm_loc_deactivate_tpl'  => lang('Admin.warehouses.confirm_loc_deactivate_msg', ['code' => '__CODE__']),
+        'wh_saved'                    => lang('Admin.warehouses.flash_wh_updated'),
+        'wh_status_updated'           => lang('Admin.warehouses.flash_wh_status_updated'),
+        'loc_saved'                   => lang('Admin.warehouses.flash_loc_updated'),
+        'loc_status_updated'          => lang('Admin.warehouses.flash_loc_status_updated'),
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
     const searchInput = document.getElementById('locSearchInput');
     const statusFilter = document.getElementById('locStatusFilter');
     const stockFilter = document.getElementById('locStockFilter');
@@ -465,9 +492,9 @@ $locations = $selectedWarehouse['locations'] ?? [];
     };
 
     const ageBadge = (status) => {
-      if (status === 'EXPIRED') return '<span class="jfn-chip jfn-chip-red">Expired</span>';
-      if (status === 'NEAR_EXPIRY') return '<span class="jfn-chip jfn-chip-amber">Near-Expiry</span>';
-      return '<span class="jfn-chip jfn-chip-green">Aktif</span>';
+      if (status === 'EXPIRED') return `<span class="jfn-chip jfn-chip-red">${JfnERP.escapeHtml(I18N.age_expired)}</span>`;
+      if (status === 'NEAR_EXPIRY') return `<span class="jfn-chip jfn-chip-amber">${JfnERP.escapeHtml(I18N.age_near_expiry)}</span>`;
+      return `<span class="jfn-chip jfn-chip-green">${JfnERP.escapeHtml(I18N.age_active)}</span>`;
     };
 
     const modalEl = document.getElementById('modalLocationBalance');
@@ -487,7 +514,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
         const locName = btn.dataset.locationName;
         const whCode = btn.dataset.warehouseCode;
 
-        titleEl.textContent = `Detail Saldo Lokasi — ${locCode}`;
+        titleEl.textContent = I18N.modal_bal_title_tpl.replace('__CODE__', locCode);
         subEl.textContent = `${locName} • ${whCode}`;
         if (cardBtn) {
           cardBtn.href = `<?= site_url('warehouse/stock-card') ?>?tab=balances&location_id=${encodeURIComponent(locId)}`;
@@ -516,8 +543,8 @@ $locations = $selectedWarehouse['locations'] ?? [];
               `<span class="jfn-doc-pill jfn-doc-so">${JfnERP.escapeHtml(row.so_number)}</span>` :
               (row.warehouse_code === 'WH-DEFECT' ?
                 (row.reject_disposition === 'SIAP_JUAL_REJECT' ?
-                  '<span class="jfn-chip jfn-chip-amber">Siap Jual Reject</span>' :
-                  '<span class="jfn-chip jfn-chip-bluegray">Belum Disposisi</span>') :
+                  `<span class="jfn-chip jfn-chip-amber">${JfnERP.escapeHtml(I18N.disp_ready_reject)}</span>` :
+                  `<span class="jfn-chip jfn-chip-bluegray">${JfnERP.escapeHtml(I18N.disp_pending)}</span>`) :
                 '<span class="jfn-caption">-</span>');
 
             const rowClass = row.age_status === 'EXPIRED' ? 'is-danger-row' : '';
@@ -550,7 +577,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
       const syncSwitchLabel = (checkboxEl, labelEl) => {
         if (!checkboxEl || !labelEl) return;
         const active = checkboxEl.checked;
-        labelEl.textContent = active ? 'Aktif' : 'Nonaktif';
+        labelEl.textContent = active ? I18N.status_active : I18N.status_inactive;
         labelEl.className = 'jfn-toggle-status ' + (active ? 'is-active' : 'is-inactive');
       };
 
@@ -570,7 +597,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
       document.getElementById('btnAddWarehouse')?.addEventListener('click', () => {
         JfnERP.clearFieldErrors(whForm);
         whIdInput.value = '';
-        whTitle.textContent = 'Tambah Master Gudang';
+        whTitle.textContent = I18N.modal_wh_create_title;
         whCodeInput.value = '';
         whNameInput.value = '';
         whActiveInp.checked = true;
@@ -584,7 +611,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
           e.stopPropagation();
           JfnERP.clearFieldErrors(whForm);
           whIdInput.value = btn.dataset.id || '';
-          whTitle.textContent = `Ubah Master Gudang — ${btn.dataset.code || ''}`;
+          whTitle.textContent = I18N.modal_wh_edit_title_tpl.replace('__CODE__', btn.dataset.code || '');
           whCodeInput.value = btn.dataset.code || '';
           whNameInput.value = btn.dataset.name || '';
           whActiveInp.checked = btn.dataset.active === '1';
@@ -596,7 +623,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
       whForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         JfnERP.clearFieldErrors(whForm);
-        JfnERP.setButtonLoading(whSaveBtn, true, 'Menyimpan...');
+        JfnERP.setButtonLoading(whSaveBtn, true, I18N.saving);
 
         const id = whIdInput.value.trim();
         const isEdit = id !== '';
@@ -617,7 +644,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
             form: whForm,
           });
           whModal?.hide();
-          JfnERP.toast(res?.message || 'Data gudang berhasil disimpan.', 'success');
+          JfnERP.toast(res?.message || I18N.wh_saved, 'success');
           const targetCode = encodeURIComponent(res?.data?.code || payload.code);
           setTimeout(() => {
             window.location.href = `<?= site_url('master/warehouses') ?>?warehouse_code=${targetCode}`;
@@ -635,9 +662,9 @@ $locations = $selectedWarehouse['locations'] ?? [];
           const code = btn.dataset.code || '';
           const nextActive = btn.dataset.nextActive === '1';
           const ok = await JfnERP.confirm({
-            title: nextActive ? 'Aktifkan Gudang' : 'Nonaktifkan Gudang',
-            message: `Yakin ingin ${nextActive ? 'mengaktifkan' : 'menonaktifkan'} gudang ${code}?`,
-            confirmText: 'Ya, Lanjutkan',
+            title: nextActive ? I18N.confirm_wh_activate_title : I18N.confirm_wh_deactivate_title,
+            message: (nextActive ? I18N.confirm_wh_activate_tpl : I18N.confirm_wh_deactivate_tpl).replace('__CODE__', code),
+            confirmText: I18N.confirm_continue,
             variant: nextActive ? 'primary' : 'danger',
           });
           if (!ok) return;
@@ -652,7 +679,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
                 },
               }
             );
-            JfnERP.toast(res?.message || 'Status gudang berhasil diperbarui.', 'success');
+            JfnERP.toast(res?.message || I18N.wh_status_updated, 'success');
             setTimeout(() => window.location.reload(), 350);
           } catch (_) {}
         });
@@ -676,7 +703,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
       document.getElementById('btnAddLocation')?.addEventListener('click', () => {
         JfnERP.clearFieldErrors(locForm);
         locIdInput.value = '';
-        locTitle.textContent = 'Tambah Lokasi Rak Baru';
+        locTitle.textContent = I18N.modal_loc_create_title;
         locWhSelect.value = selectedWhId !== '0' ? selectedWhId : '';
         locCodeInput.value = '';
         locNameInput.value = '';
@@ -689,7 +716,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
         btn.addEventListener('click', () => {
           JfnERP.clearFieldErrors(locForm);
           locIdInput.value = btn.dataset.id || '';
-          locTitle.textContent = `Ubah Lokasi Rak — ${btn.dataset.code || ''}`;
+          locTitle.textContent = I18N.modal_loc_edit_title_tpl.replace('__CODE__', btn.dataset.code || '');
           locWhSelect.value = btn.dataset.warehouseId || '';
           locCodeInput.value = btn.dataset.code || '';
           locNameInput.value = btn.dataset.name || '';
@@ -702,7 +729,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
       locForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         JfnERP.clearFieldErrors(locForm);
-        JfnERP.setButtonLoading(locSaveBtn, true, 'Menyimpan...');
+        JfnERP.setButtonLoading(locSaveBtn, true, I18N.saving);
 
         const id = locIdInput.value.trim();
         const isEdit = id !== '';
@@ -724,7 +751,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
             form: locForm,
           });
           locModal?.hide();
-          JfnERP.toast(res?.message || 'Data lokasi berhasil disimpan.', 'success');
+          JfnERP.toast(res?.message || I18N.loc_saved, 'success');
           setTimeout(() => window.location.reload(), 350);
         } catch (_) {
           JfnERP.setButtonLoading(locSaveBtn, false);
@@ -737,9 +764,9 @@ $locations = $selectedWarehouse['locations'] ?? [];
           const code = btn.dataset.code || '';
           const nextActive = btn.dataset.nextActive === '1';
           const ok = await JfnERP.confirm({
-            title: nextActive ? 'Aktifkan Lokasi Rak' : 'Nonaktifkan Lokasi Rak',
-            message: `Yakin ingin ${nextActive ? 'mengaktifkan' : 'menonaktifkan'} lokasi ${code}?`,
-            confirmText: 'Ya, Lanjutkan',
+            title: nextActive ? I18N.confirm_loc_activate_title : I18N.confirm_loc_deactivate_title,
+            message: (nextActive ? I18N.confirm_loc_activate_tpl : I18N.confirm_loc_deactivate_tpl).replace('__CODE__', code),
+            confirmText: I18N.confirm_continue,
             variant: nextActive ? 'primary' : 'danger',
           });
           if (!ok) return;
@@ -754,7 +781,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
                 },
               }
             );
-            JfnERP.toast(res?.message || 'Status lokasi berhasil diperbarui.', 'success');
+            JfnERP.toast(res?.message || I18N.loc_status_updated, 'success');
             setTimeout(() => window.location.reload(), 350);
           } catch (_) {}
         });
