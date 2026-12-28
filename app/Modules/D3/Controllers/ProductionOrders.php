@@ -30,7 +30,7 @@ class ProductionOrders extends BaseController
         $result  = FinancialVisibility::sanitize($this->service->listPros($filters));
         $kpis    = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? $result['kpis'] : FinancialVisibility::sanitize($this->service->listPros([]))['kpis'];
 
-        return view('d3/pro/index', $this->viewData('Daftar PRO') + [
+        return view('d3/pro/index', $this->viewData(lang('Production.pro.index_title')) + [
             'filters'     => $filters,
             'rows'        => $result['rows'],
             'kpis'        => $kpis,
@@ -75,7 +75,7 @@ class ProductionOrders extends BaseController
             }
         }
 
-        return view('d3/pro/create', $this->viewData('Buat PRO') + [
+        return view('d3/pro/create', $this->viewData(lang('Production.pro.create_title')) + [
             'activeBoms'          => $boms,
             'bomOptions'          => $bomOptions,
             'openOrders'          => $openOrders,
@@ -92,14 +92,14 @@ class ProductionOrders extends BaseController
         try {
             $input = $this->request->getPost();
             if (! FinancialVisibility::canViewCurrent() && FinancialVisibility::financialInputKeys($input) !== []) {
-                throw new DomainValidationException('VAL-003', 'Production Staff tidak boleh mengirim harga atau HPP. Harga dihitung sistem dari snapshot PPIC.', 403, ['validation' => ['Production Staff tidak boleh mengirim harga atau HPP.']]);
+                throw new DomainValidationException('VAL-003', lang('Production.pro.err_no_financial'), 403, ['validation' => [lang('Production.pro.err_no_financial')]]);
             }
             $detail = $this->service->createPro($input, $this->actor(), 'web');
             $proId  = (int) ($detail['pro']['id'] ?? 0);
 
             return redirect()->to(site_url('production/orders/' . $proId))
-                ->with('success', 'PRO ' . ($detail['pro']['pro_number'] ?? '') . ' dibuat dengan 4 WO.')
-                ->with('success_link', ['url' => site_url('production/orders/' . $proId), 'label' => 'Lihat PRO']);
+                ->with('success', lang('Production.pro.flash_created', ['pro' => ($detail['pro']['pro_number'] ?? '')]))
+                ->with('success_link', ['url' => site_url('production/orders/' . $proId), 'label' => lang('Production.pro.view_pro')]);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
 
@@ -137,7 +137,7 @@ class ProductionOrders extends BaseController
             $unpostedSpbbByWo = [];
         }
 
-        return view('d3/pro/detail', $this->viewData('Detail ' . $detail['pro']['pro_number']) + [
+        return view('d3/pro/detail', $this->viewData(lang('Production.pro.detail_title', ['pro' => $detail['pro']['pro_number']])) + [
             'detail'           => $detail,
             'unpostedSpbbByWo' => $unpostedSpbbByWo,
         ]);
@@ -147,17 +147,17 @@ class ProductionOrders extends BaseController
     {
         try {
             $res = Services::workOrderService()->releaseAllForPro($id, $this->actor());
-            $msg = $res['released_count'] . ' WO dirilis dan SPBB terkirim ke Gudang.';
+            $msg = lang('Production.pro.flash_released', ['count' => $res['released_count']]);
             if ($res['pending_count'] > 0) {
-                $msg .= ' ' . $res['pending_count'] . ' WO menunggu bahan karena stok kurang.';
+                $msg .= ' ' . lang('Production.pro.flash_pending_mat', ['count' => $res['pending_count']]);
             }
             if (($res['failed_count'] ?? 0) > 0) {
-                $msg .= ' ' . $res['failed_count'] . ' WO gagal dirilis, periksa detail WO.';
+                $msg .= ' ' . lang('Production.pro.flash_failed', ['count' => $res['failed_count']]);
             }
 
             return redirect()->to(site_url('production/orders/' . $id))
                 ->with(($res['failed_count'] ?? 0) > 0 || ($res['pending_count'] > 0 && $res['released_count'] === 0) ? 'error' : 'success', $msg)
-                ->with('success_link', ['url' => site_url('production/orders/' . $id), 'label' => 'Lihat PRO dan SPBB']);
+                ->with('success_link', ['url' => site_url('production/orders/' . $id), 'label' => lang('Production.pro.flash_view_spbb')]);
         } catch (DomainValidationException $e) {
             return redirect()->to(site_url('production/orders/' . $id))->with('error', $e->getMessage());
         }
@@ -214,8 +214,8 @@ class ProductionOrders extends BaseController
             'success'     => session()->getFlashdata('success'),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
-                ['label' => $roleCode === 'ppic_manager' ? 'PPIC' : 'Production', 'url' => $dashUrl],
-                ['label' => 'PRO', 'url' => site_url('production/orders')],
+                ['label' => $roleCode === 'ppic_manager' ? lang('Production.bom.crumb_ppic') : lang('Production.notifications.crumb_production'), 'url' => $dashUrl],
+                ['label' => lang('Production.pro.crumb_pro'), 'url' => site_url('production/orders')],
                 ['label' => $title, 'url' => null],
             ],
         ];

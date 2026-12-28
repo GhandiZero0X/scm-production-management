@@ -106,11 +106,11 @@ $monthId = [
 $periodLabel = strtr($periodLabel, $monthId);
 
 $progressBars = [
-    ['code' => 'REGULER',   'desc' => 'Pengiriman Reguler (WH-FG)',              'pct' => $totalAll > 0 ? round(($typeCounts['REGULER'] / $totalAll) * 100, 1) : 0,   'color' => '#15803D'],
-    ['code' => 'REJECT',    'desc' => 'Penjualan Reject (WH-DEFECT)',            'pct' => $totalAll > 0 ? round(($typeCounts['REJECT'] / $totalAll) * 100, 1) : 0,    'color' => '#B91C1C'],
-    ['code' => 'PENGGANTI', 'desc' => 'Pengganti Retur (Non-Billable)',          'pct' => $totalAll > 0 ? round(($typeCounts['PENGGANTI'] / $totalAll) * 100, 1) : 0, 'color' => '#E07A15'],
-    ['code' => 'DITERIMA',  'desc' => 'Surat Jalan Terkonfirmasi Pelanggan',     'pct' => $receiveRate,                                                                    'color' => '#15803D'],
-    ['code' => 'LUNAS',     'desc' => 'DO Tagihan Sudah Dibayar Lunas',          'pct' => $billCount > 0 ? round(($paidCount / $billCount) * 100, 1) : 0,              'color' => '#2563EB'],
+    ['code' => 'REGULER',   'desc' => lang('QualityLogistics.dashboard.log_pb_reguler'),   'pct' => $totalAll > 0 ? round(($typeCounts['REGULER'] / $totalAll) * 100, 1) : 0,   'color' => '#15803D'],
+    ['code' => 'REJECT',    'desc' => lang('QualityLogistics.dashboard.log_pb_reject'),    'pct' => $totalAll > 0 ? round(($typeCounts['REJECT'] / $totalAll) * 100, 1) : 0,    'color' => '#B91C1C'],
+    ['code' => 'PENGGANTI', 'desc' => lang('QualityLogistics.dashboard.log_pb_pengganti'), 'pct' => $totalAll > 0 ? round(($typeCounts['PENGGANTI'] / $totalAll) * 100, 1) : 0, 'color' => '#E07A15'],
+    ['code' => 'DITERIMA',  'desc' => lang('QualityLogistics.dashboard.log_pb_diterima'),  'pct' => $receiveRate,                                                                    'color' => '#15803D'],
+    ['code' => 'LUNAS',     'desc' => lang('QualityLogistics.dashboard.log_pb_lunas'),     'pct' => $billCount > 0 ? round(($paidCount / $billCount) * 100, 1) : 0,              'color' => '#2563EB'],
 ];
 ?>
 <?= $this->extend('layouts/main') ?>
@@ -130,13 +130,13 @@ $progressBars = [
   </div>
   <div class="jfn-page-actions">
     <a href="<?= site_url('delivery-orders?tab=history') ?>" class="btn-jfn-secondary">
-      Riwayat Surat Jalan
+      <?= esc(lang('QualityLogistics.dashboard.log_btn_history')) ?>
     </a>
     <a href="<?= site_url('delivery-orders?tab=list') ?>" class="btn-jfn-primary">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
         <path d="M12 5v14M5 12h14"/>
       </svg>
-      Buat Surat Jalan (DO)
+      <?= esc(lang('QualityLogistics.dashboard.log_btn_create')) ?>
     </a>
   </div>
 </div>
@@ -145,32 +145,32 @@ $progressBars = [
 <div class="row g-3 mb-4">
   <div class="col-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--blue">
-      <div class="jfn-kpi-label">Total Surat Jalan (DO)</div>
-      <div class="jfn-kpi-value"><?= number_format($totalAll, 0, ',', '.') ?> Dokumen</div>
-      <div class="jfn-kpi-sub">Reguler, Reject &amp; Pengganti</div>
+      <div class="jfn-kpi-label"><?= esc(lang('QualityLogistics.dashboard.log_kpi_total')) ?></div>
+      <div class="jfn-kpi-value"><?= esc(lang('QualityLogistics.dashboard.log_kpi_total_val', ['count' => number_format($totalAll, 0, ',', '.')])) ?></div>
+      <div class="jfn-kpi-sub"><?= esc(lang('QualityLogistics.dashboard.log_kpi_total_sub')) ?></div>
     </div>
   </div>
   <div class="col-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--green">
-      <div class="jfn-kpi-label">Tingkat Penerimaan</div>
+      <div class="jfn-kpi-label"><?= esc(lang('QualityLogistics.dashboard.log_kpi_rate')) ?></div>
       <div class="jfn-kpi-value text-success"><?= number_format($receiveRate, 1, ',', '.') ?>%</div>
-      <div class="jfn-kpi-sub"><?= number_format($receivedCount, 0, ',', '.') ?> / <?= number_format($totalAll, 0, ',', '.') ?> DO Diterima</div>
+      <div class="jfn-kpi-sub"><?= esc(lang('QualityLogistics.dashboard.log_kpi_rate_sub', ['received' => number_format($receivedCount, 0, ',', '.'), 'total' => number_format($totalAll, 0, ',', '.')])) ?></div>
     </div>
   </div>
   <div class="col-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--amber">
-      <div class="jfn-kpi-label">Siap Kirim &amp; Dalam Perjalanan</div>
-      <div class="jfn-kpi-value"><?= number_format($readyCount + $transitCount, 0, ',', '.') ?> Dokumen</div>
+      <div class="jfn-kpi-label"><?= esc(lang('QualityLogistics.dashboard.log_kpi_active')) ?></div>
+      <div class="jfn-kpi-value"><?= esc(lang('QualityLogistics.dashboard.log_kpi_total_val', ['count' => number_format($readyCount + $transitCount, 0, ',', '.')])) ?></div>
       <div class="mt-1">
-        <span class="jfn-chip-warning"><?= $readyCount ?> Siap Kirim &bull; <?= $transitCount ?> Kirim</span>
+        <span class="jfn-chip-warning"><?= esc(lang('QualityLogistics.dashboard.log_kpi_active_sub', ['ready' => $readyCount, 'transit' => $transitCount])) ?></span>
       </div>
     </div>
   </div>
   <div class="col-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--red">
-      <div class="jfn-kpi-label">SO Menunggu Surat Jalan</div>
-      <div class="jfn-kpi-value"><?= number_format($openSoCount, 0, ',', '.') ?> SO</div>
-      <div class="jfn-kpi-sub">Approved / Partially Delivered</div>
+      <div class="jfn-kpi-label"><?= esc(lang('QualityLogistics.dashboard.log_kpi_open_so')) ?></div>
+      <div class="jfn-kpi-value"><?= esc(lang('QualityLogistics.dashboard.log_kpi_open_so_val', ['count' => number_format($openSoCount, 0, ',', '.')])) ?></div>
+      <div class="jfn-kpi-sub"><?= esc(lang('QualityLogistics.dashboard.log_kpi_open_so_sub')) ?></div>
     </div>
   </div>
 </div>
@@ -181,25 +181,25 @@ $progressBars = [
   <div class="col-xl-7">
     <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
       <div>
-        <h2 class="h6 fw-bold mb-1">Tren Pengiriman Surat Jalan (7 Hari Terakhir)</h2>
+        <h2 class="h6 fw-bold mb-1"><?= esc(lang('QualityLogistics.dashboard.log_trend_title')) ?></h2>
         <p class="text-muted small mb-0">
-          Perbandingan DO Terbit/Kirim dan Diterima Pelanggan &mdash; Total: Kirim <?= $trendSentSum ?> &bull; Diterima <?= $trendRecvSum ?>
+          <?= esc(lang('QualityLogistics.dashboard.log_trend_subtitle', ['sent' => $trendSentSum, 'received' => $trendRecvSum])) ?>
         </p>
       </div>
 
       <div class="d-flex align-items-center gap-4 small text-muted">
         <span class="d-inline-flex align-items-center gap-2">
           <span class="qcd-legend-dot" style="background:#2563EB;"></span>
-          <span>DO Terbit / Kirim</span>
+          <span><?= esc(lang('QualityLogistics.dashboard.log_legend_sent')) ?></span>
         </span>
         <span class="d-inline-flex align-items-center gap-2">
           <span class="qcd-legend-dot" style="background:#15803D;"></span>
-          <span>Diterima Pelanggan</span>
+          <span><?= esc(lang('QualityLogistics.dashboard.log_legend_received')) ?></span>
         </span>
       </div>
 
       <div class="w-100 overflow-hidden">
-        <svg viewBox="0 0 600 214" class="w-100 h-auto d-block" role="img" aria-label="Grafik batang tren pengiriman DO 7 hari terakhir">
+        <svg viewBox="0 0 600 214" class="w-100 h-auto d-block" role="img" aria-label="<?= esc(lang('QualityLogistics.dashboard.log_trend_svg_aria'), 'attr') ?>">
           <?php
           $chartTop    = 18;
           $chartBottom = 178;
@@ -233,13 +233,13 @@ $progressBars = [
   <!-- Right Card: Dual Visual Card -->
   <div class="col-xl-5">
     <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
-      <h2 class="h6 fw-bold mb-0">Proporsi Status &amp; Tipe Surat Jalan</h2>
+      <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.dashboard.log_proportion_title')) ?></h2>
 
       <!-- Top Section: DO Status Donut + Legend -->
       <div>
-        <div class="fw-semibold small text-dark mb-2">Status Surat Jalan &mdash; <?= esc($periodLabel) ?></div>
+        <div class="fw-semibold small text-dark mb-2"><?= esc(lang('QualityLogistics.dashboard.log_status_period_title', ['period' => $periodLabel])) ?></div>
         <div class="d-flex align-items-center gap-4">
-          <svg width="128" height="128" viewBox="0 0 128 128" class="flex-shrink-0" role="img" aria-label="Donut proporsi status DO">
+          <svg width="128" height="128" viewBox="0 0 128 128" class="flex-shrink-0" role="img" aria-label="<?= esc(lang('QualityLogistics.dashboard.log_donut_aria'), 'attr') ?>">
             <circle cx="64" cy="64" r="46" fill="none" stroke="#F6F4EF" stroke-width="18"></circle>
             <circle cx="64" cy="64" r="46" fill="none" stroke="#15803D" stroke-width="18"
                     stroke-dasharray="<?= $recvDash ?> <?= round($circumference, 2) ?>"
@@ -251,30 +251,30 @@ $progressBars = [
                     stroke-dasharray="<?= $readyDash ?> <?= round($circumference, 2) ?>"
                     stroke-dashoffset="<?= $readyOffset ?>" transform="rotate(-90 64 64)"></circle>
             <text x="64" y="62" text-anchor="middle" font-size="20" font-weight="700" fill="#2B2622" font-family="Plus Jakarta Sans, sans-serif"><?= $totalAll ?></text>
-            <text x="64" y="77" text-anchor="middle" font-size="11" fill="#6B645C" font-family="Plus Jakarta Sans, sans-serif">Total DO</text>
+            <text x="64" y="77" text-anchor="middle" font-size="11" fill="#6B645C" font-family="Plus Jakarta Sans, sans-serif"><?= esc(lang('QualityLogistics.dashboard.log_total_do_label')) ?></text>
           </svg>
 
           <div class="flex-grow-1 d-flex flex-column gap-2 small">
             <div class="d-flex justify-content-between align-items-center gap-2">
               <span class="d-inline-flex align-items-center gap-2 text-muted">
                 <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#15803D;"></span>
-                <span>Diterima</span>
+                <span><?= esc(lang('QualityLogistics.dashboard.log_status_received')) ?></span>
               </span>
-              <span class="fw-semibold text-dark text-nowrap"><?= $receivedCount ?> DO (<?= $recvPct ?>%)</span>
+              <span class="fw-semibold text-dark text-nowrap"><?= esc(lang('QualityLogistics.dashboard.log_do_pct', ['count' => $receivedCount, 'pct' => $recvPct])) ?></span>
             </div>
             <div class="d-flex justify-content-between align-items-center gap-2">
               <span class="d-inline-flex align-items-center gap-2 text-muted">
                 <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#2563EB;"></span>
-                <span>Dalam Pengiriman</span>
+                <span><?= esc(lang('QualityLogistics.dashboard.log_status_transit')) ?></span>
               </span>
-              <span class="fw-semibold text-dark text-nowrap"><?= $transitCount ?> DO (<?= $transitPct ?>%)</span>
+              <span class="fw-semibold text-dark text-nowrap"><?= esc(lang('QualityLogistics.dashboard.log_do_pct', ['count' => $transitCount, 'pct' => $transitPct])) ?></span>
             </div>
             <div class="d-flex justify-content-between align-items-center gap-2">
               <span class="d-inline-flex align-items-center gap-2 text-muted">
                 <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#F9B115;"></span>
-                <span>Siap Kirim</span>
+                <span><?= esc(lang('QualityLogistics.dashboard.log_status_ready')) ?></span>
               </span>
-              <span class="fw-semibold text-dark text-nowrap"><?= $readyCount ?> DO (<?= $readyPct ?>%)</span>
+              <span class="fw-semibold text-dark text-nowrap"><?= esc(lang('QualityLogistics.dashboard.log_do_pct', ['count' => $readyCount, 'pct' => $readyPct])) ?></span>
             </div>
           </div>
         </div>
@@ -284,11 +284,11 @@ $progressBars = [
 
       <!-- Bottom Section: DO Types Stacked Bar -->
       <div>
-        <div class="fw-semibold small text-dark mb-2">Komposisi Tipe Surat Jalan &mdash; <?= $totalAll ?> Dokumen</div>
+        <div class="fw-semibold small text-dark mb-2"><?= esc(lang('QualityLogistics.dashboard.log_type_comp_title', ['count' => $totalAll])) ?></div>
         <?php if ($totalAll === 0): ?>
-          <div class="small text-muted py-2">Belum ada Surat Jalan yang tercatat.</div>
+          <div class="small text-muted py-2"><?= esc(lang('QualityLogistics.dashboard.log_type_empty')) ?></div>
         <?php else: ?>
-          <div class="qcd-stacked-bar mb-2" role="img" aria-label="Komposisi tipe DO">
+          <div class="qcd-stacked-bar mb-2" role="img" aria-label="<?= esc(lang('QualityLogistics.dashboard.log_type_bar_aria'), 'attr') ?>">
             <?php foreach ($typeItems as $tItem): ?>
               <?php if ($tItem['pct'] > 0): ?>
                 <div style="width: <?= (float) $tItem['pct'] ?>%; background: <?= esc($tItem['color']) ?>;"></div>
@@ -317,22 +317,22 @@ $progressBars = [
   <!-- Left Card: Antrean Operasional Logistik -->
   <div class="col-xl-6">
     <div class="jfn-card h-100 d-flex flex-column gap-3">
-      <h2 class="h6 fw-bold mb-0">Antrean Operasional Logistik</h2>
+      <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.dashboard.log_queues_title')) ?></h2>
       <div class="d-flex flex-column gap-2">
         <a href="<?= site_url('delivery-orders?tab=list') ?>" class="qcd-queue-link">
-          <span><?= $openSoCount ?> Sales Order Menunggu Dibuatkan Surat Jalan (DO)</span>
+          <span><?= esc(lang('QualityLogistics.dashboard.log_queue_open_so', ['count' => $openSoCount])) ?></span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <polyline points="9 18 15 12 9 6"/>
           </svg>
         </a>
         <a href="<?= site_url('delivery-orders?tab=history') ?>" class="qcd-queue-link">
-          <span><?= $readyCount ?> Surat Jalan Siap Kirim (Menunggu Pengeluaran Gudang)</span>
+          <span><?= esc(lang('QualityLogistics.dashboard.log_queue_ready', ['count' => $readyCount])) ?></span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <polyline points="9 18 15 12 9 6"/>
           </svg>
         </a>
         <a href="<?= site_url('delivery-orders?tab=confirm') ?>" class="qcd-queue-link">
-          <span><?= $transitCount ?> Surat Jalan Dalam Pengiriman (Konfirmasi Diterima)</span>
+          <span><?= esc(lang('QualityLogistics.dashboard.log_queue_transit', ['count' => $transitCount])) ?></span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <polyline points="9 18 15 12 9 6"/>
           </svg>
@@ -345,8 +345,8 @@ $progressBars = [
   <div class="col-xl-6">
     <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h2 class="h6 fw-bold mb-0">Distribusi Tipe &amp; Penyelesaian Surat Jalan</h2>
-        <span class="jfn-chip-info">Diterima <?= number_format($receiveRate, 1, ',', '.') ?>%</span>
+        <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.dashboard.log_dist_title')) ?></h2>
+        <span class="jfn-chip-info"><?= esc(lang('QualityLogistics.dashboard.log_dist_badge', ['rate' => number_format($receiveRate, 1, ',', '.')])) ?></span>
       </div>
 
       <div class="d-flex flex-column gap-2">
@@ -367,9 +367,9 @@ $progressBars = [
       </div>
 
       <div class="qcd-summary-strip">
-        <span><strong class="font-monospace">REGULER:</strong> <span class="text-muted"><?= $typeCounts['REGULER'] ?> DO</span></span>
-        <span><strong class="font-monospace">REJECT:</strong> <span class="text-muted"><?= $typeCounts['REJECT'] ?> DO</span></span>
-        <span><strong class="font-monospace">PENGGANTI:</strong> <span class="text-muted"><?= $typeCounts['PENGGANTI'] ?> DO</span></span>
+        <span><strong class="font-monospace">REGULER:</strong> <span class="text-muted"><?= esc(lang('QualityLogistics.dashboard.log_strip_unit', ['count' => $typeCounts['REGULER']])) ?></span></span>
+        <span><strong class="font-monospace">REJECT:</strong> <span class="text-muted"><?= esc(lang('QualityLogistics.dashboard.log_strip_unit', ['count' => $typeCounts['REJECT']])) ?></span></span>
+        <span><strong class="font-monospace">PENGGANTI:</strong> <span class="text-muted"><?= esc(lang('QualityLogistics.dashboard.log_strip_unit', ['count' => $typeCounts['PENGGANTI']])) ?></span></span>
         <span><strong class="font-monospace">LUNAS:</strong> <span class="text-muted"><?= $paidCount ?>/<?= $billCount ?></span></span>
       </div>
     </div>

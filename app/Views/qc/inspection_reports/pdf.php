@@ -10,7 +10,7 @@ $logoDataUri = $logoDataUri ?? '';
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title><?= esc($title ?? 'Cetak Laporan Inspeksi (IR)') ?></title>
+  <title><?= esc($title ?? lang('QualityLogistics.inspection_reports.pdf_list_title')) ?></title>
   <?php
   $pageSize     = 'A4 landscape';
   $pageMargin   = '10mm 10mm 14mm 10mm';
@@ -37,32 +37,33 @@ $logoDataUri = $logoDataUri ?? '';
 </head>
 <body>
   <?php
-  $divisionName = 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI QUALITY CONTROL';
-  $docTitle     = 'INSPEKSI BARANG JADI';
+  $statusFilterText = ($filters['status'] ?? '') !== '' ? (string) $filters['status'] : lang('QualityLogistics.inspection_reports.filter_all_status');
+  $divisionName = lang('QualityLogistics.inspection_reports.pdf_division');
+  $docTitle     = lang('QualityLogistics.inspection_reports.pdf_doc_title');
   $docNumber    = '';
-  $docSubtitle  = 'Status: ' . (($filters['status'] ?? '') !== '' ? $filters['status'] : 'Semua Status');
+  $docSubtitle  = lang('QualityLogistics.inspection_reports.pdf_status_prefix', ['status' => $statusFilterText]);
   require $__sharedDir . '_official_letterhead.php';
   ?>
   <div class="jfn-filter-strip">
-    <strong>Dicetak oleh:</strong> <?= esc($printedBy) ?> &bull; <strong>Waktu Cetak:</strong> <?= esc($printedAt) ?> &bull; <strong>Filter Status:</strong> <?= esc(($filters['status'] ?? '') !== '' ? $filters['status'] : 'Semua Status') ?>
+    <strong><?= esc(lang('QualityLogistics.inspection_reports.pdf_printed_by')) ?></strong> <?= esc($printedBy) ?> &bull; <strong><?= esc(lang('QualityLogistics.inspection_reports.pdf_printed_at')) ?></strong> <?= esc($printedAt) ?> &bull; <strong><?= esc(lang('QualityLogistics.inspection_reports.pdf_filter_status')) ?></strong> <?= esc($statusFilterText) ?>
   </div>
 
   <table class="kpi-table">
     <tr>
       <td class="kpi-cell">
-        <div class="kpi-label">Total IR Bulan Ini</div>
+        <div class="kpi-label"><?= esc(lang('QualityLogistics.inspection_reports.kpi_total_month')) ?></div>
         <div class="kpi-val"><?= number_format((int) ($kpis['total_month'] ?? 0), 0, ',', '.') ?></div>
       </td>
       <td class="kpi-cell">
-        <div class="kpi-label">Posted (Lolos)</div>
+        <div class="kpi-label"><?= esc(lang('QualityLogistics.inspection_reports.pdf_kpi_posted')) ?></div>
         <div class="kpi-val"><?= number_format((int) ($kpis['posted_count'] ?? 0), 0, ',', '.') ?></div>
       </td>
       <td class="kpi-cell">
-        <div class="kpi-label">Hold Pending</div>
+        <div class="kpi-label"><?= esc(lang('QualityLogistics.inspection_reports.kpi_hold_pending')) ?></div>
         <div class="kpi-val"><?= number_format((int) ($kpis['hold_pending_count'] ?? 0), 0, ',', '.') ?></div>
       </td>
       <td class="kpi-cell">
-        <div class="kpi-label">Closed (Hold Selesai)</div>
+        <div class="kpi-label"><?= esc(lang('QualityLogistics.inspection_reports.pdf_kpi_closed')) ?></div>
         <div class="kpi-val"><?= number_format((int) ($kpis['closed_count'] ?? 0), 0, ',', '.') ?></div>
       </td>
     </tr>
@@ -71,21 +72,21 @@ $logoDataUri = $logoDataUri ?? '';
   <table class="data-table">
     <thead>
       <tr>
-        <th style="width: 12%;">Nomor IR</th>
-        <th style="width: 16%;">PRO &amp; Produk</th>
-        <th style="width: 22%;">Parameter Mutu</th>
-        <th style="width: 7%;" class="text-right">Kuantitas Insp.</th>
-        <th style="width: 7%;" class="text-right">Accepted</th>
-        <th style="width: 7%;" class="text-right">Sisa Hold</th>
-        <th style="width: 7%;" class="text-right">Rejected</th>
-        <th style="width: 9%;">Status</th>
-        <th style="width: 13%;">Inspektur &amp; Waktu</th>
+        <th style="width: 12%;"><?= esc(lang('QualityLogistics.inspection_reports.col_ir_number')) ?></th>
+        <th style="width: 16%;"><?= esc(lang('QualityLogistics.inspection_reports.pdf_col_pro_product')) ?></th>
+        <th style="width: 22%;"><?= esc(lang('QualityLogistics.inspection_reports.pdf_col_params')) ?></th>
+        <th style="width: 7%;" class="text-right"><?= esc(lang('QualityLogistics.inspection_reports.pdf_col_qty_insp')) ?></th>
+        <th style="width: 7%;" class="text-right"><?= esc(lang('QualityLogistics.inspection_reports.pdf_col_accepted')) ?></th>
+        <th style="width: 7%;" class="text-right"><?= esc(lang('QualityLogistics.inspection_reports.pdf_col_hold_rem')) ?></th>
+        <th style="width: 7%;" class="text-right"><?= esc(lang('QualityLogistics.inspection_reports.pdf_col_rejected')) ?></th>
+        <th style="width: 9%;"><?= esc(lang('QualityLogistics.inspection_reports.col_status_short')) ?></th>
+        <th style="width: 13%;"><?= esc(lang('QualityLogistics.inspection_reports.pdf_col_insp_time')) ?></th>
       </tr>
     </thead>
     <tbody>
       <?php if (empty($rows)) : ?>
         <tr>
-          <td colspan="9" class="text-center" style="padding: 16px; color: #6b7280;">Belum ada data Laporan Inspeksi.</td>
+          <td colspan="9" class="text-center" style="padding: 16px; color: #6b7280;"><?= esc(lang('QualityLogistics.inspection_reports.pdf_empty')) ?></td>
         </tr>
       <?php else : ?>
         <?php foreach ($rows as $r) : ?>

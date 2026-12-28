@@ -30,32 +30,32 @@ $logoDataUri = $logoDataUri ?? '';
 </head>
 <body>
   <?php
-  $divisionName = 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI QUALITY CONTROL';
-  $docTitle     = 'LAPORAN INSPEKSI QC LINI WORK ORDER';
+  $divisionName = lang('QualityLogistics.line_inspections.pdf_division');
+  $docTitle     = lang('QualityLogistics.line_inspections.pdf_doc_title');
   $docNumber    = '';
-  $docSubtitle  = 'Pengendalian Mutu In-Process (L1, L2, L3)';
+  $docSubtitle  = lang('QualityLogistics.line_inspections.pdf_doc_subtitle');
   require $__sharedDir . '_official_letterhead.php';
   ?>
   <div class="jfn-filter-strip">
-    <strong>Dicetak oleh:</strong> <?= esc($printedBy) ?> &bull; <strong>Waktu Cetak:</strong> <?= esc($printedAt) ?> &bull; <strong>Total Dokumen:</strong> <?= count($historyList) ?> QCI
+    <strong><?= esc(lang('QualityLogistics.line_inspections.pdf_printed_by')) ?></strong> <?= esc($printedBy) ?> &bull; <strong><?= esc(lang('QualityLogistics.line_inspections.pdf_printed_at')) ?></strong> <?= esc($printedAt) ?> &bull; <strong><?= esc(lang('QualityLogistics.line_inspections.pdf_total_docs')) ?></strong> <?= count($historyList) ?> QCI
   </div>
 
   <table class="data-table">
     <thead>
       <tr>
-        <th style="width: 13%;">Nomor QCI</th>
-        <th style="width: 16%;">Work Order &amp; PRO</th>
-        <th style="width: 12%;">Tahap</th>
-        <th style="width: 6%;" class="text-center">Cek</th>
-        <th style="width: 24%;">Ringkasan Parameter</th>
-        <th style="width: 14%;">Catatan Temuan</th>
-        <th style="width: 15%;">Inspektur &amp; Status</th>
+        <th style="width: 13%;"><?= esc(lang('QualityLogistics.line_inspections.col_qci_full')) ?></th>
+        <th style="width: 16%;"><?= esc(lang('QualityLogistics.line_inspections.col_wo_pro')) ?></th>
+        <th style="width: 12%;"><?= esc(lang('QualityLogistics.line_inspections.col_stage')) ?></th>
+        <th style="width: 6%;" class="text-center"><?= esc(lang('QualityLogistics.line_inspections.pdf_col_check')) ?></th>
+        <th style="width: 24%;"><?= esc(lang('QualityLogistics.line_inspections.pdf_col_param_summary')) ?></th>
+        <th style="width: 14%;"><?= esc(lang('QualityLogistics.line_inspections.col_findings')) ?></th>
+        <th style="width: 15%;"><?= esc(lang('QualityLogistics.line_inspections.pdf_col_inspector_status')) ?></th>
       </tr>
     </thead>
     <tbody>
       <?php if ($historyList === []) : ?>
         <tr>
-          <td colspan="7" class="text-center" style="padding: 16px; color: #6b7280;">Belum ada data riwayat inspeksi QCI.</td>
+          <td colspan="7" class="text-center" style="padding: 16px; color: #6b7280;"><?= esc(lang('QualityLogistics.line_inspections.pdf_empty')) ?></td>
         </tr>
       <?php else : ?>
         <?php foreach ($historyList as $row) : ?>
@@ -67,14 +67,14 @@ $logoDataUri = $logoDataUri ?? '';
               <div class="muted"><?= esc((string) ($row['fg_name'] ?? '-')) ?></div>
             </td>
             <td><?= esc((string) (($row['wo_type'] ?? '') . ' • ' . ($row['level_name'] ?? ''))) ?></td>
-            <td class="text-center mono">Ke-<?= (int) ($row['check_sequence'] ?? 1) ?></td>
+            <td class="text-center mono"><?= esc(lang('QualityLogistics.line_inspections.pdf_check_short', ['seq' => (string) (int) ($row['check_sequence'] ?? 1)])) ?></td>
             <td><?= esc((string) ($row['param_summary'] ?? '-')) ?></td>
             <td><?= esc(($row['notes'] ?? '') !== '' ? (string) $row['notes'] : '-') ?></td>
             <td>
               <div><strong><?= esc((string) ($row['inspector_name'] ?? '-')) ?></strong></div>
               <div class="muted mono" style="margin-bottom: 3px;"><?= esc((string) ($row['inspected_at_fmt'] ?? '-')) ?></div>
               <span class="<?= ($row['result_status'] ?? '') === 'LULUS' ? 'status-pass' : 'status-fail' ?>">
-                <?= ($row['result_status'] ?? '') === 'LULUS' ? 'LULUS' : 'TIDAK LULUS' ?>
+                <?= esc(($row['result_status'] ?? '') === 'LULUS' ? lang('QualityLogistics.line_inspections.status_pass') : lang('QualityLogistics.line_inspections.status_fail')) ?>
               </span>
               <?php if (! empty($row['id']) && ! empty($row['inspector_id'])): ?>
                 <?= \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml('wo_qc_inspections', (int) $row['id'], 'INSPECTOR', (int) $row['inspector_id'], (string) ($row['inspected_at'] ?? ''), (string) ($row['inspection_number'] ?? ''), '', 34) ?>

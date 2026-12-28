@@ -10,10 +10,11 @@
 
     const initial = JSON.parse(stateEl.textContent || '{}');
 
+    const I18N = window.QCI_LIST_I18N || {};
     const STAGE_LABELS = {
-      L1: { full: 'WO L1 – Penggorengan', short: 'L1 • Penggorengan' },
-      L2: { full: 'WO L2 – Pembumbuan', short: 'L2 • Pembumbuan' },
-      L3: { full: 'WO L3 – Pengemasan', short: 'L3 • Pengemasan' },
+      L1: { full: I18N.stage_l1_full || 'WO L1 – Penggorengan', short: I18N.stage_l1_short || 'L1 • Penggorengan' },
+      L2: { full: I18N.stage_l2_full || 'WO L2 – Pembumbuan', short: I18N.stage_l2_short || 'L2 • Pembumbuan' },
+      L3: { full: I18N.stage_l3_full || 'WO L3 – Pengemasan', short: I18N.stage_l3_short || 'L3 • Pengemasan' },
     };
 
     const INSPECT_BASE_URL = (initial.inspectBaseUrl || '').replace(/\/+$/, '');
@@ -64,12 +65,12 @@
 
     function getQcStatusChip(qcStatus) {
       if (qcStatus === 'LULUS') {
-        return '<span class="jfn-chip jfn-chip-green">LULUS</span>';
+        return `<span class="jfn-chip jfn-chip-green">${JfnERP.escapeHtml(I18N.status_pass || 'LULUS')}</span>`;
       }
       if (qcStatus === 'TIDAK_LULUS') {
-        return '<span class="jfn-chip jfn-chip-red">TIDAK LULUS</span>';
+        return `<span class="jfn-chip jfn-chip-red">${JfnERP.escapeHtml(I18N.status_fail || 'TIDAK LULUS')}</span>`;
       }
-      return '<span class="jfn-chip jfn-chip-amber">PENDING</span>';
+      return `<span class="jfn-chip jfn-chip-amber">${JfnERP.escapeHtml(I18N.status_pending || 'PENDING')}</span>`;
     }
 
     function getWoStatusChip(woStatus) {
@@ -113,7 +114,7 @@
         page: woListPage,
         perPage: PER_PAGE,
         total: rows.length,
-        itemLabel: 'Work Order',
+        itemLabel: I18N.pagination_wo || 'Work Order',
         onPageChange: (next) => {
           woListPage = next;
           renderWoListTable();
@@ -122,16 +123,20 @@
       woListPage = pg.page;
 
       if (rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center jfn-caption py-4">Tidak ada Work Order lini yang sesuai filter.</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center jfn-caption py-4">${JfnERP.escapeHtml(I18N.empty_wo || 'Tidak ada Work Order lini yang sesuai filter.')}</td></tr>`;
         return;
       }
 
       tbody.innerHTML = rows.slice(pg.startIndex, pg.endIndex).map((wo) => {
         const stageInfo = STAGE_LABELS[wo.wo_type] || { short: wo.wo_type };
+        const seqStr = String(wo.next_seq);
         const btnLabel = wo.qc_status === 'TIDAK_LULUS'
-          ? `Inspeksi Ulang (Ke-${wo.next_seq})`
-          : (wo.qc_status === 'LULUS' ? `Cek Ulang (Ke-${wo.next_seq})` : `Inspeksi (Ke-${wo.next_seq})`);
+          ? (I18N.btn_reinspect_tpl || 'Inspeksi Ulang (Ke-__SEQ__)').replace('__SEQ__', seqStr)
+          : (wo.qc_status === 'LULUS'
+            ? (I18N.btn_recheck_tpl || 'Cek Ulang (Ke-__SEQ__)').replace('__SEQ__', seqStr)
+            : (I18N.btn_inspect_tpl || 'Inspeksi (Ke-__SEQ__)').replace('__SEQ__', seqStr));
         const btnCls = wo.qc_status === 'LULUS' ? 'btn-jfn-secondary btn-jfn-sm' : 'btn-jfn-primary btn-jfn-sm';
+        const seqLabel = (I18N.seq_tpl || 'Cek ke-__SEQ__').replace('__SEQ__', seqStr);
 
         return `
           <tr class="qci-clickable-row" data-inspect-wo="${wo.id}">
@@ -144,10 +149,10 @@
             <td class="jfn-num jfn-mono">${JfnERP.formatNumber(wo.qty_target, 0)} PCS</td>
             <td class="jfn-nowrap">${getWoStatusChip(wo.status)}</td>
             <td class="jfn-nowrap">${getQcStatusChip(wo.qc_status)}</td>
-            <td class="jfn-mono jfn-nowrap">Cek ke-${wo.next_seq}</td>
+            <td class="jfn-mono jfn-nowrap">${JfnERP.escapeHtml(seqLabel)}</td>
             <td class="text-end jfn-nowrap">
               <button type="button" class="${btnCls}" data-inspect-wo="${wo.id}">
-                ${CAN_INSPECT ? JfnERP.escapeHtml(btnLabel) : 'Lihat'}
+                ${CAN_INSPECT ? JfnERP.escapeHtml(btnLabel) : JfnERP.escapeHtml(I18N.btn_view || 'Lihat')}
               </button>
             </td>
           </tr>`;
@@ -160,12 +165,14 @@
       counterEl.textContent = String(recheckQueue.length);
 
       if (recheckQueue.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center jfn-caption py-4">Tidak ada Work Order yang menunggu inspeksi ulang saat ini.</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center jfn-caption py-4">${JfnERP.escapeHtml(I18N.empty_recheck || 'Tidak ada Work Order yang menunggu inspeksi ulang saat ini.')}</td></tr>`;
         return;
       }
 
       tbody.innerHTML = recheckQueue.map((row) => {
         const stageInfo = STAGE_LABELS[row.wo_type] || { full: row.wo_type };
+        const lastSeqLabel = (I18N.seq_tpl || 'Cek ke-__SEQ__').replace('__SEQ__', String(row.last_check_sequence));
+        const nextBtnLabel = (I18N.btn_reinspect_chk || 'Inspeksi Ulang (Cek ke-__SEQ__)').replace('__SEQ__', String(row.next_check_sequence));
         return `
           <tr class="qci-clickable-row" data-inspect-wo="${row.work_order_id}">
             <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-qc">${JfnERP.escapeHtml(row.last_qci_number)}</span></td>
@@ -174,17 +181,17 @@
               <div class="jfn-caption jfn-mono">${JfnERP.escapeHtml(row.pro_number)} • ${JfnERP.escapeHtml(row.fg_name)}</div>
             </td>
             <td class="jfn-nowrap">${JfnERP.escapeHtml(stageInfo.full)}</td>
-            <td class="jfn-mono jfn-nowrap">Cek ke-${row.last_check_sequence}</td>
+            <td class="jfn-mono jfn-nowrap">${JfnERP.escapeHtml(lastSeqLabel)}</td>
             <td>${JfnERP.escapeHtml(row.last_notes)}</td>
             <td class="jfn-nowrap">
               <div class="d-flex flex-wrap gap-1">
                 ${getWoStatusChip(row.wo_status)}
-                <span class="jfn-chip jfn-chip-red">TIDAK LULUS</span>
+                <span class="jfn-chip jfn-chip-red">${JfnERP.escapeHtml(I18N.status_fail || 'TIDAK LULUS')}</span>
               </div>
             </td>
             <td class="text-end jfn-nowrap">
               <button type="button" class="btn-jfn-primary btn-jfn-sm" data-inspect-wo="${row.work_order_id}">
-                Inspeksi Ulang (Cek ke-${row.next_check_sequence})
+                ${JfnERP.escapeHtml(nextBtnLabel)}
               </button>
             </td>
           </tr>`;
@@ -235,7 +242,7 @@
         page: historyPage,
         perPage: PER_PAGE,
         total: rows.length,
-        itemLabel: 'dokumen QCI',
+        itemLabel: I18N.pagination_qci || 'dokumen QCI',
         onPageChange: (next) => {
           historyPage = next;
           renderHistoryTable();
@@ -244,7 +251,7 @@
       historyPage = pg.page;
 
       if (rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center jfn-caption py-4">Belum ada data riwayat inspeksi QCI yang sesuai filter.</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center jfn-caption py-4">${JfnERP.escapeHtml(I18N.empty_hist || 'Belum ada data riwayat inspeksi QCI yang sesuai filter.')}</td></tr>`;
         return;
       }
 
@@ -256,8 +263,8 @@
 
       tbody.innerHTML = rows.slice(pg.startIndex, pg.endIndex).map((row) => {
         const statusChip = row.result_status === 'LULUS'
-          ? '<span class="jfn-chip jfn-chip-green">LULUS</span>'
-          : '<span class="jfn-chip jfn-chip-red">TIDAK LULUS</span>';
+          ? `<span class="jfn-chip jfn-chip-green">${JfnERP.escapeHtml(I18N.status_pass || 'LULUS')}</span>`
+          : `<span class="jfn-chip jfn-chip-red">${JfnERP.escapeHtml(I18N.status_fail || 'TIDAK LULUS')}</span>`;
 
         return `
           <tr>
@@ -271,7 +278,7 @@
             <td class="jfn-nowrap jfn-caption jfn-mono">${JfnERP.escapeHtml(row.inspected_at_fmt)}</td>
             <td class="jfn-nowrap">${statusChip}</td>
             <td class="text-end jfn-nowrap">
-              <button type="button" class="btn-jfn-secondary btn-jfn-sm" data-detail-qci="${row.id}">Detail</button>
+              <button type="button" class="btn-jfn-secondary btn-jfn-sm" data-detail-qci="${row.id}">${JfnERP.escapeHtml(I18N.btn_detail || 'Detail')}</button>
             </td>
           </tr>`;
       }).join('');
@@ -310,16 +317,20 @@
       const record = historyList.find((r) => r.id === qciId);
       if (!record) return;
 
-      document.getElementById('modal-detail-title').textContent = `Detail ${record.inspection_number}`;
-      document.getElementById('detail-subtitle').textContent = `${record.wo_number} (${record.level_name}) • ${record.pro_number} • Cek ke-${record.check_sequence}`;
+      document.getElementById('modal-detail-title').textContent = (I18N.modal_title_tpl || 'Detail __QCI__').replace('__QCI__', record.inspection_number);
+      document.getElementById('detail-subtitle').textContent = (I18N.modal_sub_tpl || '__WO__ (__LEVEL__) • __PRO__ • Cek ke-__SEQ__')
+        .replace('__WO__', record.wo_number)
+        .replace('__LEVEL__', record.level_name)
+        .replace('__PRO__', record.pro_number)
+        .replace('__SEQ__', String(record.check_sequence));
 
       const detailRowsHtml = (record.details || []).map((d, idx) => {
         const valText = d.measured_value !== null
           ? `${JfnERP.formatNumber(d.measured_value, 2)} ${d.unit_label}`.trim()
           : d.result_label;
         const chip = d.is_passed
-          ? '<span class="jfn-chip jfn-chip-green">Lulus</span>'
-          : '<span class="jfn-chip jfn-chip-red">Gagal</span>';
+          ? `<span class="jfn-chip jfn-chip-green">${JfnERP.escapeHtml(I18N.status_pass_short || 'Lulus')}</span>`
+          : `<span class="jfn-chip jfn-chip-red">${JfnERP.escapeHtml(I18N.status_fail_short || 'Gagal')}</span>`;
         return `
           <tr>
             <td>${idx + 1}. ${JfnERP.escapeHtml(d.param_name)}<div class="jfn-caption jfn-mono">${JfnERP.escapeHtml(d.param_code)}</div></td>
@@ -330,13 +341,13 @@
       }).join('');
 
       const statusBadge = record.result_status === 'LULUS'
-        ? '<span class="jfn-chip jfn-chip-green">LULUS</span>'
-        : '<span class="jfn-chip jfn-chip-red">TIDAK LULUS</span>';
+        ? `<span class="jfn-chip jfn-chip-green">${JfnERP.escapeHtml(I18N.status_pass || 'LULUS')}</span>`
+        : `<span class="jfn-chip jfn-chip-red">${JfnERP.escapeHtml(I18N.status_fail || 'TIDAK LULUS')}</span>`;
 
       document.getElementById('detail-modal-body').innerHTML = `
         <div class="qci-confirm-block d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
-            <div class="jfn-kv-label">Inspektur &amp; Waktu</div>
+            <div class="jfn-kv-label">${JfnERP.escapeHtml(I18N.modal_insp_time || 'Inspektur & Waktu')}</div>
             <div class="fw-semibold">${JfnERP.escapeHtml(record.inspector_name)} <span class="jfn-mono jfn-caption">(${JfnERP.escapeHtml(record.inspected_at_fmt)})</span></div>
           </div>
           <div>${statusBadge}</div>
@@ -345,18 +356,18 @@
           <table class="jfn-table">
             <thead>
               <tr>
-                <th>Parameter</th>
-                <th>Hasil Ukur</th>
-                <th>Status</th>
-                <th>Catatan Parameter</th>
+                <th>${JfnERP.escapeHtml(I18N.modal_col_param || 'Parameter')}</th>
+                <th>${JfnERP.escapeHtml(I18N.modal_col_measured || 'Hasil Ukur')}</th>
+                <th>${JfnERP.escapeHtml(I18N.modal_col_status || 'Status')}</th>
+                <th>${JfnERP.escapeHtml(I18N.modal_col_notes || 'Catatan Parameter')}</th>
               </tr>
             </thead>
             <tbody>${detailRowsHtml}</tbody>
           </table>
         </div>
         <div class="qci-confirm-block">
-          <div class="jfn-kv-label">Catatan Temuan QC</div>
-          <div>${JfnERP.escapeHtml(record.notes || 'Tidak ada catatan temuan.')}</div>
+          <div class="jfn-kv-label">${JfnERP.escapeHtml(I18N.modal_findings || 'Catatan Temuan QC')}</div>
+          <div>${JfnERP.escapeHtml(record.notes || (I18N.empty_notes || 'Tidak ada catatan temuan.'))}</div>
         </div>`;
 
       const qciPrintBtn = document.getElementById('qciDetailPrintBtn');

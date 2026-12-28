@@ -73,12 +73,12 @@ final class D3Presenter
             return ['label' => $displayStatus, 'chip' => 'jfn-chip-blue', 'rail' => 'waiting'];
         }
         return match ($status) {
-            'Draft' => ['label' => 'Belum Dirilis', 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
-            'Pending Material' => ['label' => 'Menunggu Bahan', 'chip' => 'jfn-chip-amber', 'rail' => 'waiting'],
-            'Released' => ['label' => 'Siap Dikerjakan', 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
-            'In Progress' => ['label' => 'Sedang Dikerjakan', 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
-            'Rework' => ['label' => 'Perbaikan (Rework)', 'chip' => 'jfn-chip-red', 'rail' => 'fail'],
-            'Completed' => ['label' => 'Selesai', 'chip' => 'jfn-chip-green', 'rail' => 'done'],
+            'Draft' => ['label' => lang('Production.wo.status_draft'), 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
+            'Pending Material' => ['label' => lang('Production.wo.status_pending_mat'), 'chip' => 'jfn-chip-amber', 'rail' => 'waiting'],
+            'Released' => ['label' => lang('Production.wo.status_released'), 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
+            'In Progress' => ['label' => lang('Production.wo.status_in_progress'), 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
+            'Rework' => ['label' => lang('Production.wo.status_rework'), 'chip' => 'jfn-chip-red', 'rail' => 'fail'],
+            'Completed' => ['label' => lang('Production.wo.status_completed'), 'chip' => 'jfn-chip-green', 'rail' => 'done'],
             default => ['label' => $status, 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
         };
     }
@@ -87,10 +87,10 @@ final class D3Presenter
     public static function qcStatus(string $status, string $woStatus = ''): array
     {
         return match ($status) {
-            'LULUS' => ['label' => 'Lulus QC', 'chip' => 'jfn-chip-green', 'rail' => 'done'],
-            'TIDAK_LULUS' => ['label' => 'Tidak Lulus QC', 'chip' => 'jfn-chip-red', 'rail' => 'fail'],
+            'LULUS' => ['label' => lang('Production.wo.qc_pass'), 'chip' => 'jfn-chip-green', 'rail' => 'done'],
+            'TIDAK_LULUS' => ['label' => lang('Production.wo.qc_fail'), 'chip' => 'jfn-chip-red', 'rail' => 'fail'],
             'PENDING' => [
-                'label' => $woStatus === 'Completed' ? 'Menunggu QC' : 'Belum Diperiksa QC',
+                'label' => $woStatus === 'Completed' ? lang('Production.wo.qc_waiting') : lang('Production.wo.qc_unchecked'),
                 'chip' => 'jfn-chip-amber',
                 'rail' => 'waiting',
             ],
@@ -102,9 +102,9 @@ final class D3Presenter
     public static function proStatus(string $status): array
     {
         return match ($status) {
-            'Draft' => ['label' => 'Belum Dirilis', 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
-            'In Progress' => ['label' => 'Sedang Berjalan', 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
-            'Completed' => ['label' => 'Selesai', 'chip' => 'jfn-chip-green', 'rail' => 'done'],
+            'Draft' => ['label' => lang('Production.pro.status_draft'), 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
+            'In Progress' => ['label' => lang('Production.pro.status_in_progress_label'), 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
+            'Completed' => ['label' => lang('Production.pro.status_completed'), 'chip' => 'jfn-chip-green', 'rail' => 'done'],
             default => ['label' => $status, 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
         };
     }
@@ -121,16 +121,46 @@ final class D3Presenter
             $rework = (int) $hasRework > 0;
             $pending = (int) $hasPendingMaterial > 0;
             if ($rework && $pending) {
-                return ['label' => 'Rework, Menunggu Bahan', 'chip' => 'jfn-chip-red', 'rail' => 'fail'];
+                return ['label' => lang('Production.pro.status_rework_pending'), 'chip' => 'jfn-chip-red', 'rail' => 'fail'];
             }
             if ($rework) {
-                return ['label' => 'Rework', 'chip' => 'jfn-chip-red', 'rail' => 'fail'];
+                return ['label' => lang('Production.wo.status_rework'), 'chip' => 'jfn-chip-red', 'rail' => 'fail'];
             }
             if ($pending) {
-                return ['label' => 'Menunggu Bahan', 'chip' => 'jfn-chip-amber', 'rail' => 'waiting'];
+                return ['label' => lang('Production.wo.status_pending_mat'), 'chip' => 'jfn-chip-amber', 'rail' => 'waiting'];
             }
         }
 
         return self::proStatus($status);
+    }
+
+    /** Translated stage label like "L1 - Frying" / "L1 - Penggorengan". */
+    public static function stageLabel(string $woType, string $fallback = ''): string
+    {
+        $raw = match (strtoupper(trim($woType))) {
+            'L1' => lang('Production.wo.stage_l1'),
+            'L2' => lang('Production.wo.stage_l2'),
+            'L3' => lang('Production.wo.stage_l3'),
+            default => '',
+        };
+        if ($raw === '') {
+            return trim($woType . ($fallback !== '' ? ' - ' . $fallback : ''));
+        }
+        return preg_replace('/^(L[123])\s+/', '$1 - ', $raw) ?? $raw;
+    }
+
+    /** Translated stage name only (e.g. "Frying" / "Penggorengan"). */
+    public static function stageName(string $woType, string $fallback = ''): string
+    {
+        $raw = match (strtoupper(trim($woType))) {
+            'L1' => lang('Production.wo.stage_l1'),
+            'L2' => lang('Production.wo.stage_l2'),
+            'L3' => lang('Production.wo.stage_l3'),
+            default => '',
+        };
+        if ($raw === '') {
+            return $fallback;
+        }
+        return trim(preg_replace('/^L[123]\s+/', '', $raw) ?? $raw);
     }
 }

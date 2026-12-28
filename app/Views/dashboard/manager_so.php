@@ -37,14 +37,14 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
                 <path d="M5 21V7l8-4v18" />
                 <path d="M19 21V11l-6-4" />
             </svg>
-            Laporan Laba Rugi
+            <?= esc(lang('Sales.dashboard.manager_btn_pnl')) ?>
         </a>
         <a href="<?= site_url('manager-so/so-approval') ?>" class="btn-jfn-primary">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="9 11 12 14 22 4" />
                 <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
             </svg>
-            Buka Antrean Approval (<?= $totalQueue ?>)
+            <?= esc(lang('Sales.dashboard.manager_btn_queue', ['count' => $totalQueue])) ?>
         </a>
     </div>
 </div>
@@ -58,13 +58,12 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
                 <line x1="12" y1="17" x2="12.01" y2="17" />
             </svg>
             <span>
-                <strong>Perlu Keputusan Segera:</strong>
-                <?= $warningSoCount ?> Sales Order tertahan di Zona Peringatan Margin (harga netto di bawah Floor Price) dan
-                <?= $pendingRetCount ?> Retur Verified Defect menunggu ACC.
+                <strong><?= esc(lang('Sales.dashboard.manager_alert_prefix')) ?></strong>
+                <?= esc(lang('Sales.dashboard.manager_alert_body', ['warning' => $warningSoCount, 'returns' => $pendingRetCount])) ?>
             </span>
         </div>
         <a href="<?= site_url('manager-so/so-approval') ?>" class="jfn-nowrap fw-semibold text-decoration-none" style="color: var(--jfn-amber-text);">
-            Tinjau Antrean →
+            <?= esc(lang('Sales.dashboard.manager_alert_cta')) ?>
         </a>
     </div>
 <?php endif; ?>
@@ -74,40 +73,40 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--gold">
             <div class="jfn-kpi-title">
-                <span>Antrean Approval SO</span>
+                <span><?= esc(lang('Sales.dashboard.manager_kpi_so_queue')) ?></span>
             </div>
             <div class="jfn-kpi-value"><?= $urgentSoCount ?></div>
-            <div class="jfn-kpi-caption"><?= $submittedSoCount ?> Submitted &bull; <?= $warningSoCount ?> Zona Peringatan Margin</div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Sales.dashboard.manager_kpi_so_queue_sub', ['submitted' => $submittedSoCount, 'warning' => $warningSoCount])) ?></div>
         </div>
     </div>
 
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--red">
             <div class="jfn-kpi-title">
-                <span>Antrean ACC Retur</span>
+                <span><?= esc(lang('Sales.dashboard.manager_kpi_ret_queue')) ?></span>
             </div>
             <div class="jfn-kpi-value"><?= $pendingRetCount ?></div>
-            <div class="jfn-kpi-caption">Verified Defect dari QC</div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Sales.dashboard.manager_kpi_ret_queue_sub')) ?></div>
         </div>
     </div>
 
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--green">
             <div class="jfn-kpi-title">
-                <span>Laba Kotor Bulan Ini</span>
+                <span><?= esc(lang('Sales.dashboard.manager_kpi_gross_profit')) ?></span>
             </div>
             <div class="jfn-kpi-value" style="font-size: 26px;"><?= $fmtRp($grossProfit) ?></div>
-            <div class="jfn-kpi-caption">Margin Kotor <?= number_format($grossMarginPct, 1, ',', '.') ?>% (Net vs HPP)</div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Sales.dashboard.manager_kpi_gross_sub', ['pct' => number_format($grossMarginPct, 1, ',', '.')])) ?></div>
         </div>
     </div>
 
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--blue">
             <div class="jfn-kpi-title">
-                <span>SO Disetujui Bulan Ini</span>
+                <span><?= esc(lang('Sales.dashboard.manager_kpi_approved')) ?></span>
             </div>
             <div class="jfn-kpi-value"><?= $approvedSoMonth ?></div>
-            <div class="jfn-kpi-caption"><?= $approvedReguler ?> Reguler • <?= $approvedReject ?> Reject</div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Sales.dashboard.manager_kpi_approved_sub', ['reg' => $approvedReguler, 'rej' => $approvedReject])) ?></div>
         </div>
     </div>
 </div>
@@ -119,11 +118,11 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
         <div class="jfn-card h-100" data-live-refresh-zone="d1-manager-so-queue" data-live-domain="D1">
             <div class="jfn-card-header">
                 <div class="d-flex align-items-center gap-2">
-                    <h2 class="jfn-h3">Antrean Approval SO Mendesak</h2>
+                    <h2 class="jfn-h3"><?= esc(lang('Sales.dashboard.manager_urgent_title')) ?></h2>
                     <span class="jfn-chip jfn-chip-gray"><?= count($urgentSos) ?></span>
                 </div>
                 <a href="<?= site_url('manager-so/so-approval') ?>" class="jfn-caption fw-semibold text-decoration-none" style="color: var(--jfn-text-primary);">
-                    Lihat Semua →
+                    <?= esc(lang('Sales.dashboard.manager_view_all')) ?>
                 </a>
             </div>
 
@@ -131,20 +130,20 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
                 <table class="jfn-table">
                     <thead>
                         <tr>
-                            <th>Nomor SO</th>
-                            <th>Tipe</th>
-                            <th>Customer</th>
-                            <th class="jfn-num">Nilai Netto</th>
-                            <th>Zona HPP</th>
-                            <th>Status</th>
-                            <th class="text-end">Aksi</th>
+                            <th><?= esc(lang('Sales.dashboard.manager_col_so_no')) ?></th>
+                            <th><?= esc(lang('Sales.dashboard.manager_col_type')) ?></th>
+                            <th><?= esc(lang('Sales.dashboard.manager_col_customer')) ?></th>
+                            <th class="jfn-num"><?= esc(lang('Sales.dashboard.manager_col_net_val')) ?></th>
+                            <th><?= esc(lang('Sales.dashboard.manager_col_zone')) ?></th>
+                            <th><?= esc(lang('Sales.dashboard.manager_col_status')) ?></th>
+                            <th class="text-end"><?= esc(lang('Sales.dashboard.manager_col_action')) ?></th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if ($urgentSos === []): ?>
                             <tr>
                                 <td colspan="7" class="text-center py-4 text-secondary">
-                                    Belum ada data antrean persetujuan SO saat ini.
+                                    <?= esc(lang('Sales.dashboard.manager_urgent_empty')) ?>
                                 </td>
                             </tr>
                         <?php else: ?>
@@ -173,7 +172,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
                                     </td>
                                     <td class="jfn-nowrap text-end">
                                         <a href="<?= site_url('manager-so/so-approval/' . ($so['id'] ?? '')) ?>" class="btn-jfn-primary btn-jfn-sm">
-                                            Tinjau
+                                            <?= esc(lang('Sales.dashboard.manager_btn_review')) ?>
                                         </a>
                                     </td>
                                 </tr>
@@ -190,18 +189,18 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
         <div class="jfn-card h-100">
             <div class="jfn-card-header">
                 <div class="d-flex align-items-center gap-2">
-                    <h2 class="jfn-h3">Antrean ACC Retur Verified Defect</h2>
+                    <h2 class="jfn-h3"><?= esc(lang('Sales.dashboard.manager_ret_title')) ?></h2>
                     <span class="jfn-chip jfn-chip-red"><?= count($pendingReturns) ?></span>
                 </div>
                 <a href="<?= site_url('manager-so/return-approval') ?>" class="jfn-caption fw-semibold text-decoration-none jfn-nowrap" style="color: var(--jfn-text-primary);">
-                    Lihat Semua →
+                    <?= esc(lang('Sales.dashboard.manager_view_all')) ?>
                 </a>
             </div>
 
             <div class="d-flex flex-column gap-3">
                 <?php if ($pendingReturns === []): ?>
                     <div class="jfn-empty-state py-4">
-                        Belum ada data retur defect yang menunggu persetujuan.
+                        <?= esc(lang('Sales.dashboard.manager_ret_empty')) ?>
                     </div>
                 <?php else: ?>
                     <?php foreach ($pendingReturns as $ret): ?>
@@ -215,13 +214,13 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
                                     <?= esc((string) $ret['do_number']) ?> &bull; <?= esc((string) $ret['customer_name']) ?>
                                 </div>
                                 <span class="fw-bold jfn-nowrap" style="color: var(--jfn-red-soft-text); font-size: 14px; font-variant-numeric: tabular-nums;">
-                                    <?= (int) $ret['defect_qty'] ?> pcs Defect
+                                    <?= esc(lang('Sales.dashboard.manager_ret_qty_defect', ['qty' => (int) $ret['defect_qty']])) ?>
                                 </span>
                             </div>
                             <div class="d-flex align-items-center justify-content-between gap-2 pt-2" style="border-top: 1px solid var(--jfn-border);">
                                 <span class="jfn-caption"><?= esc((string) $ret['qc_note']) ?></span>
                                 <a href="<?= site_url('manager-so/return-approval/' . ($ret['id'] ?? '')) ?>" class="btn-jfn-primary btn-jfn-sm">
-                                    Tinjau &amp; ACC
+                                    <?= esc(lang('Sales.dashboard.manager_btn_review_acc')) ?>
                                 </a>
                             </div>
                         </div>
@@ -236,27 +235,27 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
 <div class="jfn-card">
     <div class="jfn-card-header mb-2">
         <div>
-            <h2 class="jfn-h3">Ringkasan Penjualan vs HPP Produksi (Bulan Berjalan)</h2>
-            <p class="jfn-caption mb-0">Termasuk SPBB Lanjutan &amp; PRO Tambahan Retur</p>
+            <h2 class="jfn-h3"><?= esc(lang('Sales.dashboard.manager_pnl_card_title')) ?></h2>
+            <p class="jfn-caption mb-0"><?= esc(lang('Sales.dashboard.manager_pnl_card_sub')) ?></p>
         </div>
         <a href="<?= site_url('admin/activity-logs') ?>" class="jfn-caption fw-semibold text-decoration-none" style="color: var(--jfn-text-primary);">
-            Buka Master Log Activity →
+            <?= esc(lang('Sales.dashboard.manager_btn_activity_log')) ?>
         </a>
     </div>
 
     <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-3" style="border: 1px solid var(--jfn-border); border-radius: 4px; background: var(--bg-surface-alt);">
         <div>
-            <div class="jfn-caption">Net Sales (Bulan Berjalan)</div>
+            <div class="jfn-caption"><?= esc(lang('Sales.dashboard.manager_net_sales_month')) ?></div>
             <div class="fw-bold" style="font-size: 20px; color: var(--jfn-text-primary);"><?= $fmtRp($netSalesMonth) ?></div>
         </div>
         <div class="fw-bold text-secondary" style="font-size: 22px;">−</div>
         <div>
-            <div class="jfn-caption">Total HPP Produksi D3</div>
+            <div class="jfn-caption"><?= esc(lang('Sales.dashboard.manager_hpp_month')) ?></div>
             <div class="fw-bold" style="font-size: 20px; color: var(--jfn-text-primary);"><?= $fmtRp($hppMonth) ?></div>
         </div>
         <div class="fw-bold text-secondary" style="font-size: 22px;">=</div>
         <div>
-            <div class="jfn-caption">Laba Kotor (Margin <?= number_format($grossMarginPct, 1, ',', '.') ?>%)</div>
+            <div class="jfn-caption"><?= esc(lang('Sales.dashboard.manager_gross_margin_lbl', ['pct' => number_format($grossMarginPct, 1, ',', '.')])) ?></div>
             <div class="fw-bold" style="font-size: 20px; color: var(--jfn-green-bar);"><?= $fmtRp($grossProfit) ?></div>
         </div>
     </div>

@@ -449,7 +449,7 @@ class Dashboard extends BaseController
         ));
 
         return view('dashboard/logistics', [
-            'title'           => 'Dashboard Logistik — Snack Kentang ERP',
+            'title'           => lang('QualityLogistics.dashboard.log_page_title'),
             'userName'        => session()->get('full_name') ?: 'Tono Logistik',
             'roleCode'        => 'logistics',
             'userRole'        => session()->get('role_name') ?: 'Logistics Staff',
@@ -457,8 +457,8 @@ class Dashboard extends BaseController
             'activeMenu'      => 'dash_logistics',
             'notifCount'      => (int) ($kpis['transit_count'] ?? 0),
             'breadcrumbs'     => [
-                ['label' => 'Utama', 'url' => site_url('dashboard/logistics')],
-                ['label' => 'Dashboard Logistik', 'url' => null],
+                ['label' => lang('QualityLogistics.dashboard.log_breadcrumb_home'), 'url' => site_url('dashboard/logistics')],
+                ['label' => lang('QualityLogistics.dashboard.log_title'), 'url' => null],
             ],
             'kpis'            => $kpis,
             'openSalesOrders' => $openSalesOrders,

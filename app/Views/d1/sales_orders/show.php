@@ -463,15 +463,15 @@ foreach ($items as $it) {
 <?php if ($canApproveThis): ?>
     <div class="jfn-info-card jfn-info-card--amber mt-3">
         <div class="jfn-card-header">
-            <h2 class="jfn-h3">Keputusan Persetujuan <?= $approvalLevel === 'DIREKSI' ? 'Direksi / Pimpinan' : 'Manager Sales' ?></h2>
-            <span class="jfn-chip jfn-chip-amber">Level: <?= esc($approvalLevel !== '' ? $approvalLevel : 'MANAGER_SO') ?></span>
+            <h2 class="jfn-h3"><?= esc($approvalLevel === 'DIREKSI' ? lang('Sales.so.decision_title_direksi') : lang('Sales.so.decision_title_manager')) ?></h2>
+            <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Sales.so.decision_level_badge', ['level' => $approvalLevel !== '' ? $approvalLevel : 'MANAGER_SO'])) ?></span>
         </div>
         <form method="post" action="<?= site_url('manager-so/so-approval/' . $order['id'] . '/decide') ?>" data-jfn-lock-submit class="row g-2 align-items-end">
             <?= csrf_field() ?>
             <input type="hidden" name="decision" id="soApprovalDecision" value="<?= esc((string) old('decision', '')) ?>">
             <?php if (($order['settlement_option'] ?? '') === 'JAMINAN'): ?>
                 <div class="col-lg-3">
-                    <label class="form-label jfn-label">Status Jaminan</label>
+                    <label class="form-label jfn-label"><?= esc(lang('Sales.so.decision_guarantee_status')) ?></label>
                     <select name="guarantee_status" class="form-select">
                         <option value="AKTIF" <?= $guaranteeStatus === 'AKTIF' ? 'selected' : '' ?>>AKTIF</option>
                         <option value="DICAIRKAN" <?= $guaranteeStatus === 'DICAIRKAN' ? 'selected' : '' ?>>DICAIRKAN</option>
@@ -480,15 +480,15 @@ foreach ($items as $it) {
                 </div>
             <?php endif; ?>
             <div class="<?= ($order['settlement_option'] ?? '') === 'JAMINAN' ? 'col-lg-5' : 'col-lg-7' ?>">
-                <label class="form-label jfn-label">Catatan Persetujuan / Instruksi Revisi (Wajib diisi jika dikembalikan ke Draft)</label>
-                <input type="text" name="notes" class="form-control" value="<?= esc((string) old('notes', '')) ?>" placeholder="Contoh: Disetujui / Mohon sesuaikan diskon atau jaminan">
+                <label class="form-label jfn-label"><?= esc(lang('Sales.so.decision_notes_label')) ?></label>
+                <input type="text" name="notes" class="form-control" value="<?= esc((string) old('notes', '')) ?>" placeholder="<?= esc(lang('Sales.so.decision_notes_ph'), 'attr') ?>">
             </div>
             <div class="<?= ($order['settlement_option'] ?? '') === 'JAMINAN' ? 'col-lg-4' : 'col-lg-5' ?> d-flex flex-wrap justify-content-lg-end gap-2">
                 <button type="submit" name="decision" value="REVISE" onclick="document.getElementById('soApprovalDecision').value='REVISE';" class="btn-jfn-danger-outline">
-                    <i class="bi bi-arrow-return-left"></i> Kembalikan Revisi
+                    <i class="bi bi-arrow-return-left"></i> <?= esc(lang('Sales.so.decision_btn_revise')) ?>
                 </button>
                 <button type="submit" name="decision" value="APPROVE" onclick="document.getElementById('soApprovalDecision').value='APPROVE';" class="btn-jfn-primary">
-                    <i class="bi bi-check2-circle"></i> Setujui Sales Order
+                    <i class="bi bi-check2-circle"></i> <?= esc(lang('Sales.so.decision_btn_approve')) ?>
                 </button>
             </div>
         </form>
@@ -496,7 +496,7 @@ foreach ($items as $it) {
 <?php elseif (in_array($status, ['Submitted', 'Pending Approval'], true) && $approvalLevel === 'DIREKSI' && $roleCode === 'manager_sales'): ?>
     <div class="jfn-alert jfn-alert-info mt-3">
         <i class="bi bi-info-circle me-1"></i>
-        <span>SO ini membutuhkan persetujuan <strong>Direksi / Pimpinan</strong> (<code>d1.so.approve_direksi</code>). Manager Sales hanya dapat melihat detail.</span>
+        <span><?= esc(lang('Sales.so.decision_direksi_info')) ?></span>
     </div>
 <?php endif; ?>
 

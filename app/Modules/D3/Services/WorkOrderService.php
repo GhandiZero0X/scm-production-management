@@ -409,7 +409,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             return [
                 'released'     => true,
                 'status'       => 'Released',
-                'display_status' => 'Siap Dikerjakan',
+                'display_status' => lang('Production.wo.status_released'),
                 'batch_number' => $batchNumber,
                 'message'      => 'Work Order ' . $wo['wo_number'] . ' berhasil dirilis.',
             ];
@@ -1523,12 +1523,12 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
         $status = (string) ($wo['status'] ?? '');
         $qcStatus = (string) ($wo['qc_status'] ?? '');
         return match ($status) {
-            'Draft' => 'Belum Dirilis',
-            'Pending Material' => 'Menunggu Bahan',
-            'Released' => 'Siap Dikerjakan',
-            'In Progress' => 'Sedang Dikerjakan',
-            'Rework' => 'Rework',
-            'Completed' => $qcStatus === 'PENDING' ? 'Menunggu QC Inspector' : ($qcStatus === 'TIDAK_LULUS' ? 'Tidak Lulus QC' : 'Selesai'),
+            'Draft' => lang('Production.wo.status_draft'),
+            'Pending Material' => lang('Production.wo.status_pending_mat'),
+            'Released' => lang('Production.wo.status_released'),
+            'In Progress' => lang('Production.wo.status_in_progress'),
+            'Rework' => lang('Production.wo.status_rework'),
+            'Completed' => $qcStatus === 'PENDING' ? lang('Production.wo.qc_waiting_insp') : ($qcStatus === 'TIDAK_LULUS' ? lang('Production.wo.qc_fail') : lang('Production.wo.status_completed')),
             default => $status,
         };
     }

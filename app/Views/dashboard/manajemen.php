@@ -18,13 +18,13 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('reports/sales') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-bar-chart-line"></i> Laporan Penjualan
+            <i class="bi bi-bar-chart-line"></i> <?= esc(lang('Sales.dashboard.exec_btn_sales_report')) ?>
         </a>
         <a href="<?= site_url('audit/logs') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-shield-check"></i> Log Aktivitas
+            <i class="bi bi-shield-check"></i> <?= esc(lang('Sales.dashboard.exec_btn_activity_log')) ?>
         </a>
         <a href="<?= site_url('manager-so/so-approval') ?>" class="btn-jfn-primary">
-            <i class="bi bi-check2-square"></i> Antrean Approval SO (<?= (int) ($kpi['direksi_queue_count'] ?? 0) ?>)
+            <i class="bi bi-check2-square"></i> <?= esc(lang('Sales.dashboard.exec_btn_approval_queue', ['count' => (int) ($kpi['direksi_queue_count'] ?? 0)])) ?>
         </a>
     </div>
 </div>
@@ -33,8 +33,8 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
     <div class="jfn-alert jfn-alert-warning mt-3">
         <i class="bi bi-exclamation-triangle-fill me-2"></i>
         <span>
-            <strong>Skema database belum diperbarui ke ERD v3.</strong>
-            Jalankan migrasi/reset database terbaru agar kolom <code>credit_limit</code>, <code>approval_level</code>, jaminan, dan status pembayaran DO tersedia penuh.
+            <strong><?= esc(lang('Sales.dashboard.exec_schema_warn_title')) ?></strong>
+            <?= esc(lang('Sales.dashboard.exec_schema_warn_body')) ?>
         </span>
     </div>
 <?php endif; ?>
@@ -44,44 +44,44 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--red">
             <div class="jfn-kpi-title">
-                <span>Antrean Approval Direksi</span>
+                <span><?= esc(lang('Sales.dashboard.exec_kpi_queue')) ?></span>
                 <i class="bi bi-shield-exclamation text-danger"></i>
             </div>
-            <div class="jfn-kpi-value"><?= (int) ($kpi['direksi_queue_count'] ?? 0) ?> SO</div>
-            <div class="jfn-kpi-caption">Di bawah HPP / over limit / tunggakan</div>
+            <div class="jfn-kpi-value"><?= esc(lang('Sales.dashboard.exec_kpi_queue_val', ['count' => (int) ($kpi['direksi_queue_count'] ?? 0)])) ?></div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Sales.dashboard.exec_kpi_queue_sub')) ?></div>
         </div>
     </div>
 
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--green">
             <div class="jfn-kpi-title">
-                <span>Penjualan Netto Bulan Ini</span>
+                <span><?= esc(lang('Sales.dashboard.exec_kpi_net_sales')) ?></span>
                 <i class="bi bi-graph-up-arrow text-success"></i>
             </div>
             <div class="jfn-kpi-value" style="font-size: 22px;"><?= $fmtRp($kpi['net_sales_month'] ?? 0) ?></div>
-            <div class="jfn-kpi-caption"><?= (int) ($kpi['so_count_month'] ?? 0) ?> SO disetujui / terkirim</div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Sales.dashboard.exec_kpi_net_sales_sub', ['count' => (int) ($kpi['so_count_month'] ?? 0)])) ?></div>
         </div>
     </div>
 
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--amber">
             <div class="jfn-kpi-title">
-                <span>Tunggakan DO Jatuh Tempo</span>
+                <span><?= esc(lang('Sales.dashboard.exec_kpi_arrears')) ?></span>
                 <i class="bi bi-clock-history text-warning"></i>
             </div>
             <div class="jfn-kpi-value" style="font-size: 22px;"><?= $fmtRp($kpi['total_arrears'] ?? 0) ?></div>
-            <div class="jfn-kpi-caption"><?= (int) ($kpi['overdue_do_count'] ?? 0) ?> DO billable lewat jatuh tempo</div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Sales.dashboard.exec_kpi_arrears_sub', ['count' => (int) ($kpi['overdue_do_count'] ?? 0)])) ?></div>
         </div>
     </div>
 
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--blue">
             <div class="jfn-kpi-title">
-                <span>Jaminan Aktif</span>
+                <span><?= esc(lang('Sales.dashboard.exec_kpi_guarantee')) ?></span>
                 <i class="bi bi-file-earmark-lock text-primary"></i>
             </div>
             <div class="jfn-kpi-value" style="font-size: 22px;"><?= $fmtRp($kpi['active_guarantee_total'] ?? 0) ?></div>
-            <div class="jfn-kpi-caption"><?= (int) ($kpi['active_guarantee_count'] ?? 0) ?> SO dengan jaminan aktif</div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Sales.dashboard.exec_kpi_guarantee_sub', ['count' => (int) ($kpi['active_guarantee_count'] ?? 0)])) ?></div>
         </div>
     </div>
 </div>
@@ -90,33 +90,38 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
 <div class="jfn-card mt-3" data-live-refresh-zone="d1-manajemen-queue" data-live-domain="D1">
     <div class="jfn-card-header">
         <div>
-            <h2 class="jfn-h3 mb-0">Antrean Approval SO Level Direksi</h2>
-            <p class="jfn-caption mb-0 mt-1">Sales Order yang memerlukan persetujuan khusus <code>d1.so.approve_direksi</code>.</p>
+            <h2 class="jfn-h3 mb-0"><?= esc(lang('Sales.dashboard.exec_queue_card_title')) ?></h2>
+            <p class="jfn-caption mb-0 mt-1"><?= esc(lang('Sales.dashboard.exec_queue_card_sub')) ?></p>
         </div>
-        <a href="<?= site_url('manager-so/so-approval') ?>" class="btn-jfn-secondary btn-jfn-sm">Lihat Semua</a>
+        <a href="<?= site_url('manager-so/so-approval') ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Sales.dashboard.exec_btn_view_all')) ?></a>
     </div>
     <div class="jfn-table-wrap">
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>No. SO</th>
-                    <th>Tanggal</th>
-                    <th>Customer</th>
-                    <th>Zona HPP</th>
-                    <th>Alasan Eskalasi</th>
-                    <th class="jfn-num">Total Netto</th>
-                    <th class="text-end">Aksi</th>
+                    <th><?= esc(lang('Sales.dashboard.exec_col_so_no')) ?></th>
+                    <th><?= esc(lang('Sales.dashboard.exec_col_date')) ?></th>
+                    <th><?= esc(lang('Sales.dashboard.exec_col_customer')) ?></th>
+                    <th><?= esc(lang('Sales.dashboard.exec_col_zone')) ?></th>
+                    <th><?= esc(lang('Sales.dashboard.exec_col_reasons')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Sales.dashboard.exec_col_total_net')) ?></th>
+                    <th class="text-end"><?= esc(lang('Sales.dashboard.exec_col_action')) ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($direksiQueue === []): ?>
                     <tr>
-                        <td colspan="7" class="jfn-empty-state">Belum ada data Sales Order yang menunggu persetujuan Direksi.</td>
+                        <td colspan="7" class="jfn-empty-state"><?= esc(lang('Sales.dashboard.exec_queue_empty')) ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($direksiQueue as $so): ?>
                         <?php
                         $zone = strtoupper((string) ($so['hpp_zone'] ?? 'AMAN'));
+                        $zoneLabel = match ($zone) {
+                            'BAHAYA'     => lang('Sales.so.zone_danger'),
+                            'PERINGATAN' => lang('Sales.so.zone_warning'),
+                            default      => lang('Sales.so.zone_safe'),
+                        };
                         $reasons = $so['approval_reasons'] ?? [];
                         if (is_string($reasons)) {
                             $decoded = json_decode($reasons, true);
@@ -134,7 +139,7 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
                             </td>
                             <td class="jfn-nowrap">
                                 <span class="jfn-chip <?= $zone === 'BAHAYA' ? 'jfn-chip-red' : ($zone === 'PERINGATAN' ? 'jfn-chip-amber' : 'jfn-chip-green') ?>">
-                                    <?= esc($zone) ?>
+                                    <?= esc($zoneLabel) ?>
                                 </span>
                             </td>
                             <td>
@@ -151,7 +156,7 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
                             <td class="jfn-num fw-bold jfn-mono"><?= $fmtRp($so['net_amount'] ?? 0) ?></td>
                             <td class="text-end jfn-nowrap">
                                 <a href="<?= site_url('manager-so/so-approval/' . $so['id']) ?>" class="btn-jfn-primary btn-jfn-sm">
-                                    Tinjau &amp; Putuskan
+                                    <?= esc(lang('Sales.dashboard.exec_btn_review_decide')) ?>
                                 </a>
                             </td>
                         </tr>
@@ -166,28 +171,28 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
 <div class="jfn-card mt-3">
     <div class="jfn-card-header">
         <div>
-            <h2 class="jfn-h3 mb-0">Pengawasan Kredit &amp; Tunggakan Customer</h2>
-            <p class="jfn-caption mb-0 mt-1">Klik <strong>Kelola Kredit</strong> untuk menyesuaikan <code>credit_limit</code> beserta alasan audit.</p>
+            <h2 class="jfn-h3 mb-0"><?= esc(lang('Sales.dashboard.exec_credit_card_title')) ?></h2>
+            <p class="jfn-caption mb-0 mt-1"><?= esc(lang('Sales.dashboard.exec_credit_card_sub')) ?></p>
         </div>
-        <a href="<?= site_url('sales/master/customers') ?>" class="btn-jfn-secondary btn-jfn-sm">Daftar Customer</a>
+        <a href="<?= site_url('sales/master/customers') ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Sales.dashboard.exec_btn_customers')) ?></a>
     </div>
     <div class="jfn-table-wrap">
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>Kode</th>
-                    <th>Nama Customer</th>
-                    <th class="jfn-num">Termin</th>
-                    <th class="jfn-num">Batas Kredit</th>
-                    <th class="jfn-num">Limit Terpakai Saat Ini (Piutang)</th>
-                    <th class="jfn-num">Tunggakan DO</th>
-                    <th class="text-end">Aksi</th>
+                    <th><?= esc(lang('Sales.dashboard.exec_col_code')) ?></th>
+                    <th><?= esc(lang('Sales.dashboard.exec_col_cust_name')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Sales.dashboard.exec_col_term')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Sales.dashboard.exec_col_credit_limit')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Sales.dashboard.exec_col_exposure')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Sales.dashboard.exec_col_arrears')) ?></th>
+                    <th class="text-end"><?= esc(lang('Sales.dashboard.exec_col_action')) ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($customerCreditRows === []): ?>
                     <tr>
-                        <td colspan="7" class="jfn-empty-state">Data kredit customer belum tersedia.</td>
+                        <td colspan="7" class="jfn-empty-state"><?= esc(lang('Sales.dashboard.exec_credit_empty')) ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($customerCreditRows as $c): ?>
@@ -200,12 +205,12 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
                         <tr>
                             <td><span class="jfn-doc-pill jfn-doc-code"><?= esc((string) $c['code']) ?></span></td>
                             <td class="fw-semibold"><?= esc((string) $c['name']) ?></td>
-                            <td class="jfn-num jfn-nowrap"><?= (int) ($c['payment_term_days'] ?? 14) ?> hari</td>
+                            <td class="jfn-num jfn-nowrap"><?= esc(lang('Sales.dashboard.exec_days_unit', ['count' => (int) ($c['payment_term_days'] ?? 14)])) ?></td>
                             <td class="jfn-num jfn-mono fw-semibold"><?= $fmtRp($limit) ?></td>
                             <td class="jfn-num jfn-mono <?= $isOver ? 'text-danger fw-bold' : '' ?>">
                                 <?= $fmtRp($exposure) ?>
                                 <?php if ($isOver): ?>
-                                    <div><span class="jfn-chip jfn-chip-red">Over Limit</span></div>
+                                    <div><span class="jfn-chip jfn-chip-red"><?= esc(lang('Sales.dashboard.exec_over_limit_badge')) ?></span></div>
                                 <?php endif; ?>
                             </td>
                             <td class="jfn-num jfn-mono <?= $arrears > 0 ? 'text-danger fw-bold' : 'text-muted' ?>">
@@ -213,7 +218,7 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
                             </td>
                             <td class="text-end jfn-nowrap">
                                 <a href="<?= site_url('master/customers/' . $c['id'] . '/credit') ?>" class="btn-jfn-secondary btn-jfn-sm">
-                                    Kelola Kredit
+                                    <?= esc(lang('Sales.dashboard.exec_btn_manage_credit')) ?>
                                 </a>
                             </td>
                         </tr>

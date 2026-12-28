@@ -10,17 +10,18 @@
     try { hidden = JSON.parse(window.localStorage.getItem(storageKey) || '[]'); } catch (_) { hidden = []; }
     if (!Array.isArray(hidden)) hidden = [];
 
+    var i18n = window.D3_REPORT_COLS_I18N || {};
     var toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'btn-jfn-secondary btn-jfn-sm';
-    toggle.textContent = 'Atur kolom';
+    toggle.textContent = i18n.colSettingsBtn || 'Atur kolom';
     toggle.setAttribute('aria-expanded', 'false');
     var panel = document.createElement('div');
     panel.className = 'd3-column-panel';
     panel.hidden = true;
     var note = document.createElement('p');
     note.className = 'jfn-caption mb-2';
-    note.textContent = 'Pengaturan ini hanya mengubah tampilan. Query dan export tetap sama.';
+    note.textContent = i18n.colSettingsNote || 'Pengaturan ini hanya mengubah tampilan. Query dan export tetap sama.';
     panel.appendChild(note);
 
     function apply() {

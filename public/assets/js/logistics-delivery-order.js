@@ -94,6 +94,17 @@
   const detailPrintBtn = document.getElementById('doDetailPrintBtn');
   const detailCancelBtn = document.getElementById('doDetailCancelBtn');
 
+  const I18N = window.DO_I18N || {};
+  function t(key, fallback, vars) {
+    let str = typeof I18N[key] === 'string' && I18N[key] !== '' ? I18N[key] : fallback;
+    if (vars && typeof vars === 'object') {
+      Object.keys(vars).forEach((k) => {
+        str = str.replaceAll(`{${k}}`, String(vars[k]));
+      });
+    }
+    return str;
+  }
+
   function escapeHtml(val) {
     if (window.JfnERP && typeof window.JfnERP.escapeHtml === 'function') {
       return window.JfnERP.escapeHtml(String(val ?? ''));
@@ -239,11 +250,14 @@
     });
 
     if (soCountEl) {
-      soCountEl.textContent = `Menampilkan ${filtered.length} dari ${state.openSalesOrders.length} Sales Order`;
+      soCountEl.textContent = t('soCount', 'Menampilkan {shown} dari {total} Sales Order', {
+        shown: filtered.length,
+        total: state.openSalesOrders.length,
+      });
     }
 
     if (filtered.length === 0) {
-      openSoTableBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada Sales Order yang sesuai filter.</td></tr>';
+      openSoTableBody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted">${escapeHtml(t('soEmpty', 'Tidak ada Sales Order yang sesuai filter.'))}</td></tr>`;
       return;
     }
 
@@ -285,8 +299,8 @@
       });
 
       const actionBtn = hasAvailableStock
-        ? `<button type="button" class="btn-jfn-primary btn-sm" data-create-do-so="${so.sales_order_id}">Buat DO</button>`
-        : `<button type="button" class="btn-jfn-secondary btn-sm" disabled aria-disabled="true" title="Stok tersedia kosong">Buat DO</button>`;
+        ? `<button type="button" class="btn-jfn-primary btn-sm" data-create-do-so="${so.sales_order_id}">${escapeHtml(t('btnCreateDo', 'Buat DO'))}</button>`
+        : `<button type="button" class="btn-jfn-secondary btn-sm" disabled aria-disabled="true" title="${escapeHtml(t('stockEmptyTitle', 'Stok tersedia kosong'))}">${escapeHtml(t('btnCreateDo', 'Buat DO'))}</button>`;
 
       return `
       <tr ${hasAvailableStock ? `data-open-so-row="${so.sales_order_id}" style="cursor:pointer;"` : 'style="opacity:0.75;"'}>
@@ -383,9 +397,9 @@
   }
 
   function statusChip(st) {
-    if (st === 'Diterima') return '<span class="jfn-chip-success">Diterima</span>';
-    if (st === 'Kirim') return '<span class="jfn-chip-info">Kirim</span>';
-    return '<span class="jfn-chip-warning">Siap Kirim</span>';
+    if (st === 'Diterima') return `<span class="jfn-chip-success">${escapeHtml(t('statusReceived', 'Diterima'))}</span>`;
+    if (st === 'Kirim') return `<span class="jfn-chip-info">${escapeHtml(t('statusShipping', 'Kirim'))}</span>`;
+    return `<span class="jfn-chip-warning">${escapeHtml(t('statusReady', 'Siap Kirim'))}</span>`;
   }
 
   function renderDoTable() {
@@ -399,7 +413,10 @@
       tabHistoryBadge.hidden = state.doList.length === 0;
     }
     if (doTableCount) {
-      doTableCount.textContent = `Menampilkan ${rows.length} dari ${state.doList.length} Surat Jalan`;
+      doTableCount.textContent = t('doCount', 'Menampilkan {shown} dari {total} Surat Jalan', {
+        shown: rows.length,
+        total: state.doList.length,
+      });
     }
 
     const pg = window.JfnERP && typeof window.JfnERP.renderPagination === 'function'
@@ -407,7 +424,7 @@
           page: state.doPage,
           perPage: state.perPage,
           total: rows.length,
-          itemLabel: 'Surat Jalan',
+          itemLabel: t('itemLabel', 'Surat Jalan'),
           onPageChange: (next) => {
             state.doPage = next;
             renderDoTable();
@@ -417,7 +434,7 @@
     state.doPage = pg.page;
 
     if (rows.length === 0) {
-      doTableBody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Tidak ada Surat Jalan yang sesuai filter.</td></tr>';
+      doTableBody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-muted">${escapeHtml(t('doEmpty', 'Tidak ada Surat Jalan yang sesuai filter.'))}</td></tr>`;
       return;
     }
 
@@ -428,37 +445,38 @@
       const dueDate = d.payment_due_date ? String(d.payment_due_date).slice(0, 10) : '';
       const todayStr = new Date().toISOString().slice(0, 10);
       const isOverdue = isBill && payStatus === 'BELUM' && dueDate && dueDate < todayStr;
+      const duePrefix = escapeHtml(t('duePrefix', 'JT:'));
 
-      let billHtml = '<span class="jfn-chip-warning">Tidak Ditagihkan</span>';
+      let billHtml = `<span class="jfn-chip-warning">${escapeHtml(t('billNo', 'Tidak Ditagihkan'))}</span>`;
       if (isBill) {
         if (payStatus === 'LUNAS') {
-          billHtml = `<span class="jfn-chip-success">LUNAS</span>${dueDate ? `<div class="small text-muted">JT: ${escapeHtml(dueDate)}</div>` : ''}`;
+          billHtml = `<span class="jfn-chip-success">${escapeHtml(t('billPaid', 'LUNAS'))}</span>${dueDate ? `<div class="small text-muted">${duePrefix} ${escapeHtml(dueDate)}</div>` : ''}`;
         } else if (payStatus === 'BELUM') {
-          billHtml = `<span class="jfn-chip-warning">${isOverdue ? 'JATUH TEMPO' : 'BELUM LUNAS'}</span>${dueDate ? `<div class="small ${isOverdue ? 'text-danger fw-semibold' : 'text-muted'}">JT: ${escapeHtml(dueDate)}</div>` : ''}`;
+          billHtml = `<span class="jfn-chip-warning">${escapeHtml(isOverdue ? t('billOverdue', 'JATUH TEMPO') : t('billUnpaid', 'BELUM LUNAS'))}</span>${dueDate ? `<div class="small ${isOverdue ? 'text-danger fw-semibold' : 'text-muted'}">${duePrefix} ${escapeHtml(dueDate)}</div>` : ''}`;
         } else {
-          billHtml = '<span class="jfn-chip-neutral">Ditagihkan</span>';
+          billHtml = `<span class="jfn-chip-neutral">${escapeHtml(t('billYes', 'Ditagihkan'))}</span>`;
         }
       }
 
       const confirmBtn = d.status === 'Kirim'
-        ? `<button type="button" class="btn-jfn-primary btn-sm" data-goto-confirm="${id}">Konfirmasi</button>`
+        ? `<button type="button" class="btn-jfn-primary btn-sm" data-goto-confirm="${id}">${escapeHtml(t('btnConfirm', 'Konfirmasi'))}</button>`
         : '';
 
       const payBtn = (state.canConfirmPayment && isBill && payStatus === 'BELUM')
-        ? `<button type="button" class="btn-jfn-secondary btn-sm" data-confirm-pay="${id}">Konfirmasi Lunas</button>`
+        ? `<button type="button" class="btn-jfn-secondary btn-sm" data-confirm-pay="${id}">${escapeHtml(t('btnConfirmPaid', 'Konfirmasi Lunas'))}</button>`
         : '';
 
       const refHtml = d.return_number
-        ? `<div class="fw-semibold">${escapeHtml(d.so_number)}</div><div class="small text-muted">Retur: ${escapeHtml(d.return_number)}</div>`
+        ? `<div class="fw-semibold">${escapeHtml(d.so_number)}</div><div class="small text-muted">${escapeHtml(t('returnPrefix', 'Retur:'))} ${escapeHtml(d.return_number)}</div>`
         : `<div class="fw-semibold">${escapeHtml(d.so_number || '-')}</div>`;
 
       const dispatchedCell = d.dispatched_at
         ? `<span class="small font-monospace text-dark">${escapeHtml(formatDateTime(d.dispatched_at))}</span>`
-        : '<span class="small text-muted fst-italic">Belum dikirim</span>';
+        : `<span class="small text-muted fst-italic">${escapeHtml(t('notDispatched', 'Belum dikirim'))}</span>`;
 
       const receivedCell = d.received_at
         ? `<span class="small font-monospace text-dark">${escapeHtml(formatDateTime(d.received_at))}</span>`
-        : '<span class="small text-muted fst-italic">Belum diterima</span>';
+        : `<span class="small text-muted fst-italic">${escapeHtml(t('notReceived', 'Belum diterima'))}</span>`;
 
       return `
         <tr>
@@ -474,7 +492,7 @@
             <div class="d-inline-flex gap-1 align-items-center">
               ${confirmBtn}
               ${payBtn}
-              <button type="button" class="btn-jfn-ghost btn-sm" data-view-do="${id}">Detail</button>
+              <button type="button" class="btn-jfn-ghost btn-sm" data-view-do="${id}">${escapeHtml(t('btnDetail', 'Detail'))}</button>
             </div>
           </td>
         </tr>
@@ -523,7 +541,7 @@
   // --------------------------------------------------------------------------
   function populateReturnOptions() {
     if (!inputSrRef) return;
-    inputSrRef.innerHTML = '<option value="">-- Pilih Retur Penjualan (Approved) --</option>';
+    inputSrRef.innerHTML = `<option value="">${escapeHtml(t('selectReturnOpt', '-- Pilih Retur Penjualan (Approved) --'))}</option>`;
     state.approvedReturns.forEach((sr) => {
       const opt = document.createElement('option');
       opt.value = String(sr.id || sr.sales_return_id);
@@ -535,11 +553,11 @@
   function syncDoTypeDisplay() {
     if (!inputDoType || !inputDoTypeDisplay) return;
     if (inputDoType.value === 'REJECT') {
-      inputDoTypeDisplay.value = 'TOLAK / REJECT (Gudang Cacat • SO-REJ)';
+      inputDoTypeDisplay.value = t('typeDisplayReject', 'TOLAK / REJECT (Gudang Cacat • SO-REJ)');
     } else if (inputDoType.value === 'PENGGANTI') {
-      inputDoTypeDisplay.value = 'PENGGANTI (Retur Penjualan)';
+      inputDoTypeDisplay.value = t('typeDisplayPengganti', 'PENGGANTI (Retur Penjualan)');
     } else {
-      inputDoTypeDisplay.value = 'REGULER (Gudang Barang Jadi)';
+      inputDoTypeDisplay.value = t('typeDisplayReguler', 'REGULER (Gudang Barang Jadi)');
     }
   }
 
@@ -589,7 +607,7 @@
   function renderCreateItems(items) {
     if (!createItemsBody) return;
     if (!items || items.length === 0) {
-      createItemsBody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">Pilih Sales Order untuk memuat daftar item pengiriman.</td></tr>';
+      createItemsBody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-muted">${escapeHtml(t('createItemsEmpty', 'Pilih Sales Order untuk memuat daftar item pengiriman.'))}</td></tr>`;
       if (btnSubmitCreate) btnSubmitCreate.disabled = true;
       return;
     }
@@ -622,7 +640,7 @@
             <input type="number" step="0.01" min="0" value="${rem > 0 ? rem : 0}" data-max="${rem}" data-avail="${availSo}" class="form-control form-control-sm text-end font-monospace do-item-qty">
           </td>
           <td class="small text-muted">${escapeHtml(unitCode)}</td>
-          <td><span class="jfn-chip-success do-item-valid">Sesuai Batas</span></td>
+          <td><span class="jfn-chip-success do-item-valid">${escapeHtml(t('valOk', 'Sesuai Batas'))}</span></td>
         </tr>
       `;
     }).join('');
@@ -651,7 +669,7 @@
 
       if (!chk || !chk.checked) {
         if (badge) {
-          badge.textContent = 'Tidak Dipilih';
+          badge.textContent = t('valUnselected', 'Tidak Dipilih');
           badge.className = 'jfn-chip-neutral do-item-valid';
         }
         return;
@@ -661,23 +679,23 @@
       if (qty <= 0) {
         allValid = false;
         if (badge) {
-          badge.textContent = 'Qty Wajib > 0';
+          badge.textContent = t('valGtZero', 'Qty Wajib > 0');
           badge.className = 'jfn-chip-danger do-item-valid';
         }
       } else if (!isPengganti && qty > max + 0.0001) {
         allValid = false;
         if (badge) {
-          badge.textContent = 'Melebihi Sisa SO';
+          badge.textContent = t('valExceedSo', 'Melebihi Sisa SO');
           badge.className = 'jfn-chip-danger do-item-valid';
         }
       } else if (qty > avail + 0.0001) {
         if (badge) {
-          badge.textContent = 'Stok Kurang';
+          badge.textContent = t('valLowStock', 'Stok Kurang');
           badge.className = 'jfn-chip-warning do-item-valid';
         }
       } else {
         if (badge) {
-          badge.textContent = 'Sesuai Batas';
+          badge.textContent = t('valOk', 'Sesuai Batas');
           badge.className = 'jfn-chip-success do-item-valid';
         }
       }
@@ -725,7 +743,7 @@
       };
 
       if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
-        window.JfnERP.setButtonLoading(btnSubmitCreate, true, 'Menyimpan...');
+        window.JfnERP.setButtonLoading(btnSubmitCreate, true, t('saving', 'Menyimpan...'));
       }
 
       try {
@@ -739,7 +757,7 @@
         state.openSalesOrders = Array.isArray(res.openSalesOrders) ? res.openSalesOrders : state.openSalesOrders;
 
         state.selectedSoId = 0;
-        showToast(res.message || 'Surat Jalan berhasil dibuat.', 'success');
+        showToast(res.message || t('createdOk', 'Surat Jalan berhasil dibuat.'), 'success');
         renderKpis();
         renderOpenSoTable();
         renderDoTable();
@@ -752,7 +770,7 @@
           window.location.href = state.urls.printBase.replace('__ID__', String(createdId));
         }
       } catch (err) {
-        showToast(err.message || 'Gagal membuat Surat Jalan.', 'danger');
+        showToast(err.message || t('createdFail', 'Gagal membuat Surat Jalan.'), 'danger');
       } finally {
         if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
           window.JfnERP.setButtonLoading(btnSubmitCreate, false);
@@ -795,7 +813,7 @@
           <td class="small text-muted">${escapeHtml(formatDateTime(d.dispatched_at))}</td>
           <td>${statusChip(d.status)}</td>
           <td class="text-end">
-            <button type="button" class="btn-jfn-primary btn-sm" data-open-confirm="${id}">Detail Konfirmasi</button>
+            <button type="button" class="btn-jfn-primary btn-sm" data-open-confirm="${id}">${escapeHtml(t('btnConfirmDetail', 'Detail Konfirmasi'))}</button>
           </td>
         </tr>
       `;
@@ -829,7 +847,7 @@
     }
     if (confirmTargetCustomer) confirmTargetCustomer.textContent = `${target.so_number || '-'} · ${target.customer_name || '-'}`;
     if (confirmTargetAddress) confirmTargetAddress.textContent = target.shipping_address || '-';
-    if (confirmDispatcher) confirmDispatcher.value = target.dispatched_by_name || 'Staf Gudang';
+    if (confirmDispatcher) confirmDispatcher.value = target.dispatched_by_name || t('warehouseStaffFallback', 'Staf Gudang');
     if (confirmDispatchedAt) confirmDispatchedAt.value = formatDateTime(target.dispatched_at);
     if (confirmReceiverName) confirmReceiverName.value = '';
     if (confirmNotes) confirmNotes.value = '';
@@ -863,7 +881,7 @@
               <td>${escapeHtml(it.unit_code || 'PCS')}</td>
             </tr>
           `).join('')
-        : '<tr><td colspan="4" class="text-center text-muted">Tidak ada item.</td></tr>';
+        : `<tr><td colspan="4" class="text-center text-muted">${escapeHtml(t('noItems', 'Tidak ada item.'))}</td></tr>`;
     }
   }
 
@@ -876,7 +894,7 @@
       if (!state.selectedConfirmDoId) return;
       const recName = confirmReceiverName ? confirmReceiverName.value.trim() : '';
       if (!recName) {
-        showToast('Nama Penerima wajib diisi sebelum konfirmasi Diterima.', 'warning');
+        showToast(t('receiverReq', 'Nama Penerima wajib diisi sebelum konfirmasi Diterima.'), 'warning');
         if (confirmReceiverName) confirmReceiverName.focus();
         return;
       }
@@ -889,7 +907,7 @@
       };
 
       if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
-        window.JfnERP.setButtonLoading(btnSubmitConfirm, true, 'Menyimpan...');
+        window.JfnERP.setButtonLoading(btnSubmitConfirm, true, t('saving', 'Menyimpan...'));
       }
 
       try {
@@ -901,12 +919,12 @@
         state.kpis = res.kpis || state.kpis;
         state.doList = Array.isArray(res.doList) ? res.doList : state.doList;
 
-        showToast(res.message || 'Surat Jalan berhasil dikonfirmasi Diterima.', 'success');
+        showToast(res.message || t('confirmOk', 'Surat Jalan berhasil dikonfirmasi Diterima.'), 'success');
         renderKpis();
         renderDoTable();
         renderConfirmQueue();
       } catch (err) {
-        showToast(err.message || 'Gagal mengonfirmasi penerimaan DO.', 'danger');
+        showToast(err.message || t('confirmFail', 'Gagal mengonfirmasi penerimaan DO.'), 'danger');
       } finally {
         if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
           window.JfnERP.setButtonLoading(btnSubmitConfirm, false);
@@ -922,7 +940,7 @@
     const d = state.doList.find((r) => Number(r.id || r.delivery_order_id) === doId);
     if (!d || !detailModalEl || !detailModalBody) return;
 
-    if (detailModalTitle) detailModalTitle.textContent = `Detail Surat Jalan · ${d.do_number}`;
+    if (detailModalTitle) detailModalTitle.textContent = t('detailTitle', 'Detail Surat Jalan · {do}', { do: d.do_number });
     if (detailPrintBtn && state.urls.printBase) {
       detailPrintBtn.href = state.urls.printBase.replace('__ID__', String(doId));
     }
@@ -942,26 +960,26 @@
             <td>${escapeHtml(it.unit_code || 'PCS')}</td>
           </tr>
         `).join('')
-      : '<tr><td colspan="4" class="text-center text-muted">Tidak ada item.</td></tr>';
+      : `<tr><td colspan="4" class="text-center text-muted">${escapeHtml(t('noItems', 'Tidak ada item.'))}</td></tr>`;
 
     const isBill = isTruthy(d.is_billable);
     const payInfoHtml = isBill
       ? `<div class="p-3 rounded border bg-light mb-3">
-           <div class="text-muted small fw-bold mb-1">Informasi Penagihan &amp; Pembayaran</div>
+           <div class="text-muted small fw-bold mb-1">${escapeHtml(t('detailPayTitle', 'Informasi Penagihan & Pembayaran'))}</div>
            <div class="row g-2 small">
-             <div class="col-md-3">Status: <strong>${escapeHtml(d.payment_status || '—')}</strong></div>
-             <div class="col-md-3">Jatuh Tempo: <strong>${escapeHtml(d.payment_due_date ? String(d.payment_due_date).slice(0, 10) : '—')}</strong></div>
-             <div class="col-md-3">Ref. Bayar: <strong class="font-monospace">${escapeHtml(d.payment_reference || '—')}</strong></div>
-             <div class="col-md-3">Lunas Pada: <strong>${escapeHtml(d.paid_at ? formatDateTime(d.paid_at) : '—')}</strong></div>
+             <div class="col-md-3">${escapeHtml(t('detailPayStatus', 'Status:'))} <strong>${escapeHtml(d.payment_status || '—')}</strong></div>
+             <div class="col-md-3">${escapeHtml(t('detailPayDue', 'Jatuh Tempo:'))} <strong>${escapeHtml(d.payment_due_date ? String(d.payment_due_date).slice(0, 10) : '—')}</strong></div>
+             <div class="col-md-3">${escapeHtml(t('detailPayRef', 'Ref. Bayar:'))} <strong class="font-monospace">${escapeHtml(d.payment_reference || '—')}</strong></div>
+             <div class="col-md-3">${escapeHtml(t('detailPayPaidAt', 'Lunas Pada:'))} <strong>${escapeHtml(d.paid_at ? formatDateTime(d.paid_at) : '—')}</strong></div>
            </div>
          </div>`
-      : `<div class="p-3 rounded border bg-light mb-3 small text-muted">DO Non-Billable (Gratis / Pengganti) — tidak ada tagihan pembayaran.</div>`;
+      : `<div class="p-3 rounded border bg-light mb-3 small text-muted">${escapeHtml(t('detailNonBillable', 'DO Non-Billable (Gratis / Pengganti) — tidak ada tagihan pembayaran.'))}</div>`;
 
     detailModalBody.innerHTML = `
       <div class="row g-3 mb-3">
         <div class="col-md-6">
           <div class="p-3 rounded border bg-light">
-            <div class="text-muted small">Pelanggan &amp; Alamat</div>
+            <div class="text-muted small">${escapeHtml(t('detailCustAddr', 'Pelanggan & Alamat'))}</div>
             <div class="fw-bold">${escapeHtml(d.customer_name || '-')}</div>
             <div class="small text-muted">${escapeHtml(d.shipping_address || '-')}</div>
           </div>
@@ -969,19 +987,22 @@
         <div class="col-md-6">
           <div class="p-3 rounded border bg-light">
             <div class="d-flex justify-content-between align-items-center mb-1">
-              <span class="text-muted small">Status &amp; Tipe</span>
+              <span class="text-muted small">${escapeHtml(t('detailStatusType', 'Status & Tipe'))}</span>
               ${statusChip(d.status)}
             </div>
             <div class="small">SO: <strong>${escapeHtml(d.so_number || '-')}</strong></div>
-            <div class="small text-muted">Kirim: ${escapeHtml(formatDateTime(d.dispatched_at))} · Diterima: ${escapeHtml(formatDateTime(d.received_at))}</div>
+            <div class="small text-muted">${escapeHtml(t('detailSentRecv', 'Kirim: {sent} · Diterima: {recv}', {
+              sent: formatDateTime(d.dispatched_at),
+              recv: formatDateTime(d.received_at),
+            }))}</div>
           </div>
         </div>
       </div>
       ${payInfoHtml}
-      ${d.delivery_notes ? `<div class="jfn-alert-info mb-3"><strong>Catatan:</strong> ${escapeHtml(d.delivery_notes)}</div>` : ''}
+      ${d.delivery_notes ? `<div class="jfn-alert-info mb-3"><strong>${escapeHtml(t('detailNotes', 'Catatan:'))}</strong> ${escapeHtml(d.delivery_notes)}</div>` : ''}
       <div class="jfn-table-wrap">
         <table class="jfn-table">
-          <thead><tr><th class="text-center">No</th><th>Barang</th><th class="text-end">Qty Kirim</th><th>Satuan</th></tr></thead>
+          <thead><tr><th class="text-center">${escapeHtml(t('colNo', 'No'))}</th><th>${escapeHtml(t('detailColItem', 'Barang'))}</th><th class="text-end">${escapeHtml(t('detailColQty', 'Qty Kirim'))}</th><th>${escapeHtml(t('colUnit', 'Satuan'))}</th></tr></thead>
           <tbody>${itemsHtml}</tbody>
         </table>
       </div>
@@ -998,13 +1019,13 @@
 
       const confirmed = (window.JfnERP && typeof window.JfnERP.confirm === 'function')
         ? await window.JfnERP.confirm({
-            title: 'Batalkan Surat Jalan',
-            message: `Yakin ingin membatalkan Surat Jalan ${doNum}? Item pada DO ini akan dikembalikan ke antrean Sales Order.`,
-            confirmText: 'Ya, Batalkan DO',
-            cancelText: 'Kembali',
+            title: t('cancelTitle', 'Batalkan Surat Jalan'),
+            message: t('cancelMsg', 'Yakin ingin membatalkan Surat Jalan {do}? Item pada DO ini akan dikembalikan ke antrean Sales Order.', { do: doNum }),
+            confirmText: t('cancelConfirm', 'Ya, Batalkan DO'),
+            cancelText: t('cancelBack', 'Kembali'),
             variant: 'danger',
           })
-        : window.confirm(`Yakin ingin membatalkan Surat Jalan ${doNum}?`);
+        : window.confirm(t('cancelMsg', 'Yakin ingin membatalkan Surat Jalan {do}?', { do: doNum }));
 
       if (!confirmed) return;
 
@@ -1013,7 +1034,7 @@
         const url = state.urls.cancelBase.replace('__ID__', String(doId));
         const res = await window.JfnERP.apiFetch(url, {
           method: 'POST',
-          body: JSON.stringify({ reason: 'Dibatalkan oleh Logistik sebelum dikirim gudang.' }),
+          body: JSON.stringify({ reason: t('cancelReasonDefault', 'Dibatalkan oleh Logistik sebelum dikirim gudang.') }),
         });
 
         if (res.kpis) state.kpis = res.kpis;
@@ -1024,9 +1045,9 @@
         renderOpenSoTable();
         renderDoTable();
         bootstrap.Modal.getInstance(detailModalEl)?.hide();
-        showToast(res.message || `Surat Jalan ${doNum} berhasil dibatalkan.`, 'success');
+        showToast(res.message || t('cancelOk', 'Surat Jalan {do} berhasil dibatalkan.', { do: doNum }), 'success');
       } catch (err) {
-        showToast(err.message || 'Gagal membatalkan Surat Jalan.', 'danger');
+        showToast(err.message || t('cancelFail', 'Gagal membatalkan Surat Jalan.'), 'danger');
       } finally {
         detailCancelBtn.disabled = false;
       }
@@ -1058,7 +1079,7 @@
       const doId = Number(payIdInput ? payIdInput.value : 0);
       const ref  = payRef ? payRef.value.trim() : '';
       if (!doId || !ref) {
-        showToast('Referensi bukti bayar wajib diisi.', 'warning');
+        showToast(t('payRefReq', 'Referensi bukti bayar wajib diisi.'), 'warning');
         return;
       }
       if (payBtn) payBtn.disabled = true;
@@ -1069,14 +1090,14 @@
           body: JSON.stringify({ payment_reference: ref }),
         });
         if (!data || data.status !== 'ok') {
-          throw new Error((data && data.message) || 'Gagal mengonfirmasi pembayaran.');
+          throw new Error((data && data.message) || t('payFail', 'Gagal mengonfirmasi pembayaran.'));
         }
         if (Array.isArray(data.doList)) state.doList = data.doList;
-        showToast(data.message || 'Pembayaran DO berhasil ditandai LUNAS.', 'success');
+        showToast(data.message || t('payOk', 'Pembayaran DO berhasil ditandai LUNAS.'), 'success');
         bootstrap.Modal.getInstance(payModalEl)?.hide();
         renderDoTable();
       } catch (err) {
-        showToast(err.message || 'Gagal mengonfirmasi pembayaran.', 'danger');
+        showToast(err.message || t('payFail', 'Gagal mengonfirmasi pembayaran.'), 'danger');
       } finally {
         if (payBtn) payBtn.disabled = false;
       }

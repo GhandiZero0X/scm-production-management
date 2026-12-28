@@ -83,10 +83,11 @@
     const yTicks = [maxVal, Math.round(maxVal * 0.75), Math.round(maxVal * 0.5), Math.round(maxVal * 0.25), 0];
     const yPositions = [24, 64, 104, 144, 184];
 
+    const docUnit = (window.QC_DASH_I18N && window.QC_DASH_I18N.doc_short) ? window.QC_DASH_I18N.doc_short : 'Dok';
     let gridHtml = '';
     yPositions.forEach((y, i) => {
       gridHtml += `<line x1="54" y1="${y}" x2="588" y2="${y}" stroke="#E9E6E0" stroke-width="1"></line>`;
-      const label = i === 0 ? `${yTicks[i]} Dok` : `${yTicks[i]}`;
+      const label = i === 0 ? `${yTicks[i]} ${docUnit}` : `${yTicks[i]}`;
       gridHtml += `<text x="46" y="${y + 4}" text-anchor="end" font-size="11" fill="#6B645C" font-family="Plus Jakarta Sans, sans-serif">${label}</text>`;
     });
 

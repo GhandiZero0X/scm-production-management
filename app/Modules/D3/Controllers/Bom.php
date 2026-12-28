@@ -27,7 +27,7 @@ class Bom extends BaseController
         $result = FinancialVisibility::sanitize($this->service->listBom($filters, 1, 10, true));
         $allRows = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? ($result['rows'] ?? []) : (FinancialVisibility::sanitize($this->service->listBom([], 1, 10, true))['rows'] ?? []);
         $activeCount = count(array_filter($allRows, static fn (array $r): bool => ! empty($r['is_active'])));
-        return view('ppic/bom/index', $this->viewData('Master BOM') + [
+        return view('ppic/bom/index', $this->viewData(lang('Production.bom.index_title')) + [
             'filters' => $filters,
             'versions' => $this->service->bomVersions(),
             'result' => $result,
@@ -46,7 +46,7 @@ class Bom extends BaseController
         if ($detail === null) {
             throw PageNotFoundException::forPageNotFound();
         }
-        return view('ppic/bom/detail', $this->viewData('Detail Master BOM') + [
+        return view('ppic/bom/detail', $this->viewData(lang('Production.bom.detail_title')) + [
             'detail'        => $detail,
             'previousDetail' => FinancialVisibility::sanitize($this->service->previousBomDetail($detail, $qty)),
             'errors'        => session()->getFlashdata('errors') ?? [],
@@ -55,7 +55,7 @@ class Bom extends BaseController
 
     public function create()
     {
-        return view('ppic/bom/form', $this->viewData('Tambah Master BOM') + $this->formData(null));
+        return view('ppic/bom/form', $this->viewData(lang('Production.bom.create_title')) + $this->formData(null));
     }
 
     public function store()
@@ -63,8 +63,8 @@ class Bom extends BaseController
         try {
             $detail = $this->service->createBom($this->request->getPost(), $this->actor(), 'web');
             return redirect()->to(site_url('production/bom/' . $detail['id']))
-                ->with('success', 'Master BOM versi ' . $detail['version'] . ' dibuat dan belum jadi Default.')
-                ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => 'Lihat Master BOM']);
+                ->with('success', lang('Production.bom.flash_created', ['ver' => $detail['version']]))
+                ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => lang('Production.bom.flash_view_bom')]);
         } catch (DomainValidationException $e) {
             return redirect()->back()->withInput()->with('errors', $this->errors($e))->with('old', $this->request->getPost());
         }
@@ -76,16 +76,16 @@ class Bom extends BaseController
         if ($detail === null) {
             throw PageNotFoundException::forPageNotFound();
         }
-        return view('ppic/bom/form', $this->viewData('Buat Versi Baru Master BOM') + $this->formData($detail));
+        return view('ppic/bom/form', $this->viewData(lang('Production.bom.new_ver_title')) + $this->formData($detail));
     }
 
     public function update(int $id)
     {
         try {
             $detail = $this->service->updateBom($id, $this->request->getPost(), $this->actor(), 'web');
-            $message = 'Versi baru Master BOM v' . $detail['version'] . ' dibuat dan belum jadi Default. Versi lama tidak berubah.';
+            $message = lang('Production.bom.flash_updated', ['ver' => $detail['version']]);
             return redirect()->to(site_url('production/bom/' . $detail['id']))->with('success', $message)
-                ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => 'Lihat Master BOM']);
+                ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => lang('Production.bom.flash_view_bom')]);
         } catch (DomainValidationException $e) {
             return redirect()->back()->withInput()->with('errors', $this->errors($e))->with('old', $this->request->getPost());
         }
@@ -97,8 +97,8 @@ class Bom extends BaseController
             $active = PpicMasterService::boolValue($this->request->getPost('is_active'));
             $detail = $this->service->toggleBom($id, $active, $this->actor(), 'web');
             return redirect()->to(site_url('production/bom/' . $detail['id']))
-                ->with('success', 'Master BOM versi ' . $detail['version'] . ' sekarang Default Aktif. PRO lama tidak berubah.')
-                ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => 'Lihat Master BOM']);
+                ->with('success', lang('Production.bom.flash_toggled', ['ver' => $detail['version']]))
+                ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => lang('Production.bom.flash_view_bom')]);
         } catch (DomainValidationException $e) {
             return redirect()->back()->with('error', implode(' ', $this->errors($e)));
         }
@@ -148,8 +148,8 @@ class Bom extends BaseController
             'canViewFinancials' => FinancialVisibility::canViewCurrent(),
             'success' => session()->getFlashdata('success'), 'error' => session()->getFlashdata('error'),
             'breadcrumbs' => [
-                ['label' => 'PPIC', 'url' => site_url('dashboard/ppic')],
-                ['label' => 'Master BOM', 'url' => site_url('production/bom')],
+                ['label' => lang('Production.bom.crumb_ppic'), 'url' => site_url('dashboard/ppic')],
+                ['label' => lang('Production.bom.index_title'), 'url' => site_url('production/bom')],
                 ['label' => $title, 'url' => null],
             ],
         ];

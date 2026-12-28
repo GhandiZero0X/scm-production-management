@@ -50,16 +50,16 @@ if ($rcvSnap !== '' && $subAt !== '') {
     <div class="jfn-page-actions">
         <?php if (! empty($ret['id'])): ?>
             <a href="<?= site_url('sales/returns/' . $ret['id'] . '/export-pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-                <i class="bi bi-file-earmark-pdf"></i> <?= esc(lang('Sales.returns.download_pdf')) ?>
+                <i class="bi bi-file-earmark-pdf"></i> <?= esc(lang('Sales.returns.btn_download_pdf')) ?>
             </a>
         <?php endif; ?>
         <?php if (($roleCode ?? '') === 'manager_sales' && $st === 'Verified Defect'): ?>
             <form method="post" action="<?= site_url('manager-so/return-approval/' . $ret['id'] . '/approve') ?>" class="d-inline js-confirm-form"
-                data-confirm-title="<?= esc(lang('Sales.returns.confirm_approve_ttl'), 'attr') ?>"
-                data-confirm-msg="<?= esc(lang('Sales.returns.confirm_approve_msg', ['number' => (string) $ret['return_number']]), 'attr') ?>">
+                data-confirm-title="<?= esc(lang('Sales.returns.confirm_acc_title'), 'attr') ?>"
+                data-confirm-msg="<?= esc(lang('Sales.returns.confirm_acc_msg', ['ret' => (string) $ret['return_number']]), 'attr') ?>">
                 <?= csrf_field() ?>
                 <button type="submit" class="btn-jfn-primary">
-                    <i class="bi bi-check2-circle"></i> <?= esc(lang('Sales.returns.approve_defect_btn')) ?>
+                    <i class="bi bi-check2-circle"></i> <?= esc(lang('Sales.returns.btn_acc_defect')) ?>
                 </button>
             </form>
         <?php endif; ?>
@@ -75,7 +75,7 @@ if ($rcvSnap !== '' && $subAt !== '') {
             <div class="jfn-card-body">
                 <div class="row g-3">
                     <div class="col-6">
-                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.do_ref_label')) ?></div>
+                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.show_do_ref')) ?></div>
                         <div class="jfn-kv-value"><span class="jfn-doc-pill jfn-doc-do"><?= esc((string) ($ret['do_number'] ?? '-')) ?></span></div>
                     </div>
                     <div class="col-6">
@@ -90,24 +90,24 @@ if ($rcvSnap !== '' && $subAt !== '') {
                         </div>
                     </div>
                     <div class="col-6">
-                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.do_rcv_snapshot')) ?></div>
+                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.show_do_received_snap')) ?></div>
                         <div class="jfn-kv-value jfn-mono"><?= formatDisplayWib($rcvSnap !== '' ? $rcvSnap : null, 'd/m/Y H:i', '—') ?></div>
                     </div>
                     <div class="col-6">
-                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.submitted_at_label')) ?></div>
+                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.show_submitted_at')) ?></div>
                         <div class="jfn-kv-value jfn-mono"><?= formatDisplayWib(! empty($ret['submitted_at']) ? (string) $ret['submitted_at'] : null, 'd/m/Y H:i', '—') ?></div>
                     </div>
                     <div class="col-12">
-                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.elapsed_since_rcv')) ?></div>
+                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.show_elapsed')) ?></div>
                         <div class="jfn-kv-value"><span class="jfn-chip jfn-chip-gray"><i class="bi bi-clock"></i> <?= esc($elapsedText) ?></span></div>
                     </div>
                     <div class="col-12">
-                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.claim_notes_label')) ?></div>
+                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.show_complaint')) ?></div>
                         <div class="jfn-kv-value"><?= esc((string) ($ret['claim_notes'] ?? '—')) ?></div>
                     </div>
                     <?php if (! empty($ret['exception_notes'])): ?>
                         <div class="col-12">
-                            <div class="jfn-kv-label text-warning"><?= esc(lang('Sales.returns.exception_label')) ?></div>
+                            <div class="jfn-kv-label text-warning"><?= esc(lang('Sales.returns.show_exception_notes')) ?></div>
                             <div class="jfn-kv-value p-2 rounded border border-warning bg-warning-subtle"><?= esc((string) $ret['exception_notes']) ?></div>
                         </div>
                     <?php endif; ?>
@@ -119,28 +119,28 @@ if ($rcvSnap !== '' && $subAt !== '') {
     <div class="col-md-6">
         <div class="jfn-card h-100">
             <div class="jfn-card-header">
-                <h2 class="jfn-h2 mb-0"><?= esc(lang('Sales.returns.qc_section_title')) ?></h2>
+                <h2 class="jfn-h2 mb-0"><?= esc(lang('Sales.returns.show_qc_section')) ?></h2>
             </div>
             <div class="jfn-card-body">
                 <div class="row g-3">
                     <div class="col-6">
-                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.qc_verified_by')) ?></div>
+                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.show_qc_by')) ?></div>
                         <div class="jfn-kv-value"><?= esc((string) ($ret['qc_verified_by_name'] ?? '—')) ?></div>
                     </div>
                     <div class="col-6">
-                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.qc_verified_at')) ?></div>
+                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.show_qc_at')) ?></div>
                         <div class="jfn-kv-value jfn-mono"><?= formatDisplayWib(! empty($ret['qc_verified_at']) ? (string) $ret['qc_verified_at'] : null, 'd/m/Y H:i', '—') ?></div>
                     </div>
                     <div class="col-12">
-                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.qc_notes_label')) ?></div>
+                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.show_qc_notes')) ?></div>
                         <div class="jfn-kv-value"><?= esc((string) ($ret['qc_verification_notes'] ?? '—')) ?></div>
                     </div>
                     <div class="col-6">
-                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.approved_by_mgr')) ?></div>
+                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.show_approved_by')) ?></div>
                         <div class="jfn-kv-value"><?= esc((string) ($ret['approved_by_name'] ?? '—')) ?></div>
                     </div>
                     <div class="col-6">
-                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.approved_at_label')) ?></div>
+                        <div class="jfn-kv-label"><?= esc(lang('Sales.returns.show_approved_at')) ?></div>
                         <div class="jfn-kv-value jfn-mono"><?= formatDisplayWib(! empty($ret['approved_at']) ? (string) $ret['approved_at'] : null, 'd/m/Y H:i', '—') ?></div>
                     </div>
                 </div>
@@ -151,24 +151,24 @@ if ($rcvSnap !== '' && $subAt !== '') {
 
 <div class="jfn-card mt-3">
     <div class="jfn-card-header">
-        <h2 class="jfn-h2 mb-0"><?= esc(lang('Sales.returns.detail_items_title')) ?></h2>
+        <h2 class="jfn-h2 mb-0"><?= esc(lang('Sales.returns.show_items_title')) ?></h2>
     </div>
     <div class="jfn-table-wrap">
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th><?= esc(lang('Sales.returns.th_item_fg')) ?></th>
-                    <th><?= esc(lang('Sales.returns.th_claim_unit')) ?></th>
-                    <th><?= esc(lang('Sales.returns.th_exception_flag')) ?></th>
-                    <th class="text-end"><?= esc(lang('Sales.returns.th_qty_return')) ?></th>
-                    <th class="text-end"><?= esc(lang('Sales.returns.th_qty_defect_rcv')) ?></th>
-                    <th class="text-end"><?= esc(lang('Sales.returns.th_qty_replaced')) ?></th>
+                    <th><?= esc(lang('Sales.returns.show_col_item')) ?></th>
+                    <th><?= esc(lang('Sales.returns.show_col_unit_claim')) ?></th>
+                    <th><?= esc(lang('Sales.returns.show_col_flag')) ?></th>
+                    <th class="text-end"><?= esc(lang('Sales.returns.show_col_qty_ret')) ?></th>
+                    <th class="text-end"><?= esc(lang('Sales.returns.show_col_qty_defect')) ?></th>
+                    <th class="text-end"><?= esc(lang('Sales.returns.show_col_qty_replaced')) ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($items === []): ?>
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-4"><?= esc(lang('Sales.returns.detail_items_empty')) ?></td>
+                        <td colspan="6" class="text-center text-muted py-4"><?= esc(lang('Sales.returns.show_items_empty')) ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($items as $it): ?>
@@ -187,7 +187,7 @@ if ($rcvSnap !== '' && $subAt !== '') {
                                     <span class="jfn-chip jfn-chip-red"><?= esc(lang('Sales.returns.flag_over_20')) ?></span>
                                 <?php endif; ?>
                                 <?php if ($belowMo): ?>
-                                    <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Sales.returns.flag_below_1000')) ?></span>
+                                    <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Sales.returns.flag_under_1000')) ?></span>
                                 <?php endif; ?>
                                 <?php if (! $excQty && ! $belowMo): ?>
                                     <span class="jfn-caption text-muted"><?= esc(lang('Sales.returns.flag_normal')) ?></span>

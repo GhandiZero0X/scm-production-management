@@ -16,7 +16,7 @@ class ManajemenDashboardController extends BaseController
         $role = strtolower(trim((string) session()->get('role_code')));
         if (! in_array($role, ['manajemen', 'admin_master'], true)) {
             return $this->response->setStatusCode(403)
-                ->setBody('403 Forbidden: Halaman khusus Manajemen / Pimpinan (Direksi).');
+                ->setBody(lang('Sales.dashboard.exec_403'));
         }
 
         $db    = Database::connect();
@@ -120,13 +120,13 @@ class ManajemenDashboardController extends BaseController
         }
 
         return view('dashboard/manajemen', [
-            'title'       => 'Dashboard Manajemen / Pimpinan — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Dashboard Manajemen / Pimpinan',
+            'title'       => lang('Sales.dashboard.exec_page_title'),
+            'pageTitle'   => lang('Sales.dashboard.exec_bc_title'),
             'domainCode'  => 'D1',
             'activeMenu'  => 'dash_manajemen',
             'roleCode'    => $role,
             'breadcrumbs' => [
-                ['label' => 'Dashboard Manajemen / Pimpinan'],
+                ['label' => lang('Sales.dashboard.exec_bc_title')],
             ],
             'kpi' => [
                 'direksi_queue_count'    => $direksiQueueCount,

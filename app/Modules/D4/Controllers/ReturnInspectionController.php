@@ -66,7 +66,7 @@ class ReturnInspectionController extends BaseController
             return $this->response->setStatusCode(403)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'VAL-003',
-                'message'    => 'Akses ditolak. Hanya QC Inspector yang berwenang memverifikasi Retur.',
+                'message'    => lang('QualityLogistics.return_inspections.flash_s1_denied'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -84,7 +84,10 @@ class ReturnInspectionController extends BaseController
 
             return $this->response->setStatusCode(200)->setJSON([
                 'status'    => 'ok',
-                'message'   => 'Verifikasi Tahap 1 untuk ' . ($updated['return_number'] ?? '') . ' berhasil disimpan (' . ($updated['new_status'] ?? '') . ').',
+                'message'   => lang('QualityLogistics.return_inspections.flash_s1_ok', [
+                    'ret'    => (string) ($updated['return_number'] ?? ''),
+                    'status' => (string) ($updated['new_status'] ?? ''),
+                ]),
                 'data'      => $updated,
                 'dashboard' => $dashboard,
                 'csrf_hash' => csrf_hash(),
@@ -110,7 +113,7 @@ class ReturnInspectionController extends BaseController
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => 'Terjadi kesalahan saat menyimpan verifikasi Tahap 1.',
+                'message'    => lang('QualityLogistics.return_inspections.flash_s1_err'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -126,7 +129,7 @@ class ReturnInspectionController extends BaseController
             return $this->response->setStatusCode(403)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'VAL-003',
-                'message'    => 'Akses ditolak. Hanya QC Inspector yang dapat membuat Inspeksi Barang Retur (IRR).',
+                'message'    => lang('QualityLogistics.return_inspections.flash_store_denied'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -143,7 +146,7 @@ class ReturnInspectionController extends BaseController
 
             return $this->response->setStatusCode(201)->setJSON([
                 'status'    => 'ok',
-                'message'   => 'Inspeksi Barang Retur ' . ($created['ir_return_number'] ?? '') . ' berhasil disimpan.',
+                'message'   => lang('QualityLogistics.return_inspections.flash_store_ok', ['irr' => (string) ($created['ir_return_number'] ?? '')]),
                 'data'      => $created,
                 'dashboard' => $dashboard,
                 'csrf_hash' => csrf_hash(),
@@ -169,7 +172,7 @@ class ReturnInspectionController extends BaseController
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => 'Terjadi kesalahan saat menyimpan Inspeksi Barang Retur (IRR).',
+                'message'    => lang('QualityLogistics.return_inspections.flash_store_err'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -185,18 +188,18 @@ class ReturnInspectionController extends BaseController
         $actor     = $this->resolveActor();
 
         $headers = [
-            'No. Retur',
-            'No. IRR',
-            'Pelanggan',
-            'Produk',
-            'Kuantitas Retur',
-            'No. Tanda Terima (RR)',
-            'Status Retur',
-            'Disposisi',
-            'Klasifikasi Cacat',
-            'Catatan Kondisi Fisik',
-            'Inspektur QC',
-            'Waktu Inspeksi',
+            lang('QualityLogistics.return_inspections.excel_h_ret_no'),
+            lang('QualityLogistics.return_inspections.excel_h_irr_no'),
+            lang('QualityLogistics.return_inspections.excel_h_customer'),
+            lang('QualityLogistics.return_inspections.excel_h_product'),
+            lang('QualityLogistics.return_inspections.excel_h_qty'),
+            lang('QualityLogistics.return_inspections.excel_h_rr'),
+            lang('QualityLogistics.return_inspections.excel_h_status'),
+            lang('QualityLogistics.return_inspections.excel_h_disp'),
+            lang('QualityLogistics.return_inspections.excel_h_defect'),
+            lang('QualityLogistics.return_inspections.excel_h_phys_notes'),
+            lang('QualityLogistics.return_inspections.excel_h_inspector'),
+            lang('QualityLogistics.return_inspections.excel_h_insp_time'),
         ];
 
         $dataRows = [];
@@ -210,9 +213,9 @@ class ReturnInspectionController extends BaseController
                 (string) ($r['customer_name'] ?? ''),
                 (string) ($r['item_code'] ?? '') . ' - ' . (string) ($r['item_name'] ?? ''),
                 number_format((float) ($r['qty_return_total'] ?? 0), 0, '.', ''),
-                (string) ($rr['rr_number'] ?? 'Belum tiba di gudang'),
+                (string) ($rr['rr_number'] ?? lang('QualityLogistics.return_inspections.pdf_not_arrived')),
                 (string) ($r['status'] ?? ''),
-                (string) ($r['disposition_label'] ?? 'Belum Ada Disposisi'),
+                (string) ($r['disposition_label'] ?? lang('QualityLogistics.return_inspections.pdf_no_disposition')),
                 (string) ($irr['defect_classification'] ?? '-'),
                 (string) ($irr['physical_condition_notes'] ?? '-'),
                 (string) ($irr['inspector_name'] ?? '-'),
@@ -221,7 +224,7 @@ class ReturnInspectionController extends BaseController
         }
 
         $excel    = new ExcelExportService();
-        $content  = $excel->generate('Inspeksi Retur IRR', $headers, $dataRows, [4]);
+        $content  = $excel->generate(lang('QualityLogistics.return_inspections.excel_sheet_name'), $headers, $dataRows, [4]);
         $filename = 'inspeksi_retur_irr_' . \App\Libraries\AppClock::fileTimestampWib() . '.xlsx';
 
         $this->recordExportLog('XLSX', $actor, [
@@ -274,11 +277,11 @@ class ReturnInspectionController extends BaseController
         $kpis = $dashboard['kpis'] ?? [];
 
         return view('qc/return_inspections/index', [
-            'title'             => 'Inspeksi Barang Retur (IRR) — QC',
-            'pageTitle'         => 'Daftar & Status Inspeksi Barang Retur (IRR)',
+            'title'             => lang('QualityLogistics.return_inspections.page_title'),
+            'pageTitle'         => lang('QualityLogistics.return_inspections.index_title'),
             'breadcrumbs'       => [
-                ['label' => 'D4 · Quality & Logistics', 'url' => null],
-                ['label' => 'Inspeksi Barang Retur (IRR)', 'url' => null],
+                ['label' => lang('QualityLogistics.return_inspections.breadcrumb_domain'), 'url' => null],
+                ['label' => lang('QualityLogistics.return_inspections.breadcrumb_list'), 'url' => null],
             ],
             'domainCode'        => 'D4',
             'activeMenu'        => 'qc_irr',
@@ -311,7 +314,7 @@ class ReturnInspectionController extends BaseController
 
         if ($row === null) {
             return redirect()->to(site_url('qc/return-inspections'))
-                ->with('error', 'Dokumen Inspeksi Barang Retur tidak ditemukan.');
+                ->with('error', lang('QualityLogistics.return_inspections.flash_not_found'));
         }
 
         $actor  = $this->resolveActor();
@@ -320,7 +323,7 @@ class ReturnInspectionController extends BaseController
 
         if ((string) ($this->request->getGet('format') ?? '') === 'pdf') {
             $html = view('qc/return_inspections/pdf_detail', [
-                'title'       => 'Inspeksi Barang Retur · ' . $docNum,
+                'title'       => lang('QualityLogistics.return_inspections.pdf_detail_title', ['doc' => $docNum]),
                 'row'         => $row,
                 'printedBy'   => $actor['full_name'],
                 'printedAt'   => $nowWib,
@@ -333,15 +336,15 @@ class ReturnInspectionController extends BaseController
         }
 
         return view('qc/return_inspections/print', [
-            'title'       => 'Cetak Inspeksi Barang Retur · ' . $docNum . ' — Snack Kentang ERP',
+            'title'       => lang('QualityLogistics.return_inspections.print_page_title', ['doc' => $docNum]),
             'domainCode'  => 'D4',
             'activeMenu'  => 'qc_return_inspections',
             'roleCode'    => $actor['role_code'],
             'userName'    => $actor['full_name'],
             'breadcrumbs' => [
-                ['label' => 'Quality Control', 'url' => null],
-                ['label' => 'Inspeksi Barang Retur', 'url' => site_url('qc/return-inspections')],
-                ['label' => 'Cetak Inspeksi Barang Retur', 'url' => null],
+                ['label' => lang('QualityLogistics.return_inspections.breadcrumb_qc'), 'url' => null],
+                ['label' => lang('QualityLogistics.return_inspections.breadcrumb_list_short'), 'url' => site_url('qc/return-inspections')],
+                ['label' => lang('QualityLogistics.return_inspections.breadcrumb_print'), 'url' => null],
             ],
             'row'         => $row,
             'printedBy'   => $actor['full_name'],
