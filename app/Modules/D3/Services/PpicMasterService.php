@@ -30,9 +30,9 @@ class PpicMasterService implements HppEstimateServiceInterface
     public static function usageBasisLabel(string $basis): string
     {
         return match (strtoupper(trim($basis))) {
-            self::USAGE_BASIS_PER_INSPECTION => 'per pemeriksaan',
-            self::USAGE_BASIS_PER_BATCH => 'per batch',
-            default => 'per 1 PCS',
+            self::USAGE_BASIS_PER_INSPECTION => lang('Production.bom.basis_inspection'),
+            self::USAGE_BASIS_PER_BATCH => lang('Production.bom.basis_batch'),
+            default => lang('Production.bom.mode_pcs'),
         };
     }
 
@@ -241,9 +241,9 @@ class PpicMasterService implements HppEstimateServiceInterface
     public static function bomStatusLabel(string $status): string
     {
         return match (strtoupper(trim($status))) {
-            'ACTIVE' => 'Default Aktif',
-            'BELUM_DEFAULT' => 'Belum Jadi Default',
-            default => 'Nonaktif',
+            'ACTIVE' => lang('Production.bom.default_active'),
+            'BELUM_DEFAULT' => lang('Production.bom.belum_default'),
+            default => lang('Production.bom.inactive'),
         };
     }
 

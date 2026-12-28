@@ -268,6 +268,7 @@
     const panels = Array.from(document.querySelectorAll('[data-step-panel]'));
     let activeStep = 0;
     const isEditMode = form?.dataset.isEdit === 'true';
+    const bomI18n = window.D3_BOM_I18N || {};
     let maxUnlockedStep = isEditMode ? Math.max(0, panels.length - 1) : 0;
 
     const notifyStepBlocked = (msg, targetEl) => {
@@ -287,7 +288,7 @@
       if (stepIdx === 0) {
         const fgSel = document.getElementById('item_fg_id');
         if (fgSel && !fgSel.value) {
-          notifyStepBlocked('Pilih Produk Barang Jadi (FG) terlebih dahulu sebelum lanjut.', fgSel);
+          notifyStepBlocked(bomI18n.step_pick_fg || 'Pilih Produk Barang Jadi (FG) terlebih dahulu sebelum lanjut.', fgSel);
           return false;
         }
         fgSel?.classList.remove('is-invalid');
@@ -295,20 +296,20 @@
       }
       const rows = Array.from(panel.querySelectorAll('[data-row]'));
       if (rows.length === 0) {
-        notifyStepBlocked('Tambahkan minimal 1 komponen item pada tahap ini.', panel.querySelector('[data-add-row]'));
+        notifyStepBlocked(bomI18n.step_min_item || 'Tambahkan minimal 1 komponen item pada tahap ini.', panel.querySelector('[data-add-row]'));
         return false;
       }
       for (const row of rows) {
         const sel = row.querySelector('[data-item-select]');
         const qty = row.querySelector('[data-qty]');
         if (sel && !sel.value) {
-          notifyStepBlocked('Pilih item komponen pada setiap baris sebelum lanjut.', sel);
+          notifyStepBlocked(bomI18n.step_pick_item || 'Pilih item komponen pada setiap baris sebelum lanjut.', sel);
           return false;
         }
         sel?.classList.remove('is-invalid');
         const val = parseFloat(qty?.value || '0');
         if (!qty || !Number.isFinite(val) || val <= 0) {
-          notifyStepBlocked('Isi takaran / PCS lebih dari 0 pada setiap baris.', qty);
+          notifyStepBlocked(bomI18n.step_qty_gt0 || 'Isi takaran / PCS lebih dari 0 pada setiap baris.', qty);
           return false;
         }
         qty.classList.remove('is-invalid');
@@ -319,20 +320,20 @@
         const sel = row.querySelector('[data-qc-item-select]');
         if (!sel || !sel.value) continue;
         if (qcSeen.has(sel.value)) {
-          notifyStepBlocked('Perlengkapan QC yang sama tidak boleh dobel dalam satu tahap.', sel);
+          notifyStepBlocked(bomI18n.step_qc_dup || 'Perlengkapan QC yang sama tidak boleh dobel dalam satu tahap.', sel);
           return false;
         }
         qcSeen.add(sel.value);
         const qty = row.querySelector('[data-qc-qty]');
         const qtyVal = parseFloat(qty?.value || '0');
         if (!qty || !Number.isFinite(qtyVal) || qtyVal <= 0) {
-          notifyStepBlocked('Isi takaran standar Perlengkapan QC lebih dari 0.', qty);
+          notifyStepBlocked(bomI18n.step_qc_qty_gt0 || 'Isi takaran standar Perlengkapan QC lebih dari 0.', qty);
           return false;
         }
         const reserve = row.querySelector('[data-qc-reserve]');
         const reserveVal = parseFloat(reserve?.value || '0');
         if (!reserve || !Number.isFinite(reserveVal) || reserveVal < 0) {
-          notifyStepBlocked('Cadangan Perlengkapan QC tidak boleh negatif.', reserve);
+          notifyStepBlocked(bomI18n.step_qc_res_neg || 'Cadangan Perlengkapan QC tidak boleh negatif.', reserve);
           return false;
         }
       }
@@ -343,7 +344,7 @@
       const target = Math.max(0, Math.min(panels.length - 1, idx));
       if (target > activeStep) {
         if (!isEditMode && target > maxUnlockedStep + 1) {
-          notifyStepBlocked('Selesaikan tahap sebelumnya terlebih dahulu.');
+          notifyStepBlocked(bomI18n.step_finish_prev || 'Selesaikan tahap sebelumnya terlebih dahulu.');
           return;
         }
         for (let s = activeStep; s < target; s++) {
@@ -418,7 +419,7 @@
       const fgSel = document.getElementById('item_fg_id');
       if (preFg && fgSel) {
         const fgOpt = fgSel.options[fgSel.selectedIndex];
-        preFg.textContent = (fgOpt && fgOpt.value) ? fgOpt.textContent : 'Belum dipilih';
+        preFg.textContent = (fgOpt && fgOpt.value) ? fgOpt.textContent : (bomI18n.not_selected || 'Belum dipilih');
       }
       if (preCounts) {
         const countLvl = (n) => {
@@ -441,7 +442,9 @@
       const isBatch = modeEl && modeEl.value === 'batch';
       const bVal = Math.max(1, parseInt(qtyEl?.value || '1000', 10) || 1).toLocaleString('id-ID');
       document.querySelectorAll('[data-qty-col-header]').forEach((th) => {
-        th.textContent = isBatch ? ('Takaran Resep / Batch (' + bVal + ' PCS)') : 'Takaran Resep / PCS';
+        th.textContent = isBatch
+          ? (bomI18n.qty_hdr_batch || 'Takaran Resep / Batch ({batch} PCS)').replace('{batch}', bVal)
+          : (bomI18n.qty_hdr_pcs || 'Takaran Resep / PCS');
       });
     };
     let prevMode = modeEl?.value || 'pcs';
@@ -612,7 +615,7 @@
         if (!sec) return;
         const pct = parseFloat(sec.querySelector('[data-reserve-pct]')?.value || '0');
         if (!Number.isFinite(pct) || pct <= 0 || pct > 100) {
-          window.JfnERP?.toast?.('Persentase cadangan harus antara 1% sampai 100%.', 'warning');
+          window.JfnERP?.toast?.(bomI18n.res_pct_invalid || 'Persentase cadangan harus antara 1% sampai 100%.', 'warning');
           return;
         }
         let updated = 0;
@@ -629,11 +632,17 @@
           }
         });
         if (updated === 0) {
-          window.JfnERP?.toast?.('Isi item bahan baku (RM) dan takaran > 0 terlebih dahulu.', 'warning');
+          window.JfnERP?.toast?.(bomI18n.res_no_rm || 'Isi item bahan baku (RM) dan takaran > 0 terlebih dahulu.', 'warning');
           return;
         }
         recalcEstimate();
-        window.JfnERP?.toast?.('Cadangan Rework ' + updated + ' bahan RM L' + (sec.dataset.level || '') + ' diset ke ' + pct + '% (terpisah dari takaran resep).', 'success');
+        window.JfnERP?.toast?.(
+          (bomI18n.res_applied || 'Cadangan Rework {count} bahan RM L{level} diset ke {pct}% (terpisah dari takaran resep).')
+            .replace('{count}', String(updated))
+            .replace('{level}', String(sec.dataset.level || ''))
+            .replace('{pct}', String(pct)),
+          'success'
+        );
       });
     });
   })();
