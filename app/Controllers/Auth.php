@@ -1139,7 +1139,7 @@ class Auth extends BaseController
                 'title'   => lang('Auth.meta.reset_password_title'),
                 'token'   => '',
                 'invalid' => true,
-                'error'   => 'Tautan atur ulang tidak berlaku atau sudah kedaluwarsa.',
+                'error'   => lang('Auth.errors.reset_token_invalid'),
             ]);
         }
 
@@ -1154,7 +1154,7 @@ class Auth extends BaseController
             }
 
             return redirect()->to(site_url('login'))
-                ->with('success', 'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.');
+                ->with('success', lang('Auth.messages.password_updated'));
         }
 
         return view('auth/reset_password', [

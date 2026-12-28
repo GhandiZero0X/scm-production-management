@@ -39,7 +39,7 @@ class AuthFilter implements FilterInterface
                 $this->clearAuthSession($session);
 
                 return redirect()->to(site_url('login'))
-                    ->with('error', 'Sesi berakhir karena tidak aktif. Silakan masuk kembali.');
+                    ->with('error', lang('Common.session.expired_inactive'));
             }
 
             if ($stage === AuthService::STAGE_SETUP_PIN) {
@@ -53,7 +53,7 @@ class AuthFilter implements FilterInterface
             $this->clearAuthSession($session);
 
             return redirect()->to(site_url('login'))
-                ->with('error', 'Sesi berakhir karena tidak aktif. Silakan masuk kembali.');
+                ->with('error', lang('Common.session.expired_inactive'));
         }
 
         // 2. Development-only auto-auth fallback when no real session exists
@@ -151,7 +151,7 @@ class AuthFilter implements FilterInterface
                 }
 
                 return redirect()->to((new RoleDashboardService())->urlForRole($roleCode))
-                    ->with('error', 'Anda tidak memiliki hak akses untuk aksi ini.');
+                    ->with('error', lang('Common.errors.http_403'));
             }
         }
 
