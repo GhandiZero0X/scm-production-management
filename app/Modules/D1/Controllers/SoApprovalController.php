@@ -20,18 +20,18 @@ class SoApprovalController extends BaseController
         $role = strtolower(trim((string) session()->get('role_code')));
         if (! in_array($role, ['manager_sales', 'manajemen'], true)) {
             return $this->response->setStatusCode(403)
-                ->setBody('403 Forbidden: Halaman khusus Manager Sales atau Direksi/Pimpinan.');
+                ->setBody(lang('Sales.so.flash_approval_403'));
         }
 
         $queue = $this->repo->searchOrders(['status' => ['Submitted', 'Pending Approval']]);
 
         return view('D1/sales_orders/approval', [
-            'pageTitle'   => 'Antrean Approval Sales Order',
+            'pageTitle'   => lang('Sales.so.approval_title'),
             'roleCode'    => $role,
             'activeMenu'  => 'mso_so_approval',
             'breadcrumbs' => [
-                ['label' => $role === 'manajemen' ? 'Direksi' : 'Manager Sales', 'url' => site_url('dashboard/manager-so')],
-                ['label' => 'Antrean Approval SO'],
+                ['label' => $role === 'manajemen' ? lang('Sales.so.bc_direksi') : lang('Sales.so.bc_manager_so'), 'url' => site_url('dashboard/manager-so')],
+                ['label' => lang('Sales.so.bc_approval_so')],
             ],
             'orders'      => $queue,
         ]);
@@ -42,7 +42,7 @@ class SoApprovalController extends BaseController
         $role = strtolower(trim((string) session()->get('role_code')));
         if (! in_array($role, ['manager_sales', 'manajemen'], true)) {
             return $this->response->setStatusCode(403)
-                ->setBody('403 Forbidden: Hanya Manager Sales atau Direksi/Pimpinan yang dapat menyetujui SO.');
+                ->setBody(lang('Sales.so.flash_decide_403'));
         }
 
         try {
@@ -60,7 +60,7 @@ class SoApprovalController extends BaseController
             $newStatus = $this->approval->decide($id, $decision, $notes, $approverId, $role, $guaranteeStatus);
 
             return redirect()->to(site_url('manager-so/so-approval'))
-                ->with('success', "Status Sales Order berhasil diperbarui menjadi {$newStatus}.");
+                ->with('success', lang('Sales.so.flash_decide_ok', ['status' => $newStatus]));
         } catch (\App\Modules\D1\Exceptions\DomainValidationException $e) {
             if ($e->getCode() === 403) {
                 return $this->response->setStatusCode(403)->setBody($e->getMessage());

@@ -10,10 +10,11 @@
 
     const initial = JSON.parse(stateEl.textContent || '{}');
 
+    const I18N = window.QCI_FORM_I18N || {};
     const STAGE_LABELS = {
-      L1: { full: 'WO L1 – Penggorengan', short: 'L1 • Penggorengan' },
-      L2: { full: 'WO L2 – Pembumbuan', short: 'L2 • Pembumbuan' },
-      L3: { full: 'WO L3 – Pengemasan', short: 'L3 • Pengemasan' },
+      L1: { full: I18N.stage_l1_full || 'WO L1 – Penggorengan' },
+      L2: { full: I18N.stage_l2_full || 'WO L2 – Pembumbuan' },
+      L3: { full: I18N.stage_l3_full || 'WO L3 – Pengemasan' },
     };
 
     const API_POST_URL = initial.apiPostUrl || '';
@@ -55,7 +56,12 @@
         if (!entryValid) {
           valid = false;
           if (showMessage) {
-            JfnERP.toast('Qty terpakai ' + entry.label + ' harus antara 0 sampai sisa ' + entry.maxRemaining + ' ' + entry.unit + (isIntUnit ? ' dan berupa bilangan bulat.' : '.'), 'warning');
+            const msg = (I18N.toast_qc_range_tpl || 'Qty terpakai __LABEL__ harus antara 0 sampai sisa __MAX__ __UNIT____INT__')
+              .replace('__LABEL__', entry.label)
+              .replace('__MAX__', String(entry.maxRemaining))
+              .replace('__UNIT__', entry.unit)
+              .replace('__INT__', isIntUnit ? (I18N.toast_qc_int_suffix || ' dan berupa bilangan bulat.') : '.');
+            JfnERP.toast(msg, 'warning');
             entry.input.focus();
           }
         }
@@ -111,12 +117,12 @@
       }
 
       if (rawVal === '' || rawVal === null || rawVal === undefined) {
-        return { pass: false, label: 'Belum Diisi' };
+        return { pass: false, label: I18N.unfilled || 'Belum Diisi' };
       }
 
       const num = Number(rawVal);
       if (!Number.isFinite(num) || num < 0) {
-        return { pass: false, label: 'Tidak Valid' };
+        return { pass: false, label: I18N.invalid || 'Tidak Valid' };
       }
 
       let ok = true;
@@ -137,7 +143,7 @@
     function renderParameterCards() {
       gridEl.innerHTML = '';
       if (!selectedWo || params.length === 0) {
-        gridEl.innerHTML = '<div class="col-12"><div class="jfn-empty-state">Master Parameter QC aktif untuk tahap ini belum dikonfigurasi.</div></div>';
+        gridEl.innerHTML = `<div class="col-12"><div class="jfn-empty-state">${JfnERP.escapeHtml(I18N.empty_params || 'Master Parameter QC aktif untuk tahap ini belum dikonfigurasi.')}</div></div>`;
         return;
       }
 
@@ -147,8 +153,8 @@
         col.className = 'col-12 col-md-6';
 
         const reqChip = p.is_mandatory
-          ? '<span class="jfn-chip jfn-chip-amber">Wajib</span>'
-          : '<span class="jfn-chip jfn-chip-gray">Opsional</span>';
+          ? `<span class="jfn-chip jfn-chip-amber">${JfnERP.escapeHtml(I18N.badge_mandatory || 'Wajib')}</span>`
+          : `<span class="jfn-chip jfn-chip-gray">${JfnERP.escapeHtml(I18N.badge_optional || 'Opsional')}</span>`;
 
         let controlHtml = '';
         if (p.data_type === 'BOOLEAN_STATUS') {
@@ -207,7 +213,7 @@
               <input type="text" class="form-control form-control-sm"
                 value="${JfnERP.escapeHtml(draft.notes)}"
                 data-note-param="${p.id}"
-                placeholder="Catatan parameter (opsional)..."
+                placeholder="${JfnERP.escapeHtml(I18N.ph_param_note || 'Catatan parameter (opsional)...')}"
                 ${!CAN_INSPECT ? 'readonly' : ''}>
             </div>
           </div>`;
@@ -243,7 +249,9 @@
       const qcValid = validateQcConsumables(false);
       const notesVal = notesEl.value.trim();
 
-      summaryText.textContent = `Ringkasan Evaluasi: ${mandatoryPass} dari ${mandatoryTotal} Parameter Wajib Lulus`;
+      summaryText.textContent = (I18N.eval_summary_tpl || 'Ringkasan Evaluasi: __PASS__ dari __TOTAL__ Parameter Wajib Lulus')
+        .replace('__PASS__', String(mandatoryPass))
+        .replace('__TOTAL__', String(mandatoryTotal));
 
       if (allPass) {
         failBanner.setAttribute('hidden', '');
@@ -253,13 +261,13 @@
         hint.classList.add('d-none');
         notesEl.classList.remove('is-invalid');
         statusChip.className = 'jfn-chip jfn-chip-green';
-        statusChip.textContent = 'Status Otomatis: LULUS';
+        statusChip.textContent = (I18N.eval_status_tpl || 'Status Otomatis: __STATUS__').replace('__STATUS__', I18N.status_pass || 'LULUS');
         postBtnEl.disabled = !CAN_INSPECT || !allFilled || !qcValid;
       } else {
         failBanner.removeAttribute('hidden');
         star.removeAttribute('hidden');
         statusChip.className = 'jfn-chip jfn-chip-red';
-        statusChip.textContent = 'Status Otomatis: TIDAK LULUS';
+        statusChip.textContent = (I18N.eval_status_tpl || 'Status Otomatis: __STATUS__').replace('__STATUS__', I18N.status_fail || 'TIDAK LULUS');
 
         const needsNotes = notesVal.length === 0;
         if (needsNotes) {
@@ -339,14 +347,16 @@
 
       if (!ev.allPass && notesVal === '') {
         notesEl.classList.add('is-invalid');
-        JfnERP.toast('Catatan temuan QC wajib diisi apabila status TIDAK LULUS.', 'warning');
+        JfnERP.toast(I18N.toast_notes_req || 'Catatan temuan QC wajib diisi apabila status TIDAK LULUS.', 'warning');
         return;
       }
       if (!validateQcConsumables(true)) return;
 
       const stageFull = (STAGE_LABELS[selectedWo.wo_type] || {}).full || selectedWo.level_name;
       document.getElementById('confirm-doc-info').textContent = `${nextQciNumber} • ${selectedWo.wo_number} / ${selectedWo.pro_number}`;
-      document.getElementById('confirm-seq-info').textContent = `Urutan Pemeriksaan: Cek ke-${selectedWo.next_seq} (${stageFull})`;
+      document.getElementById('confirm-seq-info').textContent = (I18N.confirm_seq_tpl || 'Urutan Pemeriksaan: Cek ke-__SEQ__ (__STAGE__)')
+        .replace('__SEQ__', String(selectedWo.next_seq))
+        .replace('__STAGE__', stageFull);
 
       const listEl = document.getElementById('confirm-params-list');
       listEl.innerHTML = params.map((p) => {
@@ -359,7 +369,7 @@
         return `
           <div class="d-flex align-items-center justify-content-between gap-2 small">
             <span>${p.order}. ${JfnERP.escapeHtml(p.name)}</span>
-            <span class="jfn-mono fw-semibold ${colorCls}">${JfnERP.escapeHtml(valDisplay)} (${res.pass ? 'Lulus' : 'Gagal'})</span>
+            <span class="jfn-mono fw-semibold ${colorCls}">${JfnERP.escapeHtml(valDisplay)} (${JfnERP.escapeHtml(res.pass ? (I18N.status_pass_short || 'Lulus') : (I18N.status_fail_short || 'Gagal'))})</span>
           </div>`;
       }).join('');
 
@@ -377,8 +387,9 @@
 
       const statusChip = document.getElementById('confirm-status-chip');
       statusChip.className = ev.allPass ? 'jfn-chip jfn-chip-green' : 'jfn-chip jfn-chip-red';
-      statusChip.textContent = ev.allPass ? 'LULUS' : 'TIDAK LULUS';
-      document.getElementById('confirm-notes-text').textContent = 'Catatan Temuan: ' + (notesVal || 'Tidak ada catatan temuan');
+      statusChip.textContent = ev.allPass ? (I18N.status_pass || 'LULUS') : (I18N.status_fail || 'TIDAK LULUS');
+      document.getElementById('confirm-notes-text').textContent = (I18N.confirm_notes_tpl || 'Catatan Temuan: __NOTES__')
+        .replace('__NOTES__', notesVal || (I18N.empty_notes || 'Tidak ada catatan temuan.'));
 
       window.bootstrap.Modal.getOrCreateInstance(confirmModalEl).show();
     });
@@ -406,7 +417,7 @@
         })),
       };
 
-      JfnERP.setButtonLoading(confirmSubmitBtn, true, 'Memposting...');
+      JfnERP.setButtonLoading(confirmSubmitBtn, true, I18N.posting || 'Memposting...');
       try {
         const res = await JfnERP.apiFetch(API_POST_URL, {
           method: 'POST',
@@ -415,7 +426,7 @@
         });
 
         window.bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
-        JfnERP.toast(res.message || 'Hasil inspeksi QC berhasil diposting.', 'success');
+        JfnERP.toast(res.message || I18N.toast_posted || 'Hasil inspeksi QC berhasil diposting.', 'success');
 
         const resultStatus = res.data && res.data.result_status ? res.data.result_status : 'LULUS';
         const targetUrl = resultStatus === 'TIDAK_LULUS' ? RECHECK_RETURN_URL : HISTORY_RETURN_URL;

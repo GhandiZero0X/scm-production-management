@@ -60,13 +60,13 @@ class DeliveryOrderController extends BaseController
             $do = $this->doService->getDeliveryOrderDetail($doId);
         } catch (Throwable) {
             return redirect()->to(site_url('delivery-orders?tab=history'))
-                ->with('error', 'Surat Jalan (DO) tidak ditemukan.');
+                ->with('error', lang('QualityLogistics.do.flash_not_found'));
         }
 
         $kpis = $this->doService->getDashboardKpis();
 
         return view('delivery_orders/show', [
-            'title'             => 'Detail ' . ($do['do_number'] ?? 'DO') . ' — Snack Kentang ERP',
+            'title'             => lang('QualityLogistics.do.show_page_title', ['do' => (string) ($do['do_number'] ?? 'DO')]),
             'domainCode'        => 'D4',
             'activeMenu'        => 'do_surat_jalan',
             'roleCode'          => $actor['role_code'],
@@ -75,9 +75,9 @@ class DeliveryOrderController extends BaseController
             'canConfirmPayment' => $this->canConfirmPayment($actor['role_code']),
             'notifCount'        => (int) ($kpis['transit_count'] ?? 0),
             'breadcrumbs'       => [
-                ['label' => 'D4 · Quality & Logistics', 'url' => null],
-                ['label' => 'Surat Jalan (DO)', 'url' => site_url('delivery-orders')],
-                ['label' => (string) ($do['do_number'] ?? 'Detail'), 'url' => null],
+                ['label' => lang('QualityLogistics.do.breadcrumb_domain'), 'url' => null],
+                ['label' => lang('QualityLogistics.do.breadcrumb_do'), 'url' => site_url('delivery-orders')],
+                ['label' => (string) ($do['do_number'] ?? lang('QualityLogistics.do.js_btn_detail')), 'url' => null],
             ],
             'do'                => $do,
         ]);
@@ -115,7 +115,7 @@ class DeliveryOrderController extends BaseController
             return $this->response->setStatusCode(403)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'AUTH-003',
-                'message'    => 'Akses ditolak. Hanya Logistik / Admin yang dapat membuat Surat Jalan (DO).',
+                'message'    => lang('QualityLogistics.do.flash_store_denied'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -130,7 +130,7 @@ class DeliveryOrderController extends BaseController
 
             return $this->response->setStatusCode(201)->setJSON([
                 'status'          => 'ok',
-                'message'         => 'Surat Jalan ' . ($created['do_number'] ?? '') . ' berhasil dibuat (Siap Kirim).',
+                'message'         => lang('QualityLogistics.do.flash_store_ok', ['do' => (string) ($created['do_number'] ?? '')]),
                 'data'            => $created,
                 'kpis'            => $this->doService->getDashboardKpis(),
                 'doList'          => $this->doService->getDeliveryOrderList(['limit' => 200]),
@@ -156,7 +156,7 @@ class DeliveryOrderController extends BaseController
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => 'Terjadi kesalahan saat membuat Surat Jalan: ' . $e->getMessage(),
+                'message'    => lang('QualityLogistics.do.flash_store_err', ['msg' => $e->getMessage()]),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -172,7 +172,7 @@ class DeliveryOrderController extends BaseController
             return $this->response->setStatusCode(403)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'AUTH-003',
-                'message'    => 'Akses ditolak.',
+                'message'    => lang('QualityLogistics.do.flash_access_denied'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -187,7 +187,7 @@ class DeliveryOrderController extends BaseController
 
             return $this->response->setJSON([
                 'status'    => 'ok',
-                'message'   => 'Surat Jalan ' . ($updated['do_number'] ?? '') . ' berhasil dikonfirmasi Diterima.',
+                'message'   => lang('QualityLogistics.do.flash_confirm_ok', ['do' => (string) ($updated['do_number'] ?? '')]),
                 'data'      => $updated,
                 'kpis'      => $this->doService->getDashboardKpis(),
                 'doList'    => $this->doService->getDeliveryOrderList(['limit' => 200]),
@@ -204,7 +204,7 @@ class DeliveryOrderController extends BaseController
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => 'Terjadi kesalahan saat konfirmasi penerimaan DO: ' . $e->getMessage(),
+                'message'    => lang('QualityLogistics.do.flash_confirm_err', ['msg' => $e->getMessage()]),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -220,7 +220,7 @@ class DeliveryOrderController extends BaseController
             return $this->response->setStatusCode(403)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'AUTH-003',
-                'message'    => 'Akses ditolak. Hanya Logistik / Admin yang dapat membatalkan Surat Jalan.',
+                'message'    => lang('QualityLogistics.do.flash_cancel_denied'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -235,7 +235,7 @@ class DeliveryOrderController extends BaseController
 
             return $this->response->setJSON([
                 'status'          => 'ok',
-                'message'         => 'Surat Jalan ' . ($cancelled['do_number'] ?? '') . ' berhasil dibatalkan.',
+                'message'         => lang('QualityLogistics.do.flash_cancel_ok', ['do' => (string) ($cancelled['do_number'] ?? '')]),
                 'data'            => $cancelled,
                 'kpis'            => $this->doService->getDashboardKpis(),
                 'doList'          => $this->doService->getDeliveryOrderList(['limit' => 200]),
@@ -253,7 +253,7 @@ class DeliveryOrderController extends BaseController
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => 'Terjadi kesalahan saat membatalkan Surat Jalan: ' . $e->getMessage(),
+                'message'    => lang('QualityLogistics.do.flash_cancel_err', ['msg' => $e->getMessage()]),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -270,7 +270,7 @@ class DeliveryOrderController extends BaseController
             return $this->response->setStatusCode(403)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'AUTH-003',
-                'message'    => 'Akses ditolak. Hanya Sales Staff (d1.payment.confirm) yang dapat mengonfirmasi pembayaran DO.',
+                'message'    => lang('QualityLogistics.do.flash_pay_denied'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -285,7 +285,7 @@ class DeliveryOrderController extends BaseController
 
             return $this->response->setJSON([
                 'status'    => 'ok',
-                'message'   => 'Pembayaran Surat Jalan ' . ($updated['do_number'] ?? '') . ' berhasil ditandai LUNAS.',
+                'message'   => lang('QualityLogistics.do.flash_pay_ok', ['do' => (string) ($updated['do_number'] ?? '')]),
                 'data'      => $updated,
                 'kpis'      => $this->doService->getDashboardKpis(),
                 'doList'    => $this->doService->getDeliveryOrderList(['limit' => 200]),
@@ -302,7 +302,7 @@ class DeliveryOrderController extends BaseController
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => 'Terjadi kesalahan saat konfirmasi pembayaran DO: ' . $e->getMessage(),
+                'message'    => lang('QualityLogistics.do.flash_pay_err', ['msg' => $e->getMessage()]),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -317,7 +317,7 @@ class DeliveryOrderController extends BaseController
             $do = $this->doService->getDeliveryOrderDetail($doId);
         } catch (Throwable) {
             return redirect()->to(site_url('delivery-orders'))
-                ->with('error', 'Dokumen Surat Jalan tidak ditemukan.');
+                ->with('error', lang('QualityLogistics.do.flash_doc_not_found'));
         }
 
         $actor  = $this->resolveActor();
@@ -325,7 +325,7 @@ class DeliveryOrderController extends BaseController
 
         if ((string) ($this->request->getGet('format') ?? '') === 'pdf') {
             $html = view('delivery_orders/pdf', [
-                'title'       => 'Surat Jalan · ' . ($do['do_number'] ?? ''),
+                'title'       => lang('QualityLogistics.do.pdf_detail_title', ['do' => (string) ($do['do_number'] ?? '')]),
                 'do'          => $do,
                 'printedBy'   => $actor['full_name'],
                 'printedAt'   => $nowWib,
@@ -338,15 +338,15 @@ class DeliveryOrderController extends BaseController
         }
 
         return view('delivery_orders/print', [
-            'title'       => 'Cetak Surat Jalan · ' . ($do['do_number'] ?? '') . ' — Snack Kentang ERP',
+            'title'       => lang('QualityLogistics.do.print_page_title', ['do' => (string) ($do['do_number'] ?? '')]),
             'domainCode'  => 'D4',
             'activeMenu'  => 'logistics_do',
             'roleCode'    => $actor['role_code'],
             'userName'    => $actor['full_name'],
             'breadcrumbs' => [
-                ['label' => 'Logistik', 'url' => null],
-                ['label' => 'Manajemen Surat Jalan', 'url' => site_url('delivery-orders')],
-                ['label' => 'Cetak Surat Jalan', 'url' => null],
+                ['label' => lang('QualityLogistics.do.breadcrumb_logistics'), 'url' => null],
+                ['label' => lang('QualityLogistics.do.breadcrumb_manage'), 'url' => site_url('delivery-orders')],
+                ['label' => lang('QualityLogistics.do.breadcrumb_print'), 'url' => null],
             ],
             'do'          => $do,
             'printedBy'   => $actor['full_name'],
@@ -375,23 +375,23 @@ class DeliveryOrderController extends BaseController
         ]);
 
         $headers = [
-            'Nomor DO',
-            'Tipe DO',
-            'Nomor SO',
-            'Nomor Retur',
-            'Pelanggan',
-            'Penagihan',
-            'Status',
-            'Alamat Pengiriman',
-            'Waktu Kirim',
-            'Waktu Diterima',
+            lang('QualityLogistics.do.excel_h_do_no'),
+            lang('QualityLogistics.do.excel_h_do_type'),
+            lang('QualityLogistics.do.excel_h_so_no'),
+            lang('QualityLogistics.do.excel_h_ret_no'),
+            lang('QualityLogistics.do.excel_h_customer'),
+            lang('QualityLogistics.do.excel_h_billing'),
+            lang('QualityLogistics.do.excel_h_status'),
+            lang('QualityLogistics.do.excel_h_address'),
+            lang('QualityLogistics.do.excel_h_dispatched'),
+            lang('QualityLogistics.do.excel_h_received'),
         ];
 
         $dataRows = [];
         foreach ($rows as $r) {
             $billable = ($r['is_billable'] === true || $r['is_billable'] === 't' || $r['is_billable'] === 1 || $r['is_billable'] === '1')
-                ? 'Ditagihkan'
-                : 'Tidak Ditagihkan';
+                ? lang('QualityLogistics.do.bill_yes')
+                : lang('QualityLogistics.do.bill_no');
 
             $dataRows[] = [
                 (string) ($r['do_number'] ?? ''),
@@ -408,7 +408,7 @@ class DeliveryOrderController extends BaseController
         }
 
         $excel    = new ExcelExportService();
-        $content  = $excel->generate('Daftar Surat Jalan DO', $headers, $dataRows, []);
+        $content  = $excel->generate(lang('QualityLogistics.do.excel_sheet_name'), $headers, $dataRows, []);
         $filename = 'daftar_surat_jalan_do_' . \App\Libraries\AppClock::fileTimestampWib() . '.xlsx';
 
         return $this->response
@@ -447,7 +447,7 @@ class DeliveryOrderController extends BaseController
 
         $nowWib = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
         $html   = view('delivery_orders/pdf_list', [
-            'title'       => 'Rekap Surat Jalan (DO) — Snack Kentang ERP',
+            'title'       => lang('QualityLogistics.do.pdf_list_title'),
             'rows'        => $rows,
             'kpis'        => $this->doService->getDashboardKpis(),
             'filters'     => $filters,
@@ -470,7 +470,7 @@ class DeliveryOrderController extends BaseController
         $approvedReturns = $this->doService->getApprovedSalesReturns();
 
         return view('delivery_orders/index', [
-            'title'           => 'Surat Jalan (DO) — Snack Kentang ERP',
+            'title'           => lang('QualityLogistics.do.page_title'),
             'domainCode'      => 'D4',
             'activeMenu'      => 'do_surat_jalan',
             'roleCode'        => $actor['role_code'],
@@ -479,8 +479,8 @@ class DeliveryOrderController extends BaseController
             'canConfirmPayment' => $this->canConfirmPayment($actor['role_code']),
             'notifCount'      => (int) ($kpis['transit_count'] ?? 0),
             'breadcrumbs'     => [
-                ['label' => 'D4 · Quality & Logistics', 'url' => null],
-                ['label' => 'Surat Jalan (DO)', 'url' => null],
+                ['label' => lang('QualityLogistics.do.breadcrumb_domain'), 'url' => null],
+                ['label' => lang('QualityLogistics.do.breadcrumb_do'), 'url' => null],
             ],
             'activeTab'       => $activeTab,
             'kpis'            => $kpis,

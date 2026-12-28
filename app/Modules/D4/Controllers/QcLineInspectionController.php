@@ -46,7 +46,7 @@ class QcLineInspectionController extends BaseController
         }
 
         return view('qc/line_inspections/index', [
-            'title'             => 'Inspeksi QC Lini Work Order — Snack Kentang ERP',
+            'title'             => lang('QualityLogistics.line_inspections.index_page_title'),
             'domainCode'        => 'D4',
             'activeMenu'        => 'qc_line',
             'roleCode'          => $actor['role_code'],
@@ -57,8 +57,8 @@ class QcLineInspectionController extends BaseController
                 'pending_qc_line' => $pendingBadgeCount,
             ],
             'breadcrumbs'       => [
-                ['label' => 'D4 · Quality & Logistics', 'url' => null],
-                ['label' => 'Inspeksi QC Lini Work Order', 'url' => null],
+                ['label' => lang('QualityLogistics.line_inspections.bc_group'), 'url' => null],
+                ['label' => lang('QualityLogistics.line_inspections.index_title'), 'url' => null],
             ],
             'activeTab'         => $activeTab,
             'workOrders'        => $workOrders,
@@ -78,12 +78,12 @@ class QcLineInspectionController extends BaseController
 
         if ($selectedWo === null) {
             return redirect()->to(site_url('qc/line-inspections'))
-                ->with('error', 'Work Order lini (L1/L2/L3) tidak ditemukan.');
+                ->with('error', lang('QualityLogistics.line_inspections.flash_not_found'));
         }
 
         if ($selectedWo['qc_status'] === 'LULUS') {
             return redirect()->to(site_url('qc/line-inspections?tab=history-qci'))
-                ->with('error', "Work Order {$selectedWo['wo_number']} sudah berstatus LULUS (Completed) dan tidak dapat diubah lagi.");
+                ->with('error', lang('QualityLogistics.line_inspections.flash_already_passed', ['wo' => (string) $selectedWo['wo_number']]));
         }
 
         $stageParams       = $this->qcParameterModel->getActiveGroupedByLineStage();
@@ -94,7 +94,7 @@ class QcLineInspectionController extends BaseController
         $nowWib            = \App\Libraries\AppClock::nowWib();
 
         return view('qc/line_inspections/inspect', [
-            'title'          => 'Input Inspeksi ' . $selectedWo['wo_number'] . ' — Snack Kentang ERP',
+            'title'          => lang('QualityLogistics.line_inspections.inspect_page_title', ['wo' => (string) $selectedWo['wo_number']]),
             'domainCode'     => 'D4',
             'activeMenu'     => 'qc_line',
             'roleCode'       => $actor['role_code'],
@@ -105,8 +105,8 @@ class QcLineInspectionController extends BaseController
                 'pending_qc_line' => $pendingBadgeCount,
             ],
             'breadcrumbs'    => [
-                ['label' => 'D4 · Quality & Logistics', 'url' => null],
-                ['label' => 'Inspeksi QC Lini Work Order', 'url' => site_url('qc/line-inspections')],
+                ['label' => lang('QualityLogistics.line_inspections.bc_group'), 'url' => null],
+                ['label' => lang('QualityLogistics.line_inspections.index_title'), 'url' => site_url('qc/line-inspections')],
                 ['label' => $selectedWo['wo_number'], 'url' => null],
             ],
             'selectedWo'     => $selectedWo,
@@ -148,7 +148,7 @@ class QcLineInspectionController extends BaseController
         if (! $this->canPerformInspection($actor['role_code'])) {
             return $this->response->setStatusCode(403)->setJSON([
                 'status'    => 'error',
-                'message'   => 'Anda tidak memiliki hak akses untuk memposting Inspeksi QC Lini WO.',
+                'message'   => lang('QualityLogistics.line_inspections.flash_no_access'),
                 'csrf_hash' => csrf_hash(),
             ]);
         }
@@ -168,11 +168,16 @@ class QcLineInspectionController extends BaseController
                 ]
             );
 
-            $statusLabel = $created['result_status'] === 'LULUS' ? 'LULUS' : 'TIDAK LULUS (Rework)';
+            $statusLabel = $created['result_status'] === 'LULUS'
+                ? lang('QualityLogistics.line_inspections.status_pass')
+                : lang('QualityLogistics.line_inspections.status_fail_rework');
 
             return $this->response->setStatusCode(201)->setJSON([
                 'status'              => 'success',
-                'message'             => "Inspeksi {$created['inspection_number']} berhasil diposting dengan status {$statusLabel}.",
+                'message'             => lang('QualityLogistics.line_inspections.flash_posted', [
+                    'qci'    => (string) $created['inspection_number'],
+                    'status' => $statusLabel,
+                ]),
                 'data'                => $created,
                 'work_orders'         => $this->qcLineService->getPendingWorkOrders(),
                 'recheck_queue'       => $this->qcLineService->getRecheckQueue(),
@@ -215,7 +220,7 @@ class QcLineInspectionController extends BaseController
 
             return $this->response->setStatusCode(500)->setJSON([
                 'status'    => 'error',
-                'message'   => 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.',
+                'message'   => lang('QualityLogistics.line_inspections.flash_tx_failed'),
                 'csrf_hash' => csrf_hash(),
             ]);
         }
@@ -337,7 +342,7 @@ class QcLineInspectionController extends BaseController
 
         if ($record === null) {
             return redirect()->to(site_url('qc/line-inspections'))
-                ->with('error', 'Dokumen Inspeksi QC Lini WO tidak ditemukan.');
+                ->with('error', lang('QualityLogistics.line_inspections.flash_doc_not_found'));
         }
 
         $actor  = $this->resolveActor();
@@ -345,7 +350,7 @@ class QcLineInspectionController extends BaseController
 
         if ((string) ($this->request->getGet('format') ?? '') === 'pdf') {
             $html = view('qc/line_inspections/pdf_detail', [
-                'title'       => 'Hasil Inspeksi Lini WO · ' . ($record['inspection_number'] ?? ''),
+                'title'       => lang('QualityLogistics.line_inspections.pdf_detail_title', ['qci' => (string) ($record['inspection_number'] ?? '')]),
                 'record'      => $record,
                 'printedBy'   => $actor['full_name'] !== '' ? $actor['full_name'] : 'QC Inspector',
                 'printedAt'   => $nowWib,
@@ -358,15 +363,15 @@ class QcLineInspectionController extends BaseController
         }
 
         return view('qc/line_inspections/print', [
-            'title'       => 'Cetak Inspeksi Lini WO · ' . ($record['inspection_number'] ?? '') . ' — Snack Kentang ERP',
+            'title'       => lang('QualityLogistics.line_inspections.print_page_title', ['qci' => (string) ($record['inspection_number'] ?? '')]),
             'domainCode'  => 'D4',
             'activeMenu'  => 'qc_inspections',
             'roleCode'    => $actor['role_code'],
             'userName'    => $actor['full_name'],
             'breadcrumbs' => [
-                ['label' => 'Quality Control', 'url' => null],
-                ['label' => 'Inspeksi Per Lini WO', 'url' => site_url('qc/line-inspections')],
-                ['label' => 'Cetak Hasil Inspeksi', 'url' => null],
+                ['label' => lang('QualityLogistics.line_inspections.bc_print_group'), 'url' => null],
+                ['label' => lang('QualityLogistics.line_inspections.bc_print_list'), 'url' => site_url('qc/line-inspections')],
+                ['label' => lang('QualityLogistics.line_inspections.bc_print_leaf'), 'url' => null],
             ],
             'record'      => $record,
             'printedBy'   => $actor['full_name'] !== '' ? $actor['full_name'] : 'QC Inspector',
@@ -432,7 +437,9 @@ class QcLineInspectionController extends BaseController
                 'item_name' => (string) $row['item_name'],
                 'unit_code' => (string) $row['unit_code'],
                 'usage_basis' => $basis,
-                'usage_basis_label' => $basis === 'PER_BATCH' ? 'per batch' : 'per pemeriksaan',
+                'usage_basis_label' => $basis === 'PER_BATCH'
+                    ? lang('QualityLogistics.line_inspections.basis_per_batch')
+                    : lang('QualityLogistics.line_inspections.basis_per_inspection'),
                 'qty_standard' => $qtyStandard,
                 'qty_reserve' => $qtyReserve,
                 'qty_reserve_remaining' => $reserveRemaining,

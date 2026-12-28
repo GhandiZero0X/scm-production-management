@@ -35,13 +35,24 @@
     holdRecheckPassMap: {},
   };
 
+  const I18N = window.IR_I18N || {};
+  function t(key, fallback, vars) {
+    let str = typeof I18N[key] === 'string' && I18N[key] !== '' ? I18N[key] : fallback;
+    if (vars && typeof vars === 'object') {
+      Object.keys(vars).forEach((k) => {
+        str = str.replaceAll(`{${k}}`, String(vars[k]));
+      });
+    }
+    return str;
+  }
+
   function initDefaultFinalIrState() {
     state.finalIrValues = {};
     state.finalIrPassMap = {};
     state.finalIrParameters.forEach((fp) => {
       if (!fp || !fp.code) return;
       if (fp.data_type === 'BOOLEAN_STATUS') {
-        state.finalIrValues[fp.code] = fp.pass_label || 'Lulus';
+        state.finalIrValues[fp.code] = fp.pass_label || t('passDefault', 'Lulus');
         state.finalIrPassMap[fp.code] = true;
       } else {
         const defVal = fp.min_value !== null ? Number(fp.min_value) : 0;
@@ -58,7 +69,7 @@
     state.holdRecheckPassMap = {};
     state.finalIrParameters.forEach((fp) => {
       if (!fp || !fp.code) return;
-      const passLabel = fp.pass_label || 'Lulus';
+      const passLabel = fp.pass_label || t('passDefault', 'Lulus');
       if (fp.data_type === 'BOOLEAN_STATUS') {
         state.holdRecheckValues[fp.code] = passLabel;
         state.holdRecheckPassMap[fp.code] = true;
@@ -266,7 +277,7 @@
       pendingProTableBody.innerHTML = `
         <tr>
           <td colspan="6" class="text-center py-3 text-muted">
-            Tidak ada Hasil PRO berstatus Pending QC saat ini.
+            ${escapeHtml(t('pendingProEmpty', 'Tidak ada Hasil PRO berstatus Pending QC saat ini.'))}
           </td>
         </tr>
       `;
@@ -288,10 +299,10 @@
               <div class="fw-semibold text-dark">${escapeHtml(pr.item_name)}</div>
               <div class="text-muted small">${escapeHtml(pr.item_code || '-')}</div>
             </td>
-            <td class="text-end fw-bold">${formatNumber(pr.qty_produced, 0)} pack</td>
+            <td class="text-end fw-bold">${formatNumber(pr.qty_produced, 0)} ${escapeHtml(t('unitPack', 'pack'))}</td>
             <td><span class="jfn-chip-warning">${escapeHtml(pr.status || 'Pending QC')}</span></td>
             <td class="text-end">
-              <button type="button" class="btn-jfn-primary btn-sm" data-start-ir="${pr.id}">Input IR</button>
+              <button type="button" class="btn-jfn-primary btn-sm" data-start-ir="${pr.id}">${escapeHtml(t('btnInputIr', 'Input IR'))}</button>
             </td>
           </tr>
         `;
@@ -337,7 +348,7 @@
     if (proSummaryCard) proSummaryCard.hidden = false;
     if (proSummaryNumber) proSummaryNumber.textContent = pro.pro_number;
     if (proSummaryItem) proSummaryItem.textContent = `${pro.item_code ? pro.item_code + ' · ' : ''}${pro.item_name}`;
-    if (proSummaryQty) proSummaryQty.textContent = `${formatNumber(pro.qty_produced, 0)} pack`;
+    if (proSummaryQty) proSummaryQty.textContent = `${formatNumber(pro.qty_produced, 0)} ${t('unitPack', 'pack')}`;
 
     const qty = Number(pro.qty_produced || 0);
     if (isAllCreateParamsPass()) {
@@ -364,8 +375,8 @@
     const dtype = inp.getAttribute('data-dtype');
     const minStr = inp.getAttribute('data-min');
     const maxStr = inp.getAttribute('data-max');
-    const passLabel = inp.getAttribute('data-pass-label') || 'Memenuhi Standar';
-    const failLabel = inp.getAttribute('data-fail-label') || 'Di Bawah Standar';
+    const passLabel = inp.getAttribute('data-pass-label') || t('stdPass', 'Memenuhi Standar');
+    const failLabel = inp.getAttribute('data-fail-label') || t('stdFail', 'Di Bawah Standar');
     const val = Number(inp.value);
 
     let passed = !Number.isNaN(val) && val > 0;
@@ -436,12 +447,19 @@
       qtyBalanceBar.classList.toggle('is-balanced', isBalanced);
       qtyBalanceBar.classList.toggle('is-mismatch', !isBalanced);
       if (!pro) {
-        qtyBalanceText.textContent = 'Pilih Hasil PRO terlebih dahulu.';
+        qtyBalanceText.textContent = t('balanceSelectFirst', 'Pilih Hasil PRO terlebih dahulu.');
       } else if (isBalanced) {
-        qtyBalanceText.textContent = `Seimbang: ${formatNumber(totalAlloc, 0)} / ${formatNumber(targetQty, 0)} pack teralokasi.`;
+        qtyBalanceText.textContent = t('balanceOk', 'Seimbang: {alloc} / {target} pack teralokasi.', {
+          alloc: formatNumber(totalAlloc, 0),
+          target: formatNumber(targetQty, 0),
+        });
       } else {
         const diff = targetQty - totalAlloc;
-        qtyBalanceText.textContent = `Total alokasi ${formatNumber(totalAlloc, 0)} pack (Target PRO: ${formatNumber(targetQty, 0)} pack · Selisih: ${formatNumber(diff, 0)} pack).`;
+        qtyBalanceText.textContent = t('balanceDiff', 'Total alokasi {alloc} pack (Target PRO: {target} pack · Selisih: {diff} pack).', {
+          alloc: formatNumber(totalAlloc, 0),
+          target: formatNumber(targetQty, 0),
+          diff: formatNumber(diff, 0),
+        });
       }
     }
 
@@ -487,22 +505,23 @@
       const rej = Number(qtyRejectedInput.value || 0);
 
       if (hold > 0 && (!holdNotesInput || !holdNotesInput.value.trim())) {
-        showToast('Catatan alasan Hold wajib diisi apabila Qty Hold > 0.', 'warning');
+        showToast(t('toastHoldNoteReq', 'Catatan alasan Hold wajib diisi apabila Qty Hold > 0.'), 'warning');
         if (holdNotesInput) holdNotesInput.focus();
         return;
       }
 
       const statusLabel = hold > 0 ? 'Hold Pending' : 'Posted';
+      const unitTxt = t('unitPack', 'pack');
       openConfirmModal(
-        'Konfirmasi Posting Laporan Inspeksi (IR)',
-        `<p class="mb-2">Anda akan memposting Laporan Inspeksi untuk <strong>${escapeHtml(pro.pro_number)}</strong> (${escapeHtml(pro.item_name)}):</p>
+        t('confirmCreateTitle', 'Konfirmasi Posting Laporan Inspeksi (IR)'),
+        `<p class="mb-2">${escapeHtml(t('confirmCreateIntro', 'Anda akan memposting Laporan Inspeksi untuk {pro} ({item}):', { pro: pro.pro_number, item: pro.item_name }))}</p>
          <ul class="mb-2 ps-3">
-           <li>Qty Accepted: <strong>${formatNumber(acc, 0)} pack</strong></li>
-           <li>Qty Hold: <strong>${formatNumber(hold, 0)} pack</strong></li>
-           <li>Qty Rejected: <strong>${formatNumber(rej, 0)} pack</strong></li>
-           <li>Status Awal IR: <strong>${statusLabel}</strong></li>
+           <li>${escapeHtml(t('confirmQtyAccepted', 'Qty Accepted:'))} <strong>${formatNumber(acc, 0)} ${escapeHtml(unitTxt)}</strong></li>
+           <li>${escapeHtml(t('confirmQtyHold', 'Qty Hold:'))} <strong>${formatNumber(hold, 0)} ${escapeHtml(unitTxt)}</strong></li>
+           <li>${escapeHtml(t('confirmQtyRejected', 'Qty Rejected:'))} <strong>${formatNumber(rej, 0)} ${escapeHtml(unitTxt)}</strong></li>
+           <li>${escapeHtml(t('confirmInitStatus', 'Status Awal IR:'))} <strong>${statusLabel}</strong></li>
          </ul>
-         <p class="mb-0 text-muted small">Status PRO Result akan otomatis berubah menjadi <strong>Inspected</strong>.</p>`,
+         <p class="mb-0 text-muted small">${escapeHtml(t('confirmProNote', 'Status PRO Result akan otomatis berubah menjadi Inspected.'))}</p>`,
         submitCreateIr
       );
     });
@@ -528,7 +547,7 @@
     };
 
     if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
-      window.JfnERP.setButtonLoading(btnConfirmProceed, true, 'Menyimpan...');
+      window.JfnERP.setButtonLoading(btnConfirmProceed, true, t('saving', 'Menyimpan...'));
     }
 
     try {
@@ -544,7 +563,7 @@
 
       state.selectedProId = 0;
       hideConfirmModal();
-      showToast(res.message || 'Laporan Inspeksi berhasil diposting.', 'success');
+      showToast(res.message || t('toastCreated', 'Laporan Inspeksi berhasil diposting.'), 'success');
 
       renderKpis();
       renderPendingProTable();
@@ -553,7 +572,7 @@
       renderIrTable();
       switchTab('list');
     } catch (err) {
-      showToast(err.message || 'Gagal memposting Laporan Inspeksi.', 'danger');
+      showToast(err.message || t('toastCreateFail', 'Gagal memposting Laporan Inspeksi.'), 'danger');
     } finally {
       if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
         window.JfnERP.setButtonLoading(btnConfirmProceed, false);
@@ -592,10 +611,10 @@
           <button type="button" class="ir-hold-queue-item ${isSel ? 'is-selected' : ''}" data-select-hold-ir="${ir.id}">
             <div class="d-flex justify-content-between align-items-center gap-2">
               <span class="jfn-doc-pill jfn-doc-ir">${escapeHtml(ir.ir_number)}</span>
-              <span class="jfn-chip-warning">${formatNumber(ir.qty_hold_remaining, 0)} pack sisa</span>
+              <span class="jfn-chip-warning">${escapeHtml(t('holdRemainingChip', '{qty} pack sisa', { qty: formatNumber(ir.qty_hold_remaining, 0) }))}</span>
             </div>
             <div class="fw-semibold small text-dark">${escapeHtml(ir.pro_number)} · ${escapeHtml(ir.item_name)}</div>
-            <div class="text-muted" style="font-size:11.5px;">${escapeHtml(ir.hold_notes || 'Menunggu verifikasi ulang QC')}</div>
+            <div class="text-muted" style="font-size:11.5px;">${escapeHtml(ir.hold_notes || t('holdWaitingNote', 'Menunggu verifikasi ulang QC'))}</div>
           </button>
         `;
       })
@@ -619,8 +638,8 @@
     if (holdTargetIrBadge) holdTargetIrBadge.textContent = ir.ir_number;
     if (holdTargetProText) holdTargetProText.textContent = `${ir.pro_number} · ${ir.item_name}`;
     if (holdTargetReason) holdTargetReason.textContent = ir.hold_notes || '-';
-    if (holdQtyInitial) holdQtyInitial.textContent = `${formatNumber(ir.qty_hold, 0)} pack`;
-    if (holdQtyRemaining) holdQtyRemaining.textContent = `${formatNumber(ir.qty_hold_remaining, 0)} pack`;
+    if (holdQtyInitial) holdQtyInitial.textContent = `${formatNumber(ir.qty_hold, 0)} ${t('unitPack', 'pack')}`;
+    if (holdQtyRemaining) holdQtyRemaining.textContent = `${formatNumber(ir.qty_hold_remaining, 0)} ${t('unitPack', 'pack')}`;
 
     if (holdQtyReleaseInput) {
       holdQtyReleaseInput.max = String(ir.qty_hold_remaining);
@@ -647,20 +666,20 @@
     if (holdPastTimeline) {
       const resolutions = Array.isArray(ir.resolutions) ? ir.resolutions : [];
       if (resolutions.length === 0) {
-        holdPastTimeline.innerHTML = '<div class="text-muted small">Belum ada riwayat penyelesaian parsial sebelumnya.</div>';
+        holdPastTimeline.innerHTML = `<div class="text-muted small">${escapeHtml(t('holdTimelineEmpty', 'Belum ada riwayat penyelesaian parsial sebelumnya.'))}</div>`;
       } else {
         holdPastTimeline.innerHTML = resolutions
           .map((r) => {
             const chip = r.resolution_type === 'RELEASE_ACCEPTED'
-              ? '<span class="jfn-chip-success">Release Accepted</span>'
-              : '<span class="jfn-chip-danger">Confirm Rejected</span>';
+              ? `<span class="jfn-chip-success">${escapeHtml(t('resRelease', 'Release Accepted'))}</span>`
+              : `<span class="jfn-chip-danger">${escapeHtml(t('resReject', 'Confirm Rejected'))}</span>`;
             return `
               <div class="ir-timeline-item">
                 <div class="d-flex justify-content-between align-items-center mb-1">
                   ${chip}
                   <span class="text-muted" style="font-size:11px;">${escapeHtml(formatDateTime(r.resolved_at))} · ${escapeHtml(r.resolved_by_name)}</span>
                 </div>
-                <div class="fw-semibold">${formatNumber(r.qty_resolved, 0)} pack</div>
+                <div class="fw-semibold">${formatNumber(r.qty_resolved, 0)} ${escapeHtml(t('unitPack', 'pack'))}</div>
                 <div class="text-muted">${escapeHtml(r.notes)}</div>
               </div>
             `;
@@ -685,8 +704,8 @@
     const minStr = inp.getAttribute('data-min');
     const maxStr = inp.getAttribute('data-max');
     const unit = inp.getAttribute('data-unit') || '';
-    const passLabel = inp.getAttribute('data-pass-label') || 'Memenuhi Standar';
-    const failLabel = inp.getAttribute('data-fail-label') || 'Di Bawah Standar';
+    const passLabel = inp.getAttribute('data-pass-label') || t('stdPass', 'Memenuhi Standar');
+    const failLabel = inp.getAttribute('data-fail-label') || t('stdFail', 'Di Bawah Standar');
     const val = Number(inp.value);
 
     let passed = !Number.isNaN(val) && val > 0;
@@ -732,13 +751,18 @@
 
     if (holdPreviewRemaining) {
       if (afterRemaining < -0.0001) {
-        holdPreviewRemaining.textContent = `Melebihi sisa Hold (${formatNumber(total, 0)} > ${formatNumber(remaining, 0)} pack)`;
+        holdPreviewRemaining.textContent = t('holdExceed', 'Melebihi sisa Hold ({total} > {remaining} pack)', {
+          total: formatNumber(total, 0),
+          remaining: formatNumber(remaining, 0),
+        });
         holdPreviewRemaining.className = 'text-danger fw-semibold small';
       } else if (Math.abs(afterRemaining) < 0.0001) {
-        holdPreviewRemaining.textContent = 'Sisa Hold menjadi 0 pack — Status IR akan otomatis menjadi Closed.';
+        holdPreviewRemaining.textContent = t('holdWillClose', 'Sisa Hold menjadi 0 pack — Status IR akan otomatis menjadi Closed.');
         holdPreviewRemaining.className = 'text-success fw-semibold small';
       } else {
-        holdPreviewRemaining.textContent = `Sisa Hold setelah disimpan: ${formatNumber(afterRemaining, 0)} pack (Status tetap Hold Pending).`;
+        holdPreviewRemaining.textContent = t('holdWillStay', 'Sisa Hold setelah disimpan: {remaining} pack (Status tetap Hold Pending).', {
+          remaining: formatNumber(afterRemaining, 0),
+        });
         holdPreviewRemaining.className = 'text-warning fw-semibold small';
       }
     }
@@ -783,22 +807,23 @@
       const notes = holdResolutionNotes ? holdResolutionNotes.value.trim() : '';
 
       if (!notes) {
-        showToast('Catatan hasil verifikasi ulang Hold wajib diisi.', 'warning');
+        showToast(t('toastHoldResNoteReq', 'Catatan hasil verifikasi ulang Hold wajib diisi.'), 'warning');
         if (holdResolutionNotes) holdResolutionNotes.focus();
         return;
       }
 
       const afterRem = Number(ir.qty_hold_remaining) - (rel + rej);
       const nextStatus = Math.abs(afterRem) < 0.0001 ? 'Closed' : 'Hold Pending';
+      const unitTxt = t('unitPack', 'pack');
 
       openConfirmModal(
-        'Konfirmasi Penyelesaian Hold IR',
-        `<p class="mb-2">Anda akan menyimpan keputusan penyelesaian Hold untuk <strong>${escapeHtml(ir.ir_number)}</strong>:</p>
+        t('confirmHoldTitle', 'Konfirmasi Penyelesaian Hold IR'),
+        `<p class="mb-2">${escapeHtml(t('confirmHoldIntro', 'Anda akan menyimpan keputusan penyelesaian Hold untuk {ir}:', { ir: ir.ir_number }))}</p>
          <ul class="mb-2 ps-3">
-           <li>Release Accepted: <strong>${formatNumber(rel, 0)} pack</strong></li>
-           <li>Confirm Rejected: <strong>${formatNumber(rej, 0)} pack</strong></li>
-           <li>Sisa Hold Setelah Simpan: <strong>${formatNumber(Math.max(0, afterRem), 0)} pack</strong></li>
-           <li>Status IR Berikutnya: <strong>${nextStatus}</strong></li>
+           <li>${escapeHtml(t('resRelease', 'Release Accepted'))}: <strong>${formatNumber(rel, 0)} ${escapeHtml(unitTxt)}</strong></li>
+           <li>${escapeHtml(t('resReject', 'Confirm Rejected'))}: <strong>${formatNumber(rej, 0)} ${escapeHtml(unitTxt)}</strong></li>
+           <li>${escapeHtml(t('confirmAfterRem', 'Sisa Hold Setelah Simpan:'))} <strong>${formatNumber(Math.max(0, afterRem), 0)} ${escapeHtml(unitTxt)}</strong></li>
+           <li>${escapeHtml(t('confirmNextStatus', 'Status IR Berikutnya:'))} <strong>${nextStatus}</strong></li>
          </ul>`,
         submitResolveHold
       );
@@ -821,7 +846,7 @@
     const url = (state.urls.resolveHoldBase || '').replace('__ID__', String(ir.id));
 
     if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
-      window.JfnERP.setButtonLoading(btnConfirmProceed, true, 'Menyimpan...');
+      window.JfnERP.setButtonLoading(btnConfirmProceed, true, t('saving', 'Menyimpan...'));
     }
 
     try {
@@ -835,13 +860,13 @@
       state.holdPendingIrs = Array.isArray(res.holdPendingIrs) ? res.holdPendingIrs : state.holdPendingIrs;
 
       hideConfirmModal();
-      showToast(res.message || 'Penyelesaian Hold berhasil disimpan.', 'success');
+      showToast(res.message || t('toastHoldSaved', 'Penyelesaian Hold berhasil disimpan.'), 'success');
 
       renderKpis();
       renderHoldQueue();
       renderIrTable();
     } catch (err) {
-      showToast(err.message || 'Gagal menyimpan penyelesaian Hold.', 'danger');
+      showToast(err.message || t('toastHoldFail', 'Gagal menyimpan penyelesaian Hold.'), 'danger');
     } finally {
       if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
         window.JfnERP.setButtonLoading(btnConfirmProceed, false);
@@ -899,9 +924,9 @@
   }
 
   function statusChipHtml(status) {
-    if (status === 'Posted') return '<span class="jfn-chip-success">Terposting</span>';
-    if (status === 'Hold Pending') return '<span class="jfn-chip-warning">Hold Menunggu</span>';
-    return '<span class="jfn-chip-info">Selesai</span>';
+    if (status === 'Posted') return `<span class="jfn-chip-success">${escapeHtml(t('statusPosted', 'Terposting'))}</span>`;
+    if (status === 'Hold Pending') return `<span class="jfn-chip-warning">${escapeHtml(t('statusHoldPending', 'Hold Menunggu'))}</span>`;
+    return `<span class="jfn-chip-info">${escapeHtml(t('statusClosed', 'Selesai'))}</span>`;
   }
 
   function renderIrTable() {
@@ -910,7 +935,10 @@
 
     const rows = getFilteredIrs();
     if (irTableCount) {
-      irTableCount.textContent = `Menampilkan ${rows.length} dari ${state.irList.length} Laporan Inspeksi`;
+      irTableCount.textContent = t('listCount', 'Menampilkan {shown} dari {total} Laporan Inspeksi', {
+        shown: rows.length,
+        total: state.irList.length,
+      });
     }
 
     const pg = window.JfnERP && typeof window.JfnERP.renderPagination === 'function'
@@ -918,7 +946,7 @@
           page: state.irPage,
           perPage: state.perPage,
           total: rows.length,
-          itemLabel: 'Laporan Inspeksi',
+          itemLabel: t('itemLabel', 'Laporan Inspeksi'),
           onPageChange: (next) => {
             state.irPage = next;
             renderIrTable();
@@ -931,7 +959,7 @@
       irTableBody.innerHTML = `
         <tr>
           <td colspan="8" class="text-center py-4 text-muted">
-            Tidak ada Laporan Inspeksi yang sesuai filter.
+            ${escapeHtml(t('listEmpty', 'Tidak ada Laporan Inspeksi yang sesuai filter.'))}
           </td>
         </tr>
       `;
@@ -941,7 +969,7 @@
     irTableBody.innerHTML = rows.slice(pg.startIndex, pg.endIndex)
       .map((ir) => {
         const holdBtn = ir.status === 'Hold Pending' && Number(ir.qty_hold_remaining) > 0
-          ? `<button type="button" class="btn-jfn-primary btn-sm" data-goto-hold="${ir.id}">Hold</button>`
+          ? `<button type="button" class="btn-jfn-primary btn-sm" data-goto-hold="${ir.id}">${escapeHtml(t('btnHold', 'Hold'))}</button>`
           : '';
 
         return `
@@ -958,7 +986,7 @@
             <td class="text-end jfn-nowrap">
               <div class="d-inline-flex gap-1 align-items-center">
                 ${holdBtn}
-                <button type="button" class="btn-jfn-secondary btn-sm" data-view-ir="${ir.id}">Detail</button>
+                <button type="button" class="btn-jfn-secondary btn-sm" data-view-ir="${ir.id}">${escapeHtml(t('btnDetail', 'Detail'))}</button>
               </div>
             </td>
           </tr>
@@ -995,7 +1023,7 @@
     if (!ir || !detailModalBody || !detailModalEl) return;
 
     if (detailModalTitle) {
-      detailModalTitle.textContent = `Detail Laporan Inspeksi · ${ir.ir_number}`;
+      detailModalTitle.textContent = t('detailTitle', 'Detail Laporan Inspeksi · {ir}', { ir: ir.ir_number });
     }
     if (detailPrintBtn && state.urls.printBase) {
       detailPrintBtn.href = state.urls.printBase.replace('__ID__', String(irId));
@@ -1006,32 +1034,32 @@
           <tr>
             <td><code>${escapeHtml(p.param_code)}</code> ${escapeHtml(p.param_name)}</td>
             <td><strong>${escapeHtml(p.recorded_value_text || p.recorded_value_num || '-')}</strong></td>
-            <td>${p.is_passed ? '<span class="jfn-chip-success">Memenuhi</span>' : '<span class="jfn-chip-danger">Gagal</span>'}</td>
+            <td>${p.is_passed ? `<span class="jfn-chip-success">${escapeHtml(t('detailPass', 'Memenuhi'))}</span>` : `<span class="jfn-chip-danger">${escapeHtml(t('detailFail', 'Gagal'))}</span>`}</td>
             <td class="text-muted">${escapeHtml(p.notes || '-')}</td>
           </tr>
         `).join('')
-      : '<tr><td colspan="4" class="text-muted text-center">Detail parameter tidak tersedia.</td></tr>';
+      : `<tr><td colspan="4" class="text-muted text-center">${escapeHtml(t('detailParamsEmpty', 'Detail parameter tidak tersedia.'))}</td></tr>`;
 
     const resHtml = (ir.resolutions || []).length > 0
       ? ir.resolutions.map((r) => `
           <div class="ir-timeline-item">
             <div class="d-flex justify-content-between align-items-center mb-1">
               ${r.resolution_type === 'RELEASE_ACCEPTED'
-                ? '<span class="jfn-chip-success">Release Accepted</span>'
-                : '<span class="jfn-chip-danger">Confirm Rejected</span>'}
+                ? `<span class="jfn-chip-success">${escapeHtml(t('resRelease', 'Release Accepted'))}</span>`
+                : `<span class="jfn-chip-danger">${escapeHtml(t('resReject', 'Confirm Rejected'))}</span>`}
               <span class="text-muted small">${escapeHtml(formatDateTime(r.resolved_at))} · ${escapeHtml(r.resolved_by_name)}</span>
             </div>
-            <div class="fw-semibold">${formatNumber(r.qty_resolved, 0)} pack</div>
+            <div class="fw-semibold">${formatNumber(r.qty_resolved, 0)} ${escapeHtml(t('unitPack', 'pack'))}</div>
             <div class="text-muted small">${escapeHtml(r.notes)}</div>
           </div>
         `).join('')
-      : '<div class="text-muted small">Belum ada riwayat penyelesaian Hold.</div>';
+      : `<div class="text-muted small">${escapeHtml(t('detailResEmpty', 'Belum ada riwayat penyelesaian Hold.'))}</div>`;
 
     detailModalBody.innerHTML = `
       <div class="row g-3 mb-3">
         <div class="col-md-6">
           <div class="p-3 rounded border bg-light">
-            <div class="text-muted small">Nomor PRO & Produk</div>
+            <div class="text-muted small">${escapeHtml(t('detailProItem', 'Nomor PRO & Produk'))}</div>
             <div class="fw-bold">${escapeHtml(ir.pro_number)}</div>
             <div class="small">${escapeHtml(ir.item_name)}</div>
           </div>
@@ -1039,7 +1067,7 @@
         <div class="col-md-6">
           <div class="p-3 rounded border bg-light d-flex justify-content-between align-items-center">
             <div>
-              <div class="text-muted small">Inspektur & Waktu</div>
+              <div class="text-muted small">${escapeHtml(t('detailInspTime', 'Inspektur & Waktu'))}</div>
               <div class="fw-semibold">${escapeHtml(ir.inspector_name)}</div>
               <div class="small text-muted">${escapeHtml(formatDateTime(ir.inspected_at))}</div>
             </div>
@@ -1049,25 +1077,25 @@
       </div>
 
       <div class="row g-2 mb-3 text-center">
-        <div class="col-3"><div class="p-2 border rounded"><div class="small text-muted">Diinspeksi</div><div class="fw-bold">${formatNumber(ir.qty_inspected, 0)}</div></div></div>
-        <div class="col-3"><div class="p-2 border rounded"><div class="small text-success">Accepted</div><div class="fw-bold text-success">${formatNumber(ir.qty_accepted, 0)}</div></div></div>
-        <div class="col-3"><div class="p-2 border rounded"><div class="small text-warning">Sisa Hold</div><div class="fw-bold text-warning">${formatNumber(ir.qty_hold_remaining, 0)}</div></div></div>
-        <div class="col-3"><div class="p-2 border rounded"><div class="small text-danger">Rejected</div><div class="fw-bold text-danger">${formatNumber(ir.qty_rejected, 0)}</div></div></div>
+        <div class="col-3"><div class="p-2 border rounded"><div class="small text-muted">${escapeHtml(t('detailQtyInsp', 'Diinspeksi'))}</div><div class="fw-bold">${formatNumber(ir.qty_inspected, 0)}</div></div></div>
+        <div class="col-3"><div class="p-2 border rounded"><div class="small text-success">${escapeHtml(t('detailQtyAcc', 'Accepted'))}</div><div class="fw-bold text-success">${formatNumber(ir.qty_accepted, 0)}</div></div></div>
+        <div class="col-3"><div class="p-2 border rounded"><div class="small text-warning">${escapeHtml(t('detailQtyHoldRem', 'Sisa Hold'))}</div><div class="fw-bold text-warning">${formatNumber(ir.qty_hold_remaining, 0)}</div></div></div>
+        <div class="col-3"><div class="p-2 border rounded"><div class="small text-danger">${escapeHtml(t('detailQtyRej', 'Rejected'))}</div><div class="fw-bold text-danger">${formatNumber(ir.qty_rejected, 0)}</div></div></div>
       </div>
 
-      ${ir.hold_notes ? `<div class="jfn-alert-warning mb-3"><strong>Catatan Hold:</strong> ${escapeHtml(ir.hold_notes)}</div>` : ''}
+      ${ir.hold_notes ? `<div class="jfn-alert-warning mb-3"><strong>${escapeHtml(t('detailHoldNotes', 'Catatan Hold:'))}</strong> ${escapeHtml(ir.hold_notes)}</div>` : ''}
 
-      <h6 class="fw-bold mb-2">Hasil Parameter Mutu (WO_QC)</h6>
+      <h6 class="fw-bold mb-2">${escapeHtml(t('detailParamsHeading', 'Hasil Parameter Mutu (FINAL_IR)'))}</h6>
       <div class="jfn-table-wrap mb-3">
         <table class="jfn-table">
           <thead>
-            <tr><th>Parameter</th><th>Nilai</th><th>Status</th><th>Catatan</th></tr>
+            <tr><th>${escapeHtml(t('detailColParam', 'Parameter'))}</th><th>${escapeHtml(t('detailColValue', 'Nilai'))}</th><th>${escapeHtml(t('detailColStatus', 'Status'))}</th><th>${escapeHtml(t('detailColNote', 'Catatan'))}</th></tr>
           </thead>
           <tbody>${paramsHtml}</tbody>
         </table>
       </div>
 
-      <h6 class="fw-bold mb-2">Riwayat Penyelesaian Hold</h6>
+      <h6 class="fw-bold mb-2">${escapeHtml(t('detailResHeading', 'Riwayat Penyelesaian Hold'))}</h6>
       <div class="ir-timeline">${resHtml}</div>
     `;
 

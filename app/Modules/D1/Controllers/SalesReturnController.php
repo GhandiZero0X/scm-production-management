@@ -58,7 +58,7 @@ class SalesReturnController extends BaseController
             ->getRowArray();
 
         if ($return === null) {
-            return redirect()->to(site_url('sales/returns'))->with('error', lang('Sales.returns.err_not_found'));
+            return redirect()->to(site_url('sales/returns'))->with('error', lang('Sales.returns.flash_not_found'));
         }
 
         $items = $db->table('sales_return_items sri')
@@ -100,7 +100,7 @@ class SalesReturnController extends BaseController
             ->getRowArray();
 
         if ($return === null) {
-            return redirect()->to(site_url('sales/returns'))->with('error', lang('Sales.returns.err_not_found'));
+            return redirect()->to(site_url('sales/returns'))->with('error', lang('Sales.returns.flash_not_found'));
         }
 
         $items = $db->table('sales_return_items sri')
@@ -264,7 +264,7 @@ class SalesReturnController extends BaseController
     public function approvalQueue()
     {
         if ((string) session()->get('role_code') !== 'manager_sales') {
-            return redirect()->to(site_url('sales/returns'))->with('error', lang('Sales.returns.err_manager_only'));
+            return redirect()->to(site_url('sales/returns'))->with('error', lang('Sales.returns.flash_only_manager'));
         }
 
         $db = Database::connect();
@@ -294,8 +294,8 @@ class SalesReturnController extends BaseController
             'roleCode'    => 'manager_sales',
             'activeMenu'  => 'mso_return_approval',
             'breadcrumbs' => [
-                ['label' => lang('Nav.roles.manager_sales'), 'url' => site_url('dashboard/manager-so')],
-                ['label' => lang('Sales.returns.bc_queue')],
+                ['label' => lang('Sales.so.bc_manager_so'), 'url' => site_url('dashboard/manager-so')],
+                ['label' => lang('Sales.returns.bc_approval_ret')],
             ],
             'returns'     => $queue,
         ]);
@@ -304,7 +304,7 @@ class SalesReturnController extends BaseController
     public function approve(int $id)
     {
         if ((string) session()->get('role_code') !== 'manager_sales') {
-            return redirect()->to(site_url('sales/returns'))->with('error', lang('Sales.returns.err_approve_perm'));
+            return redirect()->to(site_url('sales/returns'))->with('error', lang('Sales.returns.flash_approve_denied'));
         }
 
         try {
@@ -312,7 +312,7 @@ class SalesReturnController extends BaseController
             $this->service->approveVerifiedDefect($id, $managerId);
 
             return redirect()->to(site_url('manager-so/return-approval'))
-                ->with('success', lang('Sales.returns.flash_approved'));
+                ->with('success', lang('Sales.returns.flash_approve_ok'));
         } catch (\Throwable $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }

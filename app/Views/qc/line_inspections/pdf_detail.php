@@ -40,30 +40,30 @@ $inspAtText  = formatDisplayWib((string) ($record['inspected_at'] ?? ''), 'd/m/Y
 </head>
 <body>
   <?php
-  $divisionName = 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI QUALITY CONTROL';
-  $docTitle     = 'HASIL INSPEKSI QC LINI WO';
+  $divisionName = lang('QualityLogistics.line_inspections.pdf_division');
+  $docTitle     = lang('QualityLogistics.line_inspections.pdf_detail_doc_title');
   $docNumber    = (string) ($record['inspection_number'] ?? '-');
-  $docSubtitle  = 'Keputusan: ' . $result;
+  $docSubtitle  = lang('QualityLogistics.line_inspections.pdf_detail_subtitle', ['result' => $result]);
   require $__sharedDir . '_official_letterhead.php';
   ?>
 
   <div class="jfn-filter-strip">
-    <strong>Dicetak oleh:</strong> <?= esc($printedBy) ?> &bull; <strong>Waktu Cetak:</strong> <?= esc($printedAt) ?>
+    <strong><?= esc(lang('QualityLogistics.line_inspections.pdf_printed_by')) ?></strong> <?= esc($printedBy) ?> &bull; <strong><?= esc(lang('QualityLogistics.line_inspections.pdf_printed_at')) ?></strong> <?= esc($printedAt) ?>
   </div>
 
   <table class="meta-grid">
     <tr>
       <td class="meta-box">
-        <div class="meta-title">Informasi Work Order</div>
-        <div class="meta-row"><strong>Nomor WO:</strong> <span class="mono"><?= esc((string) ($record['wo_number'] ?? '-')) ?></span></div>
-        <div class="meta-row"><strong>Tahap / Lini:</strong> <?= esc((string) ($record['wo_type'] ?? '-')) ?> (Pengecekan ke-<?= (int) ($record['check_sequence'] ?? 1) ?>)</div>
-        <div class="meta-row"><strong>Nomor PRO:</strong> <span class="mono"><?= esc((string) ($record['pro_number'] ?? '-')) ?></span></div>
+        <div class="meta-title"><?= esc(lang('QualityLogistics.line_inspections.print_wo_info')) ?></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.line_inspections.col_wo_no')) ?>:</strong> <span class="mono"><?= esc((string) ($record['wo_number'] ?? '-')) ?></span></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.line_inspections.print_stage_line')) ?>:</strong> <?= esc((string) ($record['wo_type'] ?? '-')) ?> (<?= esc(lang('QualityLogistics.line_inspections.print_check_seq', ['seq' => (string) (int) ($record['check_sequence'] ?? 1)])) ?>)</div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.line_inspections.col_pro_no')) ?>:</strong> <span class="mono"><?= esc((string) ($record['pro_number'] ?? '-')) ?></span></div>
       </td>
       <td class="meta-box">
-        <div class="meta-title">Status &amp; Pemeriksa</div>
-        <div class="meta-row"><strong>Keputusan QC:</strong> <?= esc($result) ?></div>
-        <div class="meta-row"><strong>Inspektur QC:</strong> <?= esc((string) ($record['inspector_name'] ?? $printedBy)) ?></div>
-        <div class="meta-row"><strong>Waktu Inspeksi:</strong> <span class="mono"><?= esc($inspAtText) ?></span></div>
+        <div class="meta-title"><?= esc(lang('QualityLogistics.line_inspections.print_status_inspector')) ?></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.line_inspections.col_result')) ?>:</strong> <?= esc($result) ?></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.line_inspections.print_inspector')) ?>:</strong> <?= esc((string) ($record['inspector_name'] ?? $printedBy)) ?></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.line_inspections.print_time')) ?>:</strong> <span class="mono"><?= esc($inspAtText) ?></span></div>
       </td>
     </tr>
   </table>
@@ -72,15 +72,15 @@ $inspAtText  = formatDisplayWib((string) ($record['inspected_at'] ?? ''), 'd/m/Y
     <thead>
       <tr>
         <th style="width:28px;" class="text-center">No</th>
-        <th>Parameter Mutu</th>
-        <th>Hasil Ukur</th>
-        <th style="width:65px;" class="text-center">Status</th>
-        <th>Catatan</th>
+        <th><?= esc(lang('QualityLogistics.line_inspections.modal_detail_col_param')) ?></th>
+        <th><?= esc(lang('QualityLogistics.line_inspections.modal_detail_col_measured')) ?></th>
+        <th style="width:65px;" class="text-center"><?= esc(lang('QualityLogistics.line_inspections.col_status')) ?></th>
+        <th><?= esc(lang('QualityLogistics.line_inspections.modal_detail_col_notes')) ?></th>
       </tr>
     </thead>
     <tbody>
       <?php if ($details === []): ?>
-        <tr><td colspan="5" class="text-center" style="color:#64748b;">Detail parameter tidak tersedia.</td></tr>
+        <tr><td colspan="5" class="text-center" style="color:#64748b;"><?= esc(lang('QualityLogistics.line_inspections.print_detail_empty')) ?></td></tr>
       <?php else: ?>
         <?php foreach ($details as $idx => $d): ?>
           <?php
@@ -92,7 +92,7 @@ $inspAtText  = formatDisplayWib((string) ($record['inspected_at'] ?? ''), 'd/m/Y
             <td class="text-center"><?= $idx + 1 ?></td>
             <td><strong class="mono"><?= esc((string) ($d['param_code'] ?? '')) ?></strong> <?= esc((string) ($d['param_name'] ?? '')) ?></td>
             <td class="mono"><?= esc($valText) ?></td>
-            <td class="text-center <?= ! empty($d['is_passed']) ? 'pass' : 'fail' ?>"><?= ! empty($d['is_passed']) ? 'LULUS' : 'GAGAL' ?></td>
+            <td class="text-center <?= ! empty($d['is_passed']) ? 'pass' : 'fail' ?>"><?= esc(! empty($d['is_passed']) ? lang('QualityLogistics.line_inspections.status_pass') : lang('QualityLogistics.line_inspections.status_fail_short')) ?></td>
             <td><?= esc((string) ($d['notes'] ?? '-')) ?></td>
           </tr>
         <?php endforeach; ?>
@@ -101,14 +101,14 @@ $inspAtText  = formatDisplayWib((string) ($record['inspected_at'] ?? ''), 'd/m/Y
   </table>
 
   <div class="notes-box">
-    <strong>Catatan Temuan QC:</strong>
-    <?= esc(! empty($record['notes']) ? (string) $record['notes'] : 'Tidak ada catatan temuan.') ?>
+    <strong><?= esc(lang('QualityLogistics.line_inspections.modal_detail_findings')) ?>:</strong>
+    <?= esc(! empty($record['notes']) ? (string) $record['notes'] : lang('QualityLogistics.line_inspections.empty_notes')) ?>
   </div>
 
   <table class="sign-table">
     <tr>
       <td>
-        <div>Diperiksa Oleh,</div>
+        <div><?= esc(lang('QualityLogistics.line_inspections.print_sig_checked')) ?></div>
         <?= \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
             'wo_qc_inspections',
             (int) ($record['id'] ?? 0),
@@ -120,13 +120,13 @@ $inspAtText  = formatDisplayWib((string) ($record['inspected_at'] ?? ''), 'd/m/Y
             60
         ) ?>
         <div class="sign-name"><?= esc((string) ($record['inspector_name'] ?? $printedBy)) ?></div>
-        <div style="font-size:7pt; color:#475569; margin-top:2px;">Inspektur Quality Control</div>
+        <div style="font-size:7pt; color:#475569; margin-top:2px;"><?= esc(lang('QualityLogistics.line_inspections.print_sig_inspector_role')) ?></div>
       </td>
       <td>
-        <div>Mengetahui,</div>
+        <div><?= esc(lang('QualityLogistics.line_inspections.print_sig_ack')) ?></div>
         <div class="sign-space"></div>
         <div class="sign-name">( _____________________ )</div>
-        <div style="font-size:7pt; color:#475569; margin-top:2px;">Supervisor Produksi / PPIC</div>
+        <div style="font-size:7pt; color:#475569; margin-top:2px;"><?= esc(lang('QualityLogistics.line_inspections.print_sig_spv_role')) ?></div>
       </td>
     </tr>
   </table>

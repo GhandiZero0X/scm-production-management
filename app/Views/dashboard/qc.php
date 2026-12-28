@@ -84,13 +84,13 @@ $failOffset    = -($passDash + $holdDash);
   </div>
   <div class="jfn-page-actions">
     <a href="<?= site_url('qc/inspection-reports') ?>" class="btn-jfn-secondary">
-      Rekap Laporan QC
+      <?= esc(lang('QualityLogistics.dashboard.qc_btn_recap')) ?>
     </a>
     <a href="<?= site_url('qc/line-inspections') ?>" class="btn-jfn-primary">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
         <path d="M12 5v14M5 12h14"/>
       </svg>
-      Input Inspeksi WO
+      <?= esc(lang('QualityLogistics.dashboard.qc_btn_input_wo')) ?>
     </a>
   </div>
 </div>
@@ -99,21 +99,21 @@ $failOffset    = -($passDash + $holdDash);
 <div class="row g-3 mb-4" data-live-refresh-zone="d4-qc-dash-kpi" data-live-domain="D4">
   <div class="col-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--blue">
-      <div class="jfn-kpi-label">Inspeksi Lini WO (Hari Ini)</div>
+      <div class="jfn-kpi-label"><?= esc(lang('QualityLogistics.dashboard.qc_kpi_wo_today')) ?></div>
       <div class="jfn-kpi-value"><?= esc($kpis['wo_line_today']) ?></div>
       <div class="jfn-kpi-sub"><?= esc($kpis['wo_line_sub']) ?></div>
     </div>
   </div>
   <div class="col-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--green">
-      <div class="jfn-kpi-label">Tingkat Kelulusan (FPY)</div>
+      <div class="jfn-kpi-label"><?= esc(lang('QualityLogistics.dashboard.qc_kpi_fpy')) ?></div>
       <div class="jfn-kpi-value text-success"><?= esc($kpis['fpy_rate']) ?></div>
       <div class="jfn-kpi-sub"><?= esc($kpis['fpy_sub']) ?></div>
     </div>
   </div>
   <div class="col-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--amber">
-      <div class="jfn-kpi-label">Hold &amp; Perlu Inspeksi Ulang</div>
+      <div class="jfn-kpi-label"><?= esc(lang('QualityLogistics.dashboard.qc_kpi_hold_recheck')) ?></div>
       <div class="jfn-kpi-value"><?= esc($kpis['hold_recheck']) ?></div>
       <div class="mt-1">
         <span class="jfn-chip-warning"><?= esc($kpis['hold_recheck_sub']) ?></span>
@@ -122,7 +122,7 @@ $failOffset    = -($passDash + $holdDash);
   </div>
   <div class="col-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--red">
-      <div class="jfn-kpi-label">Reject &amp; Retur (WH-DEFECT)</div>
+      <div class="jfn-kpi-label"><?= esc(lang('QualityLogistics.dashboard.qc_kpi_reject_retur')) ?></div>
       <div class="jfn-kpi-value"><?= esc($kpis['reject_qty']) ?></div>
       <div class="jfn-kpi-sub"><?= esc($kpis['reject_sub']) ?></div>
     </div>
@@ -136,30 +136,30 @@ $failOffset    = -($passDash + $holdDash);
     <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
       <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
         <div>
-          <h2 class="h6 fw-bold mb-1">Tren Hasil Inspeksi QC (7 Hari Terakhir)</h2>
+          <h2 class="h6 fw-bold mb-1"><?= esc(lang('QualityLogistics.dashboard.qc_trend_title')) ?></h2>
           <p id="qcTrendSubtitle" class="text-muted small mb-0">
-            Perbandingan hasil Lulus (Disetujui) dan Gagal/Hold — Total: Lulus 94 • Gagal/Hold 12
+            <?= esc(lang('QualityLogistics.dashboard.qc_trend_subtitle_default')) ?>
           </p>
         </div>
-        <div class="qcd-tabs-pill" role="tablist" aria-label="Pilih Jenis Inspeksi Grafik">
-          <button type="button" id="btnTrendWo" class="qcd-tab-pill-btn is-active" role="tab" aria-selected="true">Lini WO (QCI)</button>
-          <button type="button" id="btnTrendIr" class="qcd-tab-pill-btn" role="tab" aria-selected="false">Produk Jadi (IR)</button>
+        <div class="qcd-tabs-pill" role="tablist" aria-label="<?= esc(lang('QualityLogistics.dashboard.qc_trend_tab_aria'), 'attr') ?>">
+          <button type="button" id="btnTrendWo" class="qcd-tab-pill-btn is-active" role="tab" aria-selected="true"><?= esc(lang('QualityLogistics.dashboard.qc_trend_tab_wo')) ?></button>
+          <button type="button" id="btnTrendIr" class="qcd-tab-pill-btn" role="tab" aria-selected="false"><?= esc(lang('QualityLogistics.dashboard.qc_trend_tab_ir')) ?></button>
         </div>
       </div>
 
       <div class="d-flex align-items-center gap-4 small text-muted">
         <span class="d-inline-flex align-items-center gap-2">
           <span class="qcd-legend-dot" style="background:#15803D;"></span>
-          <span>Lulus / Disetujui</span>
+          <span><?= esc(lang('QualityLogistics.dashboard.qc_legend_pass')) ?></span>
         </span>
         <span class="d-inline-flex align-items-center gap-2">
           <span class="qcd-legend-dot" style="background:#E07A15;"></span>
-          <span>Hold / Tidak Lulus</span>
+          <span><?= esc(lang('QualityLogistics.dashboard.qc_legend_fail')) ?></span>
         </span>
       </div>
 
       <div class="w-100 overflow-hidden">
-        <svg id="qcTrendSvg" viewBox="0 0 600 214" class="w-100 h-auto d-block" role="img" aria-label="Grafik batang tren hasil inspeksi QC 7 hari terakhir"></svg>
+        <svg id="qcTrendSvg" viewBox="0 0 600 214" class="w-100 h-auto d-block" role="img" aria-label="<?= esc(lang('QualityLogistics.dashboard.qc_trend_svg_aria'), 'attr') ?>"></svg>
       </div>
     </div>
   </div>
@@ -167,13 +167,13 @@ $failOffset    = -($passDash + $holdDash);
   <!-- Right Card: Dual Visual Card -->
   <div class="col-xl-5">
     <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
-      <h2 class="h6 fw-bold mb-0">Proporsi Status Inspeksi &amp; Temuan Ketidaksesuaian</h2>
+      <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.dashboard.qc_proportion_title')) ?></h2>
 
       <!-- Top Section: QC Status Donut + Legend -->
       <div>
-        <div class="fw-semibold small text-dark mb-2">Status Hasil Inspeksi QC — <?= esc($donut['period_label']) ?></div>
+        <div class="fw-semibold small text-dark mb-2"><?= esc(lang('QualityLogistics.dashboard.qc_status_period_title', ['period' => (string) $donut['period_label']])) ?></div>
         <div class="d-flex align-items-center gap-4">
-          <svg width="128" height="128" viewBox="0 0 128 128" class="flex-shrink-0" role="img" aria-label="Donut proporsi hasil inspeksi QC">
+          <svg width="128" height="128" viewBox="0 0 128 128" class="flex-shrink-0" role="img" aria-label="<?= esc(lang('QualityLogistics.dashboard.qc_donut_aria'), 'attr') ?>">
             <circle cx="64" cy="64" r="46" fill="none" stroke="#F6F4EF" stroke-width="18"></circle>
             <circle cx="64" cy="64" r="46" fill="none" stroke="#15803D" stroke-width="18"
                     stroke-dasharray="<?= $passDash ?> <?= round($circumference, 2) ?>"
@@ -185,30 +185,30 @@ $failOffset    = -($passDash + $holdDash);
                     stroke-dasharray="<?= $failDash ?> <?= round($circumference, 2) ?>"
                     stroke-dashoffset="<?= $failOffset ?>" transform="rotate(-90 64 64)"></circle>
             <text x="64" y="62" text-anchor="middle" font-size="20" font-weight="700" fill="#2B2622" font-family="Plus Jakarta Sans, sans-serif"><?= (int) $donut['total_docs'] ?></text>
-            <text x="64" y="77" text-anchor="middle" font-size="11" fill="#6B645C" font-family="Plus Jakarta Sans, sans-serif">Total Dok</text>
+            <text x="64" y="77" text-anchor="middle" font-size="11" fill="#6B645C" font-family="Plus Jakarta Sans, sans-serif"><?= esc(lang('QualityLogistics.dashboard.qc_total_docs_label')) ?></text>
           </svg>
 
           <div class="flex-grow-1 d-flex flex-column gap-2 small">
             <div class="d-flex justify-content-between align-items-center gap-2">
               <span class="d-inline-flex align-items-center gap-2 text-muted">
                 <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#15803D;"></span>
-                <span>Lulus / Terposting</span>
+                <span><?= esc(lang('QualityLogistics.dashboard.qc_legend_posted')) ?></span>
               </span>
-              <span class="fw-semibold text-dark text-nowrap"><?= (int) $donut['passed_docs'] ?> Dok (<?= (int) $donut['passed_pct'] ?>%)</span>
+              <span class="fw-semibold text-dark text-nowrap"><?= (int) $donut['passed_docs'] ?> <?= esc(lang('QualityLogistics.dashboard.qc_doc_short')) ?> (<?= (int) $donut['passed_pct'] ?>%)</span>
             </div>
             <div class="d-flex justify-content-between align-items-center gap-2">
               <span class="d-inline-flex align-items-center gap-2 text-muted">
                 <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#F9B115;"></span>
-                <span>Hold / Cek Ulang</span>
+                <span><?= esc(lang('QualityLogistics.dashboard.qc_legend_hold_recheck')) ?></span>
               </span>
-              <span class="fw-semibold text-dark text-nowrap"><?= (int) $donut['hold_docs'] ?> Dok (<?= (int) $donut['hold_pct'] ?>%)</span>
+              <span class="fw-semibold text-dark text-nowrap"><?= (int) $donut['hold_docs'] ?> <?= esc(lang('QualityLogistics.dashboard.qc_doc_short')) ?> (<?= (int) $donut['hold_pct'] ?>%)</span>
             </div>
             <div class="d-flex justify-content-between align-items-center gap-2">
               <span class="d-inline-flex align-items-center gap-2 text-muted">
                 <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#B91C1C;"></span>
-                <span>Tidak Lulus / Ditolak</span>
+                <span><?= esc(lang('QualityLogistics.dashboard.qc_legend_rejected')) ?></span>
               </span>
-              <span class="fw-semibold text-dark text-nowrap"><?= (int) $donut['failed_docs'] ?> Dok (<?= (int) $donut['failed_pct'] ?>%)</span>
+              <span class="fw-semibold text-dark text-nowrap"><?= (int) $donut['failed_docs'] ?> <?= esc(lang('QualityLogistics.dashboard.qc_doc_short')) ?> (<?= (int) $donut['failed_pct'] ?>%)</span>
             </div>
           </div>
         </div>
@@ -218,11 +218,11 @@ $failOffset    = -($passDash + $holdDash);
 
       <!-- Bottom Section: Defect Causes Stacked Bar -->
       <div>
-        <div class="fw-semibold small text-dark mb-2">Penyebab Temuan Mutu — <?= (int) $defects['total_cases'] ?> Kasus</div>
+        <div class="fw-semibold small text-dark mb-2"><?= esc(lang('QualityLogistics.dashboard.qc_defects_title', ['count' => (string) (int) $defects['total_cases']])) ?></div>
         <?php if (empty($defects['items'])) : ?>
-          <div class="small text-muted py-2">Belum ada temuan ketidaksesuaian mutu yang tercatat.</div>
+          <div class="small text-muted py-2"><?= esc(lang('QualityLogistics.dashboard.qc_defects_empty')) ?></div>
         <?php else : ?>
-          <div class="qcd-stacked-bar mb-2" role="img" aria-label="Komposisi temuan mutu">
+          <div class="qcd-stacked-bar mb-2" role="img" aria-label="<?= esc(lang('QualityLogistics.dashboard.qc_defects_bar_aria'), 'attr') ?>">
             <?php foreach ($defects['items'] as $dItem) : ?>
               <div style="width: <?= (float) $dItem['pct'] ?>%; background: <?= esc($dItem['color']) ?>;"></div>
             <?php endforeach; ?>
@@ -249,7 +249,7 @@ $failOffset    = -($passDash + $holdDash);
   <!-- Left Card: Antrean Operasional QC -->
   <div class="col-xl-6">
     <div class="jfn-card h-100 d-flex flex-column gap-3">
-      <h2 class="h6 fw-bold mb-0">Antrean Operasional QC</h2>
+      <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.dashboard.qc_queues_title')) ?></h2>
       <div class="d-flex flex-column gap-2">
         <?php foreach ($queues as $q) : ?>
           <a href="<?= esc($q['url']) ?>" class="qcd-queue-link">
@@ -267,8 +267,8 @@ $failOffset    = -($passDash + $holdDash);
   <div class="col-xl-6">
     <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h2 class="h6 fw-bold mb-0">Tingkat Kelulusan Parameter per Lini &amp; Tahap</h2>
-        <span class="jfn-chip-info">Rata-rata <?= esc($kpis['fpy_rate']) ?> • Target &ge; 90%</span>
+        <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.dashboard.qc_line_pass_title')) ?></h2>
+        <span class="jfn-chip-info"><?= esc(lang('QualityLogistics.dashboard.qc_line_pass_badge', ['rate' => (string) $kpis['fpy_rate']])) ?></span>
       </div>
 
       <div class="d-flex flex-column gap-2">
@@ -289,10 +289,10 @@ $failOffset    = -($passDash + $holdDash);
       </div>
 
       <div class="qcd-summary-strip">
-        <span><strong class="font-monospace">QCI L1–L3:</strong> <span class="text-muted"><?= esc($summaryStrip['qci']) ?></span></span>
-        <span><strong class="font-monospace">IR PRO:</strong> <span class="text-muted"><?= esc($summaryStrip['ir']) ?></span></span>
-        <span><strong class="font-monospace">IRR Retur:</strong> <span class="text-muted"><?= esc($summaryStrip['irr']) ?></span></span>
-        <span><strong class="font-monospace">Hold Aktif:</strong> <span class="text-muted"><?= esc($summaryStrip['hold']) ?></span></span>
+        <span><strong class="font-monospace"><?= esc(lang('QualityLogistics.dashboard.qc_strip_qci')) ?></strong> <span class="text-muted"><?= esc($summaryStrip['qci']) ?></span></span>
+        <span><strong class="font-monospace"><?= esc(lang('QualityLogistics.dashboard.qc_strip_ir')) ?></strong> <span class="text-muted"><?= esc($summaryStrip['ir']) ?></span></span>
+        <span><strong class="font-monospace"><?= esc(lang('QualityLogistics.dashboard.qc_strip_irr')) ?></strong> <span class="text-muted"><?= esc($summaryStrip['irr']) ?></span></span>
+        <span><strong class="font-monospace"><?= esc(lang('QualityLogistics.dashboard.qc_strip_hold')) ?></strong> <span class="text-muted"><?= esc($summaryStrip['hold']) ?></span></span>
       </div>
     </div>
   </div>
@@ -304,5 +304,10 @@ $failOffset    = -($passDash + $holdDash);
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
+<script>
+window.QC_DASH_I18N = <?= json_encode([
+    'doc_short' => lang('QualityLogistics.dashboard.qc_doc_short'),
+], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+</script>
 <script src="<?= base_url('assets/js/qc-dashboard.js') ?>"></script>
 <?= $this->endSection() ?>
