@@ -69,18 +69,18 @@ class DoDispatchController extends BaseController
         $sidebar  = $this->resolveSidebar($roleCode);
 
         $breadcrumbs = [
-            ['label' => 'Pengiriman & Retur', 'url' => $dashUrl],
+            ['label' => lang('Warehouse.do_dispatch.bc_group'), 'url' => $dashUrl],
             [
-                'label' => 'Barang Keluar DO',
+                'label' => lang('Warehouse.do_dispatch.bc_label'),
                 'url'   => $tab === 'history' ? site_url('warehouse/do-dispatch?tab=queue') : null,
             ],
         ];
         if ($tab === 'history') {
-            $breadcrumbs[] = ['label' => 'Riwayat Pengeluaran DO', 'url' => null];
+            $breadcrumbs[] = ['label' => lang('Warehouse.do_dispatch.bc_history'), 'url' => null];
         }
 
         return view('warehouse/do_dispatch/index', [
-            'title'        => 'Barang Keluar DO - PT Jatim Food Nusantara',
+            'title'        => lang('Warehouse.do_dispatch.index_page_title'),
             'userName'     => session()->get('full_name'),
             'roleCode'     => $roleCode,
             'userRole'     => session()->get('role_name'),
@@ -108,14 +108,14 @@ class DoDispatchController extends BaseController
     {
         $data = Services::doDispatch()->getProcessFormData($id);
         if ($data === null) {
-            throw PageNotFoundException::forPageNotFound("Dokumen Delivery Order #{$id} tidak ditemukan.");
+            throw PageNotFoundException::forPageNotFound(lang('Warehouse.do_dispatch.flash_not_found', ['id' => $id]));
         }
 
         if (! empty($data['already_dispatched'])) {
             $doNum = (string) ($data['do']['do_number'] ?? '');
 
             return redirect()->to(site_url("warehouse/do-dispatch/{$id}"))
-                ->with('info', "Dokumen {$doNum} sudah berstatus {$data['do']['status']}.");
+                ->with('info', lang('Warehouse.do_dispatch.flash_already_disp', ['doc' => $doNum, 'status' => $data['do']['status']]));
         }
 
         $do       = $data['do'];
@@ -124,7 +124,7 @@ class DoDispatchController extends BaseController
         $sidebar  = $this->resolveSidebar($roleCode);
 
         return view('warehouse/do_dispatch/process', [
-            'title'        => 'Picking & Posting Barang Keluar DO — ' . $do['do_number'] . ' - PT Jatim Food Nusantara',
+            'title'        => lang('Warehouse.do_dispatch.process_page_title', ['do' => $do['do_number']]),
             'userName'     => session()->get('full_name'),
             'roleCode'     => $roleCode,
             'userRole'     => session()->get('role_name'),
@@ -134,8 +134,8 @@ class DoDispatchController extends BaseController
             'badges'       => $sidebar['badges'],
             'notifCount'   => $sidebar['notif_count'],
             'breadcrumbs'  => [
-                ['label' => 'Barang Keluar DO', 'url' => site_url('warehouse/do-dispatch')],
-                ['label' => 'Proses ' . $do['do_number'], 'url' => null],
+                ['label' => lang('Warehouse.do_dispatch.bc_label'), 'url' => site_url('warehouse/do-dispatch')],
+                ['label' => lang('Warehouse.do_dispatch.bc_process', ['do' => $do['do_number']]), 'url' => null],
             ],
             'data'         => $data,
         ]);
@@ -175,7 +175,7 @@ class DoDispatchController extends BaseController
 
             $response = $this->apiSuccess(
                 $posted,
-                "Barang Keluar DO {$posted['do_number']} berhasil diposting.",
+                lang('Warehouse.do_dispatch.flash_posted', ['doc' => $posted['do_number']]),
                 200,
                 'D2'
             );
@@ -195,7 +195,7 @@ class DoDispatchController extends BaseController
     {
         $detail = Services::doDispatch()->getDispatchDetail($id);
         if ($detail === null) {
-            throw PageNotFoundException::forPageNotFound("Dokumen Delivery Order #{$id} tidak ditemukan.");
+            throw PageNotFoundException::forPageNotFound(lang('Warehouse.do_dispatch.flash_not_found', ['id' => $id]));
         }
 
         $roleCode = (string) session()->get('role_code');
@@ -203,11 +203,11 @@ class DoDispatchController extends BaseController
             $doNum = (string) ($detail['do']['do_number'] ?? '');
             if ($roleCode === 'warehouse') {
                 return redirect()->to(site_url("warehouse/do-dispatch/{$id}/process"))
-                    ->with('info', "Dokumen {$doNum} masih berstatus Siap Kirim dan perlu diproses terlebih dahulu.");
+                    ->with('info', lang('Warehouse.do_dispatch.flash_still_ready_wh', ['doc' => $doNum]));
             }
 
             return redirect()->to(site_url('warehouse/do-dispatch'))
-                ->with('info', "Dokumen {$doNum} masih berstatus Siap Kirim.");
+                ->with('info', lang('Warehouse.do_dispatch.flash_still_ready', ['doc' => $doNum]));
         }
 
         $dashUrl = (new RoleDashboardService())->urlForRole($roleCode);
@@ -215,7 +215,7 @@ class DoDispatchController extends BaseController
         $do      = $detail['do'];
 
         return view('warehouse/do_dispatch/show', [
-            'title'        => 'Detail Pengeluaran DO ' . $do['do_number'] . ' - PT Jatim Food Nusantara',
+            'title'        => lang('Warehouse.do_dispatch.show_page_title', ['do' => $do['do_number']]),
             'userName'     => session()->get('full_name'),
             'roleCode'     => $roleCode,
             'userRole'     => session()->get('role_name'),
@@ -225,8 +225,8 @@ class DoDispatchController extends BaseController
             'badges'       => $sidebar['badges'],
             'notifCount'   => $sidebar['notif_count'],
             'breadcrumbs'  => [
-                ['label' => 'Barang Keluar DO', 'url' => site_url('warehouse/do-dispatch')],
-                ['label' => 'Riwayat', 'url' => site_url('warehouse/do-dispatch?tab=history')],
+                ['label' => lang('Warehouse.do_dispatch.bc_label'), 'url' => site_url('warehouse/do-dispatch')],
+                ['label' => lang('Warehouse.do_dispatch.bc_history_short'), 'url' => site_url('warehouse/do-dispatch?tab=history')],
                 ['label' => $do['do_number'], 'url' => null],
             ],
             'detail'       => $detail,

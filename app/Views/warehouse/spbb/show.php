@@ -74,28 +74,28 @@ if ($isPro) {
 <div class="jfn-page-header">
   <div class="d-flex flex-wrap align-items-center gap-2">
     <?php if ($isPro): ?>
-      <h1 class="jfn-h1">Pratinjau Cetak SPBB &mdash; <?= esc($pro['pro_number']) ?></h1>
-      <span class="jfn-chip jfn-chip-amber">Gabungan <?= $proCount ?> SPBB (Semua WO)</span>
+      <h1 class="jfn-h1"><?= esc(lang('Warehouse.spbb.show_heading', ['doc' => $pro['pro_number']])) ?></h1>
+      <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.spbb.show_badge_pro', ['count' => $proCount])) ?></span>
     <?php elseif ($isProOrigin): ?>
-      <h1 class="jfn-h1">Pratinjau Cetak SPBB &mdash; <?= esc($pro['pro_number']) ?></h1>
-      <span class="jfn-chip jfn-chip-amber"><?= $proCount ?> Lembar Satuan (Per SPBB)</span>
+      <h1 class="jfn-h1"><?= esc(lang('Warehouse.spbb.show_heading', ['doc' => $pro['pro_number']])) ?></h1>
+      <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.spbb.show_badge_per_spbb', ['count' => $proCount])) ?></span>
     <?php else: ?>
-      <h1 class="jfn-h1">Pratinjau Cetak SPBB &mdash; <?= esc($spbb['spbb_number']) ?></h1>
+      <h1 class="jfn-h1"><?= esc(lang('Warehouse.spbb.show_heading', ['doc' => $spbb['spbb_number']])) ?></h1>
       <span class="jfn-chip <?= esc($spbbTypeClass) ?>"><?= esc($spbbTypeLabel) ?></span>
     <?php endif; ?>
-    <span class="jfn-chip jfn-chip-green">Posted / Selesai</span>
+    <span class="jfn-chip jfn-chip-green"><?= esc(lang('Warehouse.spbb.show_badge_posted')) ?></span>
   </div>
 
   <div class="jfn-page-actions">
     <a href="<?= site_url('warehouse/spbb?tab=history') ?>" class="btn-jfn-secondary">
-      &larr; Kembali
+      <?= esc(lang('Warehouse.spbb.back_btn')) ?>
     </a>
     <?php if (($roleCode ?? '') === 'warehouse'): ?>
       <a href="<?= esc($exportUrl) ?>" class="btn-jfn-primary">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/>
         </svg>
-        <span>Export PDF</span>
+        <span><?= esc(lang('Common.actions.export_pdf')) ?></span>
       </a>
     <?php endif; ?>
   </div>
@@ -114,30 +114,30 @@ if ($isPro) {
 <?php endif; ?>
 
 <!-- 2. TOP METADATA & MODE SWITCHER CARD -->
-<section class="jfn-info-card mb-3 jfn-no-print" aria-label="Mode Cetak & Metadata SPBB">
+<section class="jfn-info-card mb-3 jfn-no-print" aria-label="<?= esc(lang('Warehouse.spbb.show_preview_title'), 'attr') ?>">
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 mb-3 border-bottom">
-    <div class="jfn-spbb-mode-pill" role="tablist" aria-label="Mode Pratinjau Cetak SPBB">
+    <div class="jfn-spbb-mode-pill" role="tablist" aria-label="<?= esc(lang('Warehouse.spbb.show_preview_title'), 'attr') ?>">
       <a href="<?= site_url("warehouse/spbb/{$spbbId}?mode=pro{$originQuery}") ?>"
          role="tab"
          aria-selected="<?= $isPro ? 'true' : 'false' ?>"
          class="jfn-spbb-mode-tab <?= $isPro ? 'is-active' : '' ?>">
-        Rekap Gabungan 1 PRO (Semua WO)
+        <?= esc(lang('Warehouse.spbb.show_tab_pro')) ?>
       </a>
       <a href="<?= site_url("warehouse/spbb/{$spbbId}?mode=single{$originQuery}") ?>"
          role="tab"
          aria-selected="<?= ! $isPro ? 'true' : 'false' ?>"
          class="jfn-spbb-mode-tab <?= ! $isPro ? 'is-active' : '' ?>">
-        Dokumen Satuan (Per SPBB)
+        <?= esc(lang('Warehouse.spbb.show_tab_single')) ?>
       </a>
     </div>
 
     <?php if ($isPro): ?>
       <span class="jfn-caption">
-        Seluruh pengeluaran bahan baku pada PRO ini digabung dalam 1 lembar tanda tangan.
+        <?= esc(lang('Warehouse.spbb.show_pro_hint')) ?>
       </span>
     <?php else: ?>
       <div class="d-flex align-items-center gap-2">
-        <label for="selectSpbbDoc" class="jfn-caption fw-semibold mb-0 jfn-nowrap">Pilih SPBB:</label>
+        <label for="selectSpbbDoc" class="jfn-caption fw-semibold mb-0 jfn-nowrap"><?= esc(lang('Warehouse.spbb.show_select_spbb')) ?></label>
         <select id="selectSpbbDoc" class="form-select form-select-sm jfn-mono" data-jfn-native="true" style="min-width:260px;">
           <?php foreach ($selectorRows as $sel): ?>
             <option value="<?= site_url('warehouse/spbb/' . (int) $sel['spbb_id'] . '?mode=single' . $originQuery) ?>"
@@ -153,32 +153,32 @@ if ($isPro) {
   <?php if ($isPro): ?>
     <div class="row g-3">
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="jfn-kv-label">No. PRO</div>
+        <div class="jfn-kv-label"><?= esc(lang('Warehouse.spbb.col_pro_no')) ?></div>
         <div class="jfn-kv-value jfn-mono fw-semibold"><?= esc($pro['pro_number']) ?></div>
       </div>
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="jfn-kv-label">Produk Target</div>
+        <div class="jfn-kv-label"><?= esc(lang('Warehouse.spbb.field_target_product')) ?></div>
         <div class="jfn-kv-value fw-semibold">
           <?= esc($pro['fg_code'] . ' • ' . $pro['fg_name']) ?> (<?= esc(number_format((float) $pro['pro_qty_target'], 0, ',', '.')) ?> PCS)
         </div>
       </div>
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="jfn-kv-label">Cakupan WO</div>
+        <div class="jfn-kv-label"><?= esc(lang('Warehouse.spbb.show_wo_scope')) ?></div>
         <div class="jfn-kv-value fw-semibold"><?= esc($pro['wo_scope_label'] . ' (' . $proCount . ' SPBB)') ?></div>
       </div>
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="jfn-kv-label">Periode Pengeluaran</div>
+        <div class="jfn-kv-label"><?= esc(lang('Warehouse.spbb.show_issue_period')) ?></div>
         <div class="jfn-kv-value fw-semibold"><?= esc($periodText . ' • ' . $signers['warehouse']) ?></div>
       </div>
     </div>
   <?php else: ?>
     <div class="row g-3">
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="jfn-kv-label">No. PRO</div>
+        <div class="jfn-kv-label"><?= esc(lang('Warehouse.spbb.col_pro_no')) ?></div>
         <div class="jfn-kv-value jfn-mono fw-semibold"><?= esc($pro['pro_number']) ?></div>
       </div>
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="jfn-kv-label">No. WO &amp; Level</div>
+        <div class="jfn-kv-label"><?= esc(lang('Warehouse.spbb.show_wo_level')) ?></div>
         <div class="jfn-kv-value">
           <span class="jfn-mono fw-semibold"><?= esc($spbb['wo_number']) ?></span>
           <span class="jfn-caption">(<?= esc($spbb['wo_type'] . ' ' . $spbb['level_name']) ?>)</span>
@@ -186,24 +186,24 @@ if ($isPro) {
       </div>
       <div class="col-12 col-sm-6 col-xl-3">
         <?php if ($spbb['spbb_type'] === 'LANJUTAN'): ?>
-          <div class="jfn-kv-label">SPBB Induk</div>
+          <div class="jfn-kv-label"><?= esc(lang('Warehouse.spbb.col_parent_spbb')) ?></div>
           <div class="jfn-kv-value">
             <span class="jfn-doc-pill jfn-doc-ret"><?= esc((string) ($spbb['parent_spbb_number'] ?? '-')) ?></span>
           </div>
         <?php else: ?>
-          <div class="jfn-kv-label">Produk Target</div>
+          <div class="jfn-kv-label"><?= esc(lang('Warehouse.spbb.field_target_product')) ?></div>
           <div class="jfn-kv-value fw-semibold"><?= esc($pro['fg_code'] . ' • ' . $pro['fg_name']) ?></div>
         <?php endif; ?>
       </div>
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="jfn-kv-label">Waktu Posting &amp; Petugas</div>
+        <div class="jfn-kv-label"><?= esc(lang('Warehouse.spbb.show_posted_actor')) ?></div>
         <div class="jfn-kv-value fw-semibold"><?= esc($fmtDate($spbb['posted_at'], true) . ' • ' . ($spbb['posted_by_name'] ?? '-')) ?></div>
       </div>
     </div>
 
     <?php if (! empty($spbb['request_notes'])): ?>
       <div class="mt-3 px-3 py-2 border" style="background-color: var(--bg-surface-alt); border-radius: 4px; font-size:14px;">
-        <strong><?= $spbb['spbb_type'] === 'LANJUTAN' ? 'Alasan SPBB Lanjutan:' : 'Catatan:' ?></strong>
+        <strong><?= esc($spbb['spbb_type'] === 'LANJUTAN' ? lang('Warehouse.spbb.show_reason_lanjutan') : lang('Warehouse.spbb.show_note_label')) ?></strong>
         <?= esc($spbb['request_notes']) ?>
       </div>
     <?php endif; ?>
@@ -211,17 +211,17 @@ if ($isPro) {
 </section>
 
 <!-- 3. MAIN CARD — Official A4 Paper Print Preview -->
-<section class="jfn-card" aria-label="Pratinjau Cetak PDF">
+<section class="jfn-card" aria-label="<?= esc(lang('Warehouse.spbb.show_preview_title'), 'attr') ?>">
   <div class="jfn-a4-stage">
     <div class="w-100 d-flex flex-wrap align-items-center justify-content-between jfn-no-print" style="max-width:920px;">
-      <h2 class="jfn-h3">Pratinjau Cetak PDF</h2>
+      <h2 class="jfn-h3"><?= esc(lang('Warehouse.spbb.show_preview_title')) ?></h2>
       <span class="jfn-caption">
         <?php if ($isPro): ?>
-          Format Resmi A4 Portrait &bull; Rekap 1 PRO
+          <?= esc(lang('Warehouse.spbb.show_format_pro')) ?>
         <?php elseif ($isProOrigin): ?>
-          Format Resmi A4 Portrait &bull; Export PDF mengunduh <?= $proCount ?> SPBB terpisah per lembar
+          <?= esc(lang('Warehouse.spbb.show_format_per_spbb', ['count' => $proCount])) ?>
         <?php else: ?>
-          Format Resmi A4 Portrait &bull; Dokumen Satuan
+          <?= esc(lang('Warehouse.spbb.show_format_single')) ?>
         <?php endif; ?>
       </span>
     </div>
@@ -233,17 +233,17 @@ if ($isPro) {
           <img src="<?= esc($logoUrl) ?>" alt="Logo PT Jatim Food Nusantara" width="52" height="52" style="width:52px;height:52px;object-fit:contain;flex-shrink:0;">
           <div>
             <div class="jfn-h3" style="letter-spacing:-0.01em;">PT JATIM FOOD NUSANTARA</div>
-            <div class="jfn-caption" style="font-size:13px;">Divisi Gudang &amp; Inventaris</div>
+            <div class="jfn-caption" style="font-size:13px;"><?= esc(lang('Warehouse.spbb.pdf_division')) ?></div>
           </div>
         </div>
 
         <div class="text-end">
           <div class="jfn-h3">
-            <?= $isPro ? 'REKAP SURAT PENGELUARAN BAHAN BAKU' : 'SURAT PENGELUARAN BAHAN BAKU' ?>
+            <?= esc($isPro ? lang('Warehouse.spbb.pdf_title_recap') : lang('Warehouse.spbb.pdf_title_single')) ?>
           </div>
           <div class="jfn-mono fw-semibold"><?= esc($isPro ? $pro['pro_number'] : $spbb['spbb_number']) ?></div>
           <div class="fw-semibold" style="font-size:12px;color:#B45309;">
-            <?= $isPro ? 'GABUNGAN SEMUA LEVEL WO' : ('TIPE: ' . esc($spbbTypeLabel)) ?>
+            <?= esc($isPro ? lang('Warehouse.spbb.pdf_badge_recap') : lang('Warehouse.spbb.pdf_badge_single', ['type' => $spbbTypeLabel])) ?>
           </div>
         </div>
       </div>
@@ -254,36 +254,36 @@ if ($isPro) {
       <div class="row g-3" style="font-size:13.5px;">
         <?php if ($isPro): ?>
           <div class="col-12 col-md-6 d-flex flex-column gap-1">
-            <div><span class="text-secondary">No. PRO:</span> <strong class="jfn-mono"><?= esc($pro['pro_number']) ?></strong></div>
-            <div><span class="text-secondary">Produk Jadi:</span> <strong><?= esc($pro['fg_code'] . ' • ' . $pro['fg_name']) ?></strong></div>
-            <div><span class="text-secondary">Target Produksi:</span> <strong class="jfn-num"><?= esc($fmtQty($pro['pro_qty_target'])) ?> PCS</strong></div>
+            <div><span class="text-secondary"><?= esc(lang('Warehouse.spbb.col_pro_no')) ?>:</span> <strong class="jfn-mono"><?= esc($pro['pro_number']) ?></strong></div>
+            <div><span class="text-secondary"><?= esc(lang('Warehouse.spbb.pdf_fg_label')) ?></span> <strong><?= esc($pro['fg_code'] . ' • ' . $pro['fg_name']) ?></strong></div>
+            <div><span class="text-secondary"><?= esc(lang('Warehouse.spbb.pdf_target_label')) ?></span> <strong class="jfn-num"><?= esc($fmtQty($pro['pro_qty_target'])) ?> PCS</strong></div>
           </div>
           <div class="col-12 col-md-6 d-flex flex-column gap-1 text-md-end">
-            <div><span class="text-secondary">Total Dokumen SPBB:</span> <strong><?= $proCount ?> Dokumen</strong></div>
-            <div><span class="text-secondary">Periode Posting:</span> <strong><?= esc($periodText) ?></strong></div>
-            <div><span class="text-secondary">Gudang Asal:</span> <strong class="jfn-mono">WH-RM</strong></div>
+            <div><span class="text-secondary"><?= esc(lang('Warehouse.spbb.pdf_total_docs_label')) ?></span> <strong><?= esc(lang('Warehouse.spbb.pdf_total_docs_val', ['count' => $proCount])) ?></strong></div>
+            <div><span class="text-secondary"><?= esc(lang('Warehouse.spbb.pdf_posting_period')) ?></span> <strong><?= esc($periodText) ?></strong></div>
+            <div><span class="text-secondary"><?= esc(lang('Warehouse.spbb.pdf_origin_wh')) ?></span> <strong class="jfn-mono">WH-RM</strong></div>
           </div>
         <?php else: ?>
           <div class="col-12 col-md-6 d-flex flex-column gap-1">
-            <div><span class="text-secondary">No. PRO:</span> <strong class="jfn-mono"><?= esc($pro['pro_number']) ?></strong></div>
+            <div><span class="text-secondary"><?= esc(lang('Warehouse.spbb.col_pro_no')) ?>:</span> <strong class="jfn-mono"><?= esc($pro['pro_number']) ?></strong></div>
             <div>
-              <span class="text-secondary">No. WO:</span>
+              <span class="text-secondary"><?= esc(lang('Warehouse.spbb.col_wo_no')) ?>:</span>
               <strong class="jfn-mono"><?= esc($spbb['wo_number']) ?></strong>
               <span>(<?= esc($spbb['level_name']) ?>)</span>
             </div>
             <?php if ($spbb['spbb_type'] === 'LANJUTAN'): ?>
-              <div><span class="text-secondary">SPBB Induk:</span> <strong class="jfn-mono"><?= esc((string) ($spbb['parent_spbb_number'] ?? '-')) ?></strong></div>
+              <div><span class="text-secondary"><?= esc(lang('Warehouse.spbb.pdf_parent_spbb')) ?></span> <strong class="jfn-mono"><?= esc((string) ($spbb['parent_spbb_number'] ?? '-')) ?></strong></div>
             <?php else: ?>
-              <div><span class="text-secondary">Pemohon:</span> <strong><?= esc((string) ($spbb['requested_by_name'] ?? '-')) ?></strong></div>
+              <div><span class="text-secondary"><?= esc(lang('Warehouse.spbb.pdf_requester')) ?></span> <strong><?= esc((string) ($spbb['requested_by_name'] ?? '-')) ?></strong></div>
             <?php endif; ?>
           </div>
           <div class="col-12 col-md-6 d-flex flex-column gap-1 text-md-end">
-            <div><span class="text-secondary">Tanggal Posting:</span> <strong><?= esc($fmtDate($spbb['posted_at'], true)) ?></strong></div>
+            <div><span class="text-secondary"><?= esc(lang('Warehouse.spbb.pdf_posting_date')) ?></span> <strong><?= esc($fmtDate($spbb['posted_at'], true)) ?></strong></div>
             <div>
-              <span class="text-secondary">Alur Gudang:</span>
+              <span class="text-secondary"><?= esc(lang('Warehouse.spbb.pdf_wh_flow')) ?></span>
               <strong class="jfn-mono">WH-RM &rarr; WH-PROD</strong>
             </div>
-            <div><span class="text-secondary">Produk Target:</span> <strong><?= esc($pro['fg_code'] . ' • ' . $pro['fg_name']) ?></strong></div>
+            <div><span class="text-secondary"><?= esc(lang('Warehouse.spbb.pdf_target_prod')) ?></span> <strong><?= esc($pro['fg_code'] . ' • ' . $pro['fg_name']) ?></strong></div>
           </div>
         <?php endif; ?>
       </div>
@@ -295,24 +295,24 @@ if ($isPro) {
             <?php if ($isPro): ?>
               <tr>
                 <th>No</th>
-                <th>No. SPBB &amp; Tipe</th>
-                <th>Level WO</th>
-                <th>Bahan / Item</th>
-                <th>Batch/Lot &amp; Exp</th>
-                <th>Alur &amp; Lokasi</th>
-                <th class="jfn-num">Kuantitas Keluar</th>
-                <th>Satuan</th>
+                <th><?= esc(lang('Warehouse.spbb.pdf_col_spbb_type')) ?></th>
+                <th><?= esc(lang('Warehouse.spbb.col_wo_level')) ?></th>
+                <th><?= esc(lang('Warehouse.spbb.col_item')) ?></th>
+                <th><?= esc(lang('Warehouse.spbb.pdf_col_batch_exp')) ?></th>
+                <th><?= esc(lang('Warehouse.spbb.pdf_col_flow_loc')) ?></th>
+                <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_qty_out')) ?></th>
+                <th><?= esc(lang('Warehouse.spbb.col_unit')) ?></th>
               </tr>
             <?php else: ?>
               <tr>
                 <th>No</th>
-                <th>Bahan Baku</th>
-                <th>Batch/Lot</th>
-                <th>Tanggal Kedaluwarsa</th>
-                <th>Asal (WH-RM)</th>
-                <th>Tujuan (WH-PROD)</th>
-                <th class="jfn-num">Kuantitas Keluar</th>
-                <th>Satuan</th>
+                <th><?= esc(lang('Warehouse.spbb.pdf_col_raw_material')) ?></th>
+                <th><?= esc(lang('Warehouse.dashboard.col_batch_lot')) ?></th>
+                <th><?= esc(lang('Warehouse.spbb.col_expiry')) ?></th>
+                <th><?= esc(lang('Warehouse.spbb.pdf_col_origin')) ?></th>
+                <th><?= esc(lang('Warehouse.spbb.pdf_col_dest')) ?></th>
+                <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_qty_out')) ?></th>
+                <th><?= esc(lang('Warehouse.spbb.col_unit')) ?></th>
               </tr>
             <?php endif; ?>
           </thead>
@@ -325,7 +325,7 @@ if ($isPro) {
                   <td>
                     <div class="jfn-mono fw-semibold jfn-nowrap"><?= esc($crow['spbb_number']) ?></div>
                     <span class="jfn-chip <?= esc($ctClass) ?> mt-1" style="font-size:12px;padding:2px 7px;">
-                      <?= esc($ctLabel) ?><?= ! empty($crow['parent_spbb_number']) ? ' • Induk: ' . esc($crow['parent_spbb_number']) : '' ?>
+                      <?= esc($ctLabel) ?><?= ! empty($crow['parent_spbb_number']) ? ' • ' . esc(lang('Warehouse.spbb.pdf_parent_prefix')) . ' ' . esc($crow['parent_spbb_number']) : '' ?>
                     </span>
                   </td>
                   <td>
@@ -372,14 +372,14 @@ if ($isPro) {
         <div class="px-3 py-2 rounded border" style="background-color: var(--jfn-surface-subtle); font-size:12.5px;">
           <?php foreach ($pro['notes'] as $n): ?>
             <div>
-              <strong>Catatan <?= esc($n['spbb_type']) ?> (<span class="jfn-mono"><?= esc($n['spbb_number']) ?></span>):</strong>
+              <strong><?= esc(lang('Warehouse.spbb.pdf_notes_recap', ['type' => $n['spbb_type']])) ?> (<span class="jfn-mono"><?= esc($n['spbb_number']) ?></span>):</strong>
               <?= esc($n['notes']) ?>
             </div>
           <?php endforeach; ?>
         </div>
       <?php elseif (! $isPro && ! empty($spbb['request_notes'])): ?>
         <div class="px-3 py-2 rounded border" style="background-color: var(--jfn-surface-subtle); font-size:12.5px;">
-          <strong>Catatan Pengeluaran:</strong> <?= esc($spbb['request_notes']) ?>
+          <strong><?= esc(lang('Warehouse.spbb.pdf_notes_issue')) ?></strong> <?= esc($spbb['request_notes']) ?>
         </div>
       <?php endif; ?>
 
@@ -400,17 +400,17 @@ if ($isPro) {
             $hasProdSpbb = true;
         }
         $recapSigners = [
-            ['label' => 'Diserahkan Oleh (Gudang)', 'name' => (string) ($signers['warehouse'] ?? 'Staf Gudang')],
+            ['label' => lang('Warehouse.spbb.pdf_sig_wh'), 'name' => (string) ($signers['warehouse'] ?? lang('Warehouse.spbb.pdf_sig_unit_wh'))],
         ];
         if ($hasProdSpbb) {
-            $recapSigners[] = ['label' => 'Diterima Oleh (Produksi)', 'name' => (string) ($signers['production'] ?? 'Staf Produksi')];
+            $recapSigners[] = ['label' => lang('Warehouse.spbb.pdf_sig_prod'), 'name' => (string) ($signers['production'] ?? lang('Warehouse.spbb.pdf_sig_unit_prod'))];
         }
         if ($hasQcSpbb) {
             $rawQcName = trim((string) ($signers['qc'] ?? ''));
             $qcDisplay = ($rawQcName === '' || strtolower($rawQcName) === 'tim qc' || strtolower($rawQcName) === 'tim quality control')
-                ? 'Tim Quality Control'
+                ? lang('Warehouse.spbb.pdf_sig_unit_qc')
                 : $rawQcName;
-            $recapSigners[] = ['label' => 'Diterima Oleh (Tim QC)', 'name' => $qcDisplay];
+            $recapSigners[] = ['label' => lang('Warehouse.spbb.pdf_sig_qc'), 'name' => $qcDisplay];
         }
         $sigColClass = count($recapSigners) === 3 ? 'col-sm-4' : 'col-sm-6';
         ?>
@@ -425,12 +425,12 @@ if ($isPro) {
       <?php else: ?>
         <div class="row g-4 pt-4 text-center">
           <div class="col-12 col-sm-6 d-flex flex-column align-items-center gap-5">
-            <span class="text-secondary" style="font-size:13px;">Diserahkan Oleh (Gudang)</span>
+            <span class="text-secondary" style="font-size:13px;"><?= esc(lang('Warehouse.spbb.pdf_sig_wh')) ?></span>
             <div class="jfn-a4-signature-line"><?= esc((string) ($spbb['posted_by_name'] ?? $signers['warehouse'])) ?></div>
           </div>
           <div class="col-12 col-sm-6 d-flex flex-column align-items-center gap-5">
             <span class="text-secondary" style="font-size:13px;">
-              Diterima Oleh (Produksi)
+              <?= esc(lang('Warehouse.spbb.pdf_sig_prod')) ?>
             </span>
             <div class="jfn-a4-signature-line"><?= esc((string) ($spbb['requested_by_name'] ?? $signers['production'])) ?></div>
           </div>
@@ -439,7 +439,7 @@ if ($isPro) {
 
       <!-- Print Footer -->
       <div class="border-top pt-2 jfn-caption">
-        Dicetak oleh: <?= esc((string) ($userName ?? $signers['warehouse'])) ?> &bull; <?= esc((string) ($preview['printed_at'] ?? '')) ?>
+        <?= esc(lang('Warehouse.spbb.pdf_printed_by')) ?> <?= esc((string) ($userName ?? $signers['warehouse'])) ?> &bull; <?= esc((string) ($preview['printed_at'] ?? '')) ?>
       </div>
     </article>
   </div>

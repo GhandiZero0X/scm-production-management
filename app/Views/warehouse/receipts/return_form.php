@@ -43,6 +43,16 @@ $formConfig = [
     'salesReturnId'   => (int) ($ret['sales_return_id'] ?? $ret['id'] ?? 0),
     'previewRrNumber' => $rrPreview,
     'previewBatchNo'  => $bthPreview,
+    'i18n'            => [
+        'dateReq'       => lang('Warehouse.receipts.js_rr_date_req'),
+        'qtyInvalid'    => lang('Warehouse.receipts.js_rr_qty_invalid'),
+        'expReq'        => lang('Warehouse.receipts.js_rr_exp_req'),
+        'locReq'        => lang('Warehouse.receipts.js_rr_loc_req'),
+        'confirmTitle'  => lang('Warehouse.receipts.js_rr_confirm_title'),
+        'confirmMsg'    => lang('Warehouse.receipts.js_rr_confirm_msg'),
+        'confirmOk'     => lang('Warehouse.receipts.js_rr_confirm_ok'),
+        'postedSuccess' => lang('Warehouse.receipts.js_rr_posted'),
+    ],
 ];
 ?>
 
@@ -56,28 +66,28 @@ $formConfig = [
 <!-- 1. Page Header -->
 <div class="jfn-page-header">
   <div class="d-flex flex-wrap align-items-center gap-2">
-    <h1 class="jfn-h1">Penerimaan Fisik Retur &mdash; <?= esc($rrPreview) ?></h1>
+    <h1 class="jfn-h1"><?= esc(lang('Warehouse.receipts.return_form_heading', ['doc' => $rrPreview])) ?></h1>
     <span class="jfn-chip jfn-chip-green">Ref: <?= esc((string) ($ret['return_number'] ?? '')) ?></span>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('warehouse/receipts?tab=return_queue') ?>" class="btn-jfn-secondary">&larr; Kembali</a>
+    <a href="<?= site_url('warehouse/receipts?tab=return_queue') ?>" class="btn-jfn-secondary"><?= esc(lang('Warehouse.spbb.back_btn')) ?></a>
   </div>
 </div>
 
 <form id="returnReceiptForm" novalidate>
   <!-- 2. Panel 1 — Data Penerimaan Retur -->
-  <section class="jfn-info-card mb-3" aria-label="Data Penerimaan Retur">
+  <section class="jfn-info-card mb-3" aria-label="<?= esc(lang('Warehouse.receipts.return_form_sec1_title'), 'attr') ?>">
     <div class="jfn-card-header">
       <h2 class="jfn-section-title">
         <span class="jfn-step-num" aria-hidden="true">1</span>
-        <span>Data Dokumen Penerimaan Retur</span>
+        <span><?= esc(lang('Warehouse.receipts.return_form_sec1_title')) ?></span>
       </h2>
     </div>
 
     <!-- Row 1: 3-Column Form Grid -->
     <div class="row g-3 mb-3">
       <div class="col-12 col-md-4">
-        <label class="form-label jfn-label">Nomor Return Receipt</label>
+        <label class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.return_form_rr_no')) ?></label>
         <div class="jfn-locked-field">
           <div class="jfn-locked-field-left">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary flex-shrink-0" aria-hidden="true">
@@ -85,13 +95,13 @@ $formConfig = [
             </svg>
             <span class="jfn-mono fw-semibold text-truncate"><?= esc($rrPreview) ?></span>
           </div>
-          <span class="jfn-chip jfn-chip-amber flex-shrink-0">Otomatis</span>
+          <span class="jfn-chip jfn-chip-amber flex-shrink-0"><?= esc(lang('Warehouse.receiving.badge_auto')) ?></span>
         </div>
       </div>
 
       <div class="col-12 col-md-4">
-        <label class="form-label jfn-label">Gudang Tujuan</label>
-        <div class="jfn-locked-field jfn-locked-field--danger" title="Barang retur defect wajib masuk WH-DEFECT">
+        <label class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.return_form_dest_wh')) ?></label>
+        <div class="jfn-locked-field jfn-locked-field--danger" title="<?= esc(lang('Warehouse.receipts.return_form_dest_hint'), 'attr') ?>">
           <div class="jfn-locked-field-left">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-danger flex-shrink-0" aria-hidden="true">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
@@ -102,7 +112,7 @@ $formConfig = [
       </div>
 
       <div class="col-12 col-md-4">
-        <label for="inputRrReceiptDate" class="form-label jfn-label jfn-required">Tanggal Terima</label>
+        <label for="inputRrReceiptDate" class="form-label jfn-label jfn-required"><?= esc(lang('Warehouse.receipts.ir_form_receipt_date')) ?></label>
         <input type="date" id="inputRrReceiptDate" name="receipt_date" class="form-control" value="<?= esc((string) ($data['default_receipt_date'] ?? todayWib())) ?>" required>
       </div>
     </div>
@@ -111,17 +121,17 @@ $formConfig = [
     <div class="jfn-ref-strip mb-3">
       <div class="row g-3">
         <div class="col-12 col-md-4">
-          <div class="jfn-kv-label">No. Retur Acuan</div>
+          <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.return_form_ref_ret')) ?></div>
           <div class="jfn-kv-value jfn-mono fw-semibold"><?= esc((string) ($ret['return_number'] ?? '-')) ?></div>
         </div>
         <div class="col-12 col-md-4">
-          <div class="jfn-kv-label">DO &amp; SO Asal</div>
+          <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.return_form_do_so')) ?></div>
           <div class="jfn-kv-value jfn-mono fw-semibold">
             <?= esc((string) ($ret['do_number'] ?? '-')) ?> &bull; <?= esc((string) ($ret['so_number'] ?? '-')) ?>
           </div>
         </div>
         <div class="col-12 col-md-4">
-          <div class="jfn-kv-label">Customer</div>
+          <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.col_customer')) ?></div>
           <div class="jfn-kv-value fw-semibold"><?= esc((string) ($ret['customer_name'] ?? '-')) ?></div>
         </div>
       </div>
@@ -133,24 +143,24 @@ $formConfig = [
         <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
       </svg>
       <span>
-        Klaim Retur:
+        <?= esc(lang('Warehouse.receipts.return_form_claim')) ?>
         <strong class="text-dark">
           <?= esc($fmtCompactQty($totalClaimBase)) ?> <?= esc($baseUnitLabel) ?>
           <?php if ($hasSoConv): ?>
             (<?= esc($fmtCompactQty($soEquivQty)) ?> <?= esc($soUnitCode) ?> &bull; 1 <?= esc($soUnitCode) ?> = <?= esc($fmtCompactQty($soFactor)) ?> <?= esc($baseUnitLabel) ?>)
           <?php endif; ?>
         </strong>
-        &rarr; <strong class="text-dark">Batas Maks. Terima Fisik: <?= esc($fmtQty($totalClaimBase)) ?> <?= esc($baseUnitLabel) ?></strong>.
+        &rarr; <strong class="text-dark"><?= esc(lang('Warehouse.receipts.return_form_max_limit', ['qty' => $fmtQty($totalClaimBase), 'unit' => $baseUnitLabel])) ?></strong>.
       </span>
     </div>
   </section>
 
   <!-- 3. Panel 2 — Detail & Verifikasi Fisik Barang Retur -->
-  <section class="jfn-card mb-3" aria-label="Detail dan Verifikasi Fisik Barang Retur">
+  <section class="jfn-card mb-3" aria-label="<?= esc(lang('Warehouse.receipts.return_form_sec2_title'), 'attr') ?>">
     <div class="jfn-card-header">
       <h2 class="jfn-section-title">
         <span class="jfn-step-num" aria-hidden="true">2</span>
-        <span>Daftar &amp; Verifikasi Fisik Barang Retur</span>
+        <span><?= esc(lang('Warehouse.receipts.return_form_sec2_title')) ?></span>
       </h2>
     </div>
 
@@ -158,14 +168,14 @@ $formConfig = [
       <table class="jfn-table">
         <thead>
           <tr>
-            <th>Barang Retur</th>
-            <th class="jfn-required">Batch Asal DO</th>
-            <th class="jfn-required">Tanggal Kedaluwarsa</th>
-            <th class="jfn-num">Kuantitas Disetujui (PCS)</th>
-            <th class="jfn-num jfn-required">Kuantitas Diterima Fisik (PCS)</th>
-            <th>Satuan</th>
-            <th class="jfn-required">Lokasi WH-DEFECT</th>
-            <th>Batch Retur (Auto)</th>
+            <th><?= esc(lang('Warehouse.receipts.return_form_col_goods')) ?></th>
+            <th class="jfn-required"><?= esc(lang('Warehouse.receipts.return_form_col_src_bth')) ?></th>
+            <th class="jfn-required"><?= esc(lang('Warehouse.spbb.col_expiry')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.receipts.return_form_col_qty_app')) ?></th>
+            <th class="jfn-num jfn-required"><?= esc(lang('Warehouse.receipts.return_form_col_qty_rec')) ?></th>
+            <th><?= esc(lang('Common.labels.unit')) ?></th>
+            <th class="jfn-required"><?= esc(lang('Warehouse.receipts.filter_loc_defect')) ?></th>
+            <th><?= esc(lang('Warehouse.receipts.return_form_col_bth_auto')) ?></th>
           </tr>
         </thead>
         <tbody>
@@ -202,14 +212,14 @@ $formConfig = [
                   </select>
                 <?php else: ?>
                   <input type="hidden" class="js-rr-src-batch-hidden" value="">
-                  <span class="jfn-chip jfn-chip-gray">Manual / Tanpa Trace</span>
+                  <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Warehouse.receipts.return_form_manual_bth')) ?></span>
                 <?php endif; ?>
               </td>
               <td>
                 <input type="date"
                        class="form-control form-control-sm js-rr-exp-input"
                        value="<?= esc($defExp) ?>"
-                       aria-label="Tanggal Kedaluwarsa"
+                       aria-label="<?= esc(lang('Warehouse.spbb.col_expiry'), 'attr') ?>"
                        required>
               </td>
               <td class="jfn-num fw-semibold text-secondary"><?= esc($fmtQty($maxBase)) ?></td>
@@ -220,12 +230,12 @@ $formConfig = [
                        max="<?= esc($maxBase) ?>"
                        value="<?= esc(number_format((float) $maxBase, 4, '.', '')) ?>"
                        class="form-control form-control-sm jfn-qty-input js-rr-qty-input ms-auto"
-                       aria-label="Kuantitas Diterima Fisik <?= esc((string) ($item['item_name'] ?? '')) ?>"
+                       aria-label="<?= esc(lang('Warehouse.receipts.return_form_col_qty_rec') . ' ' . (string) ($item['item_name'] ?? ''), 'attr') ?>"
                        required>
               </td>
               <td class="jfn-nowrap fw-semibold"><?= esc($baseUnit) ?></td>
               <td>
-                <select class="form-select form-select-sm js-rr-loc-select" aria-label="Lokasi WH-DEFECT" required>
+                <select class="form-select form-select-sm js-rr-loc-select" aria-label="<?= esc(lang('Warehouse.receipts.filter_loc_defect'), 'attr') ?>" required>
                   <?php foreach ($defLocs as $loc): ?>
                     <option value="<?= (int) $loc['id'] ?>" data-code="<?= esc((string) $loc['code']) ?>">
                       <?= esc((string) $loc['code']) ?> &bull; <?= esc((string) $loc['name']) ?>
@@ -243,28 +253,28 @@ $formConfig = [
     </div>
 
     <p class="jfn-caption mb-3">
-      Tanggal kedaluwarsa terisi otomatis mengikuti Batch Asal DO dan dapat disesuaikan jika berbeda pada kemasan fisik retur.
+      <?= esc(lang('Warehouse.receipts.return_form_exp_note')) ?>
     </p>
 
     <div class="form-check mb-3">
       <input class="form-check-input" type="checkbox" id="chkRrPhysicalMatch" checked>
       <label class="form-check-label jfn-label mb-0" for="chkRrPhysicalMatch">
-        Kondisi fisik &amp; jumlah sesuai dokumen retur
+        <?= esc(lang('Warehouse.receipts.return_form_chk_match')) ?>
       </label>
     </div>
 
     <div>
-      <label for="inputRrNotes" class="form-label jfn-label">Catatan Kondisi Fisik</label>
-      <textarea id="inputRrNotes" name="notes" rows="2" class="form-control" placeholder="Catat kondisi fisik barang retur yang diterima di gudang..."><?= esc((string) ($ret['claim_notes'] ?? '')) ?></textarea>
+      <label for="inputRrNotes" class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.return_form_notes_label')) ?></label>
+      <textarea id="inputRrNotes" name="notes" rows="2" class="form-control" placeholder="<?= esc(lang('Warehouse.receipts.return_form_notes_ph'), 'attr') ?>"><?= esc((string) ($ret['claim_notes'] ?? '')) ?></textarea>
     </div>
   </section>
 
   <!-- 4. Panel 3 — Pratinjau Mutasi Stok (WH-DEFECT) -->
-  <section class="jfn-card" aria-label="Pratinjau Mutasi Stok WH-DEFECT">
+  <section class="jfn-card" aria-label="<?= esc(lang('Warehouse.receipts.return_form_sec3_title'), 'attr') ?>">
     <div class="jfn-card-header">
       <h2 class="jfn-section-title">
         <span class="jfn-step-num" aria-hidden="true">3</span>
-        <span>Pratinjau Mutasi Stok (WH-DEFECT)</span>
+        <span><?= esc(lang('Warehouse.receipts.return_form_sec3_title')) ?></span>
       </h2>
     </div>
 
@@ -272,13 +282,13 @@ $formConfig = [
       <table class="jfn-table">
         <thead>
           <tr>
-            <th>Gudang &amp; Lokasi</th>
-            <th>Batch Retur (Baru)</th>
-            <th>Batch Asal DO</th>
-            <th>Tanggal Kedaluwarsa</th>
-            <th class="jfn-num">Masuk (IN)</th>
-            <th class="jfn-num">Keluar (OUT)</th>
-            <th>Satuan</th>
+            <th><?= esc(lang('Warehouse.spbb.col_wh_loc')) ?></th>
+            <th><?= esc(lang('Warehouse.receipts.return_form_col_bth_new')) ?></th>
+            <th><?= esc(lang('Warehouse.receipts.return_form_col_src_bth')) ?></th>
+            <th><?= esc(lang('Warehouse.spbb.col_expiry')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_in')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_out')) ?></th>
+            <th><?= esc(lang('Common.labels.unit')) ?></th>
           </tr>
         </thead>
         <tbody id="rrMutationPreviewBody"></tbody>
@@ -286,12 +296,12 @@ $formConfig = [
     </div>
 
     <div class="jfn-card-footer">
-      <a href="<?= site_url('warehouse/receipts?tab=return_queue') ?>" class="btn-jfn-secondary">Batal</a>
+      <a href="<?= site_url('warehouse/receipts?tab=return_queue') ?>" class="btn-jfn-secondary"><?= esc(lang('Common.actions.cancel')) ?></a>
       <button type="submit" id="btnPostReturnReceipt" class="btn-jfn-primary" style="min-height: 46px; padding: 0 24px;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
         </svg>
-        <span>Posting Penerimaan Retur</span>
+        <span><?= esc(lang('Warehouse.receipts.return_form_btn_submit')) ?></span>
       </button>
     </div>
   </section>

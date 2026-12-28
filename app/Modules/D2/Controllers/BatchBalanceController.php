@@ -65,7 +65,7 @@ class BatchBalanceController extends BaseController
             : ['badges' => [], 'notif_count' => 0];
 
         return view('warehouse/batch_balances/index', [
-            'title'        => 'Rekap Saldo Batch - PT Jatim Food Nusantara',
+            'title'        => lang('Warehouse.batch_balances.page_title'),
             'userName'     => session()->get('full_name'),
             'roleCode'     => $roleCode,
             'userRole'     => session()->get('role_name'),
@@ -77,8 +77,8 @@ class BatchBalanceController extends BaseController
             'notifCount'   => $sidebar['notif_count'],
             'canExport'    => in_array($roleCode, ['warehouse', 'ppic_manager'], true),
             'breadcrumbs'  => [
-                ['label' => 'Stok & Referensi', 'url' => $dashUrl],
-                ['label' => 'Rekap Saldo Batch', 'url' => null],
+                ['label' => lang('Warehouse.batch_balances.bc_group'), 'url' => $dashUrl],
+                ['label' => lang('Warehouse.batch_balances.title'), 'url' => null],
             ],
             'filters'      => $filters,
             'filterError'  => $filterError,

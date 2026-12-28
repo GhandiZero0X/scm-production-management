@@ -110,7 +110,7 @@ class StockCardController extends BaseController
             : ['badges' => [], 'notif_count' => 0];
 
         return view('d2/stock_card/index', [
-            'title'       => 'Kartu Stok & Umur Batch - PT Jatim Food Nusantara',
+            'title'       => lang('Warehouse.stock_card.page_title'),
             'userName'    => session()->get('full_name'),
             'roleCode'    => $roleCode,
             'userRole'    => session()->get('role_name'),
@@ -120,8 +120,8 @@ class StockCardController extends BaseController
             'badges'      => $sidebar['badges'],
             'notifCount'  => $sidebar['notif_count'],
             'breadcrumbs' => [
-                ['label' => 'Gudang & Inventaris', 'url' => $dashUrl],
-                ['label' => 'Kartu Stok & Mutasi', 'url' => null],
+                ['label' => lang('Warehouse.stock_card.bc_group'), 'url' => $dashUrl],
+                ['label' => lang('Warehouse.stock_card.bc_label'), 'url' => null],
             ],
             'filters'     => $filters,
             'filterError' => $filterError,

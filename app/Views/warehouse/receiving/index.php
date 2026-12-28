@@ -34,18 +34,18 @@ $fmtQty = static function (?string $raw): string {
 
 $ageChip = static function (?string $ageStatus): array {
     return match ($ageStatus) {
-        'EXPIRED'     => ['jfn-chip-red', 'Expired'],
-        'NEAR_EXPIRY' => ['jfn-chip-amber', 'Near-Expiry'],
-        default       => ['jfn-chip-green', 'Aktif'],
+        'EXPIRED'     => ['jfn-chip-red', lang('Warehouse.receiving.age_expired')],
+        'NEAR_EXPIRY' => ['jfn-chip-amber', lang('Warehouse.receiving.age_near_expiry')],
+        default       => ['jfn-chip-green', lang('Warehouse.receiving.age_active')],
     };
 };
 
 $sourceLabel = static function (?string $sourceType): string {
     return match (strtoupper((string) $sourceType)) {
-        'RECEIVING_RM' => 'Receiving RM',
-        'PROD_OUTPUT'  => 'Output Produksi',
-        'RETURN_IN'    => 'Retur',
-        default        => 'Receiving RM',
+        'RECEIVING_RM' => lang('Warehouse.receiving.source_receiving_rm'),
+        'PROD_OUTPUT'  => lang('Warehouse.receiving.source_prod_output'),
+        'RETURN_IN'    => lang('Warehouse.receiving.source_return_in'),
+        default        => lang('Warehouse.receiving.source_receiving_rm'),
     };
 };
 
@@ -236,7 +236,7 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
   <div>
     <h1 class="jfn-h1"><?= esc(lang('Warehouse.receiving.index_title')) ?></h1>
     <p class="jfn-caption mt-1 mb-0">
-      <?= esc(lang('Warehouse.receiving.create_title')) ?>
+      <?= esc(lang('Warehouse.receiving.index_subtitle')) ?>
     </p>
   </div>
   <?php if (! empty($canCreate)): ?>
@@ -264,30 +264,30 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
 <?php endif; ?>
 
 <!-- 2. Row 1 — 3 KPI Cards -->
-<section aria-label="Ringkasan Penerimaan Bahan Baku">
+<section aria-label="<?= esc(lang('Warehouse.receiving.kpi_aria'), 'attr') ?>">
   <div class="row g-3">
     <div class="col-12 col-md-4">
       <div class="jfn-kpi-card jfn-kpi-card--gold">
-        <div class="jfn-kpi-title">Total Penerimaan Bulan Ini</div>
-        <div class="jfn-kpi-value"><?= esc(number_format((int) ($kpi['total_receivings_month'] ?? 0), 0, ',', '.')) ?> Dokumen</div>
-        <div class="jfn-kpi-caption">Periode <?= esc((string) ($kpi['period_label'] ?? '-')) ?></div>
+        <div class="jfn-kpi-title"><?= esc(lang('Warehouse.receiving.kpi_total_month')) ?></div>
+        <div class="jfn-kpi-value"><?= esc(lang('Warehouse.receiving.kpi_doc_unit', ['count' => number_format((int) ($kpi['total_receivings_month'] ?? 0), 0, ',', '.')])) ?></div>
+        <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.receiving.kpi_period', ['period' => (string) ($kpi['period_label'] ?? '-')])) ?></div>
       </div>
     </div>
 
     <div class="col-12 col-md-4">
       <div class="jfn-kpi-card jfn-kpi-card--blue">
-        <div class="jfn-kpi-title">Batch Terbentuk</div>
-        <div class="jfn-kpi-value"><?= esc(number_format((int) ($kpi['batches_created_month'] ?? 0), 0, ',', '.')) ?> Batch</div>
-        <div class="jfn-kpi-caption">Masuk Gudang WH-RM</div>
+        <div class="jfn-kpi-title"><?= esc(lang('Warehouse.receiving.kpi_batches_created')) ?></div>
+        <div class="jfn-kpi-value"><?= esc(lang('Warehouse.receiving.kpi_batch_unit', ['count' => number_format((int) ($kpi['batches_created_month'] ?? 0), 0, ',', '.')])) ?></div>
+        <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.receiving.kpi_into_wh_rm')) ?></div>
       </div>
     </div>
 
     <div class="col-12 col-md-4">
       <div class="jfn-kpi-card jfn-kpi-card--amber">
-        <div class="jfn-kpi-title">Batch Mendekati Kedaluwarsa</div>
-        <div class="jfn-kpi-value"><?= esc(number_format((int) ($kpi['near_expiry_wh_rm_batches'] ?? 0), 0, ',', '.')) ?> Batch</div>
+        <div class="jfn-kpi-title"><?= esc(lang('Warehouse.receiving.kpi_near_expiry')) ?></div>
+        <div class="jfn-kpi-value"><?= esc(lang('Warehouse.receiving.kpi_batch_unit', ['count' => number_format((int) ($kpi['near_expiry_wh_rm_batches'] ?? 0), 0, ',', '.')])) ?></div>
         <div>
-          <span class="jfn-chip jfn-chip-amber">&le; 14 Hari • Prioritas FEFO</span>
+          <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.receiving.kpi_near_expiry_badge')) ?></span>
         </div>
       </div>
     </div>
@@ -295,23 +295,23 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
 </section>
 
 <!-- 3. Main Card: Filter Bar + Table + Pagination -->
-<section class="jfn-card" aria-label="Daftar & Riwayat Receiving RM">
+<section class="jfn-card" aria-label="<?= esc(lang('Warehouse.receiving.index_title'), 'attr') ?>">
   <form method="get" action="<?= site_url('warehouse/receiving') ?>" id="receivingFilterForm" class="mb-3">
     <div class="row g-2 align-items-end">
       <div class="col-12 col-lg-4">
-        <label for="filterReceivingQ" class="form-label jfn-label">Pencarian</label>
+        <label for="filterReceivingQ" class="form-label jfn-label"><?= esc(lang('Warehouse.receiving.filter_search_label')) ?></label>
         <input type="text"
                id="filterReceivingQ"
                name="q"
                class="form-control"
-               placeholder="Cari No. Receiving, Surat Jalan, atau Item..."
+               placeholder="<?= esc(lang('Warehouse.receiving.filter_search_ph'), 'attr') ?>"
                value="<?= esc($filters['q'] ?? '') ?>">
       </div>
 
       <div class="col-12 col-md-4 col-lg-3">
-        <label for="filterReceivingLocation" class="form-label jfn-label">Lokasi WH-RM</label>
+        <label for="filterReceivingLocation" class="form-label jfn-label"><?= esc(lang('Warehouse.receiving.filter_loc_label')) ?></label>
         <select id="filterReceivingLocation" name="location_id" class="form-select">
-          <option value="">Semua Lokasi (WH-RM)</option>
+          <option value=""><?= esc(lang('Warehouse.receiving.filter_loc_all')) ?></option>
           <?php foreach ($locations as $loc): ?>
             <option value="<?= (int) $loc['id'] ?>" <?= (string) $loc['id'] === ($filters['location_id'] ?? '') ? 'selected' : '' ?>>
               <?= esc($loc['code'] . ' — ' . $loc['name']) ?>
@@ -321,44 +321,44 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
       </div>
 
       <div class="col-6 col-md-4 col-lg-2">
-        <label for="filterStartDate" class="form-label jfn-label">Tanggal Awal</label>
+        <label for="filterStartDate" class="form-label jfn-label"><?= esc(lang('Warehouse.receiving.filter_start_label')) ?></label>
         <input type="date" id="filterStartDate" name="start_date" class="form-control" value="<?= esc($filters['start_date'] ?? '') ?>">
       </div>
 
       <div class="col-6 col-md-4 col-lg-2">
-        <label for="filterEndDate" class="form-label jfn-label">Tanggal Akhir</label>
+        <label for="filterEndDate" class="form-label jfn-label"><?= esc(lang('Warehouse.receiving.filter_end_label')) ?></label>
         <input type="date" id="filterEndDate" name="end_date" class="form-control" value="<?= esc($filters['end_date'] ?? '') ?>">
       </div>
 
       <div class="col-12 col-lg-1 d-flex gap-2 justify-content-lg-end">
-        <button type="submit" class="btn-jfn-primary w-100">Filter</button>
+        <button type="submit" class="btn-jfn-primary w-100"><?= esc(lang('Common.actions.filter')) ?></button>
       </div>
     </div>
 
     <?php if ($hasActiveFilter): ?>
       <div class="mt-2 d-flex justify-content-end">
-        <a href="<?= site_url('warehouse/receiving') ?>" class="btn-jfn-secondary btn-jfn-sm">Reset</a>
+        <a href="<?= site_url('warehouse/receiving') ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Common.actions.reset')) ?></a>
       </div>
     <?php endif; ?>
   </form>
 
   <?php if ($items === []): ?>
     <div class="jfn-empty-state">
-      <p class="mb-1 fw-semibold">Belum ada dokumen Receiving RM yang cocok dengan filter.</p>
-      <p class="jfn-caption mb-0">Ubah kata kunci pencarian, lokasi rak, atau rentang tanggal penerimaan.</p>
+      <p class="mb-1 fw-semibold"><?= esc(lang('Warehouse.receiving.empty_filter_title')) ?></p>
+      <p class="jfn-caption mb-0"><?= esc(lang('Warehouse.receiving.empty_filter_desc')) ?></p>
     </div>
   <?php else: ?>
     <!-- Kontrol Atas Tabel -->
     <div class="jfn-rcv-toolbar">
       <div class="jfn-caption mb-0">
-        Klik nomor dokumen atau tombol <strong>Rincian</strong> untuk membuka daftar batch bahan baku per lokasi rak.
+        <?= lang('Warehouse.receiving.toolbar_hint') ?>
       </div>
       <div class="d-flex align-items-center gap-2">
         <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnRcvExpandAll">
-          Buka Semua
+          <?= esc(lang('Warehouse.receiving.btn_expand_all')) ?>
         </button>
         <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnRcvCollapseAll">
-          Tutup Semua
+          <?= esc(lang('Warehouse.receiving.btn_collapse_all')) ?>
         </button>
       </div>
     </div>
@@ -367,14 +367,14 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
       <table class="jfn-table jfn-rcv-table">
         <thead>
           <tr>
-            <th>No. Receiving</th>
-            <th>Tanggal Terima</th>
-            <th>Jenis Supplier</th>
-            <th>No. Dokumen Supplier</th>
-            <th>Ringkasan Bahan &amp; Lokasi</th>
-            <th class="jfn-num">Jumlah Batch</th>
-            <th>Status</th>
-            <th class="text-end">Aksi</th>
+            <th><?= esc(lang('Warehouse.receiving.col_doc_no')) ?></th>
+            <th><?= esc(lang('Warehouse.receiving.col_date')) ?></th>
+            <th><?= esc(lang('Warehouse.receiving.col_supplier_type')) ?></th>
+            <th><?= esc(lang('Warehouse.receiving.col_supplier_doc')) ?></th>
+            <th><?= esc(lang('Warehouse.receiving.col_summary')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.receiving.col_batch_count')) ?></th>
+            <th><?= esc(lang('Common.labels.status')) ?></th>
+            <th class="text-end"><?= esc(lang('Common.labels.action')) ?></th>
           </tr>
         </thead>
         <tbody>
@@ -407,9 +407,9 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
               <td class="jfn-nowrap"><?= esc($fmtDate($row['receipt_date'])) ?></td>
               <td class="jfn-nowrap">
                 <?php if (($row['supplier_type'] ?? 'PERUSAHAAN') === 'UMKM'): ?>
-                  <span class="jfn-chip jfn-chip-bluegray">UMKM / Toko Kelontong</span>
+                  <span class="jfn-chip jfn-chip-bluegray"><?= esc(lang('Warehouse.receiving.supplier_umkm')) ?></span>
                 <?php else: ?>
-                  <span class="jfn-chip jfn-chip-blue">Perusahaan</span>
+                  <span class="jfn-chip jfn-chip-blue"><?= esc(lang('Warehouse.receiving.supplier_perusahaan')) ?></span>
                 <?php endif; ?>
               </td>
               <td class="jfn-nowrap jfn-mono">
@@ -428,22 +428,23 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
                 <?php else: ?>
                   <div class="jfn-rcv-summary-main">
                     <?= esc($firstName) ?>
-                    <span class="jfn-caption fw-semibold">(+ <?= $extraCount ?> bahan lainnya)</span>
+                    <span class="jfn-caption fw-semibold"><?= esc(lang('Warehouse.receiving.more_items', ['count' => $extraCount])) ?></span>
                   </div>
                   <div class="jfn-rcv-summary-sub">
                     <?php if ($locCount === 1 && $singleLoc !== null && $singleLoc !== ''): ?>
                       <span class="jfn-mono"><?= esc((string) $singleLoc) ?></span> (WH-RM)
                     <?php elseif ($locCount > 1): ?>
-                      <?= $locCount ?> Lokasi WH-RM
+                      <?= esc(lang('Warehouse.receiving.loc_count', ['count' => $locCount])) ?>
                     <?php else: ?>
                       -
                     <?php endif; ?>
                   </div>
                 <?php endif; ?>
               </td>
-              <td class="jfn-num fw-bold"><?= esc(number_format($batchCount, 0, ',', '.')) ?> Batch</td>
+              <td class="jfn-num fw-bold"><?= esc(lang('Warehouse.receiving.kpi_batch_unit', ['count' => number_format($batchCount, 0, ',', '.')])) ?></td>
               <td class="jfn-nowrap">
-                <span class="jfn-chip jfn-chip-green"><?= esc($row['status']) ?></span>
+                <?php $stLabel = strtoupper((string) ($row['status'] ?? '')) === 'COMPLETED' || ($row['status'] ?? '') === 'Selesai' ? lang('Warehouse.receiving.status_completed') : (string) ($row['status'] ?? ''); ?>
+                <span class="jfn-chip jfn-chip-green"><?= esc($stLabel) ?></span>
               </td>
               <td class="jfn-nowrap text-end">
                 <div class="d-inline-flex align-items-center gap-1">
@@ -453,10 +454,10 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
                           data-bs-target="#<?= esc($collapseId) ?>"
                           aria-expanded="false"
                           aria-controls="<?= esc($collapseId) ?>">
-                    Rincian
+                    <?= esc(lang('Warehouse.receiving.btn_subdetail')) ?>
                   </button>
                   <a href="<?= site_url('warehouse/receiving/' . $rcvId) ?>" class="btn-jfn-secondary btn-jfn-sm">
-                    Detail
+                    <?= esc(lang('Common.actions.detail')) ?>
                   </a>
                 </div>
               </td>
@@ -467,27 +468,27 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
                 <div class="jfn-rcv-subwrap">
                   <div class="jfn-rcv-subwrap-head">
                     <span class="fw-semibold">
-                      Rincian Batch &mdash; <span class="jfn-mono"><?= esc($row['receiving_number']) ?></span>
+                      <?= esc(lang('Warehouse.receiving.sub_header_title')) ?> <span class="jfn-mono"><?= esc($row['receiving_number']) ?></span>
                     </span>
                     <span class="jfn-caption">
-                      <?= esc(number_format($batchCount, 0, ',', '.')) ?> Batch &bull; Diterima oleh <?= esc((string) ($row['created_by_name'] ?? '-')) ?>
+                      <?= esc(lang('Warehouse.receiving.sub_header_meta', ['count' => number_format($batchCount, 0, ',', '.'), 'user' => (string) ($row['created_by_name'] ?? '-')])) ?>
                     </span>
                   </div>
 
                   <?php if ($docItems === []): ?>
-                    <div class="p-3 jfn-caption">Tidak ada baris bahan baku pada dokumen ini.</div>
+                    <div class="p-3 jfn-caption"><?= esc(lang('Warehouse.receiving.sub_empty')) ?></div>
                   <?php else: ?>
                     <div class="table-responsive">
                       <table class="jfn-rcv-subtable">
                         <thead>
                           <tr>
-                            <th style="width: 48px;">No.</th>
-                            <th>No. Batch/Lot</th>
-                            <th>Bahan Baku</th>
-                            <th>Lokasi WH-RM</th>
-                            <th class="jfn-rcv-num">Kuantitas Diterima</th>
-                            <th>Satuan</th>
-                            <th>Tanggal Kedaluwarsa &amp; Status Umur</th>
+                            <th style="width: 48px;"><?= esc(lang('Warehouse.receiving.sub_col_no')) ?></th>
+                            <th><?= esc(lang('Warehouse.receiving.sub_col_batch')) ?></th>
+                            <th><?= esc(lang('Warehouse.receiving.sub_col_item')) ?></th>
+                            <th><?= esc(lang('Warehouse.receiving.sub_col_location')) ?></th>
+                            <th class="jfn-rcv-num"><?= esc(lang('Warehouse.receiving.sub_col_qty')) ?></th>
+                            <th><?= esc(lang('Warehouse.receiving.sub_col_unit')) ?></th>
+                            <th><?= esc(lang('Warehouse.receiving.sub_col_expiry')) ?></th>
                           </tr>
                         </thead>
                         <tbody>
@@ -545,16 +546,16 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
     ?>
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
       <span class="jfn-caption">
-        Menampilkan <?= esc((string) $fromRow) ?>&ndash;<?= esc((string) $toRow) ?> dari <?= esc((string) $totalRows) ?> dokumen
+        <?= esc(lang('Common.pagination.showing', ['from' => $fromRow, 'to' => $toRow, 'total' => $totalRows, 'item' => lang('Warehouse.receiving.pagination_docs')])) ?>
       </span>
 
       <?php if ($totalPages > 1): ?>
         <div class="d-flex align-items-center gap-1 flex-wrap">
           <?php if ($currPage > 1): ?>
             <a href="<?= site_url('warehouse/receiving?' . http_build_query(array_merge($baseParams, ['page' => $currPage - 1]))) ?>"
-               class="btn-jfn-secondary btn-jfn-sm">Sebelumnya</a>
+               class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Common.pagination.previous')) ?></a>
           <?php else: ?>
-            <button type="button" class="btn-jfn-secondary btn-jfn-sm" disabled>Sebelumnya</button>
+            <button type="button" class="btn-jfn-secondary btn-jfn-sm" disabled><?= esc(lang('Common.pagination.previous')) ?></button>
           <?php endif; ?>
 
           <?php for ($p = 1; $p <= $totalPages; $p++): ?>
@@ -566,9 +567,9 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
 
           <?php if ($currPage < $totalPages): ?>
             <a href="<?= site_url('warehouse/receiving?' . http_build_query(array_merge($baseParams, ['page' => $currPage + 1]))) ?>"
-               class="btn-jfn-secondary btn-jfn-sm">Berikutnya</a>
+               class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Common.pagination.next')) ?></a>
           <?php else: ?>
-            <button type="button" class="btn-jfn-secondary btn-jfn-sm" disabled>Berikutnya</button>
+            <button type="button" class="btn-jfn-secondary btn-jfn-sm" disabled><?= esc(lang('Common.pagination.next')) ?></button>
           <?php endif; ?>
         </div>
       <?php endif; ?>
@@ -580,6 +581,9 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
 <?= $this->section('scripts') ?>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
+    const I18N = <?= json_encode([
+        'dateRangeError' => lang('Warehouse.receiving.filter_date_err'),
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
     const form = document.getElementById('receivingFilterForm');
     const startInput = document.getElementById('filterStartDate');
     const endInput = document.getElementById('filterEndDate');
@@ -588,7 +592,7 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
       form.addEventListener('submit', (e) => {
         if (startInput.value && endInput.value && startInput.value > endInput.value) {
           e.preventDefault();
-          JfnERP.toast('Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.', 'warning');
+          JfnERP.toast(I18N.dateRangeError, 'warning');
           startInput.focus();
         }
       });

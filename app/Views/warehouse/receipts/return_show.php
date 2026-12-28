@@ -71,15 +71,15 @@ $soFactor      = (string) ($claimSummary['so_conversion_factor'] ?? '1');
 <!-- 1. Page Header -->
 <div class="jfn-page-header">
   <div class="d-flex flex-wrap align-items-center gap-2">
-    <h1 class="jfn-h1">Detail Return Receipt &mdash; <?= esc((string) ($receipt['rr_number'] ?? '')) ?></h1>
+    <h1 class="jfn-h1"><?= esc(lang('Warehouse.receipts.return_show_title', ['doc' => (string) ($receipt['rr_number'] ?? '')])) ?></h1>
     <?php if ($isCompleted): ?>
-      <span class="jfn-chip jfn-chip-green">Selesai</span>
+      <span class="jfn-chip jfn-chip-green"><?= esc(lang('Warehouse.receipts.badge_completed')) ?></span>
     <?php else: ?>
-      <span class="jfn-chip jfn-chip-amber">Proses Penggantian</span>
+      <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.receipts.badge_replacement_prog')) ?></span>
     <?php endif; ?>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('warehouse/receipts?tab=return_history') ?>" class="btn-jfn-secondary">&larr; Kembali</a>
+    <a href="<?= site_url('warehouse/receipts?tab=return_history') ?>" class="btn-jfn-secondary"><?= esc(lang('Warehouse.spbb.back_btn')) ?></a>
   </div>
 </div>
 
@@ -90,28 +90,28 @@ $soFactor      = (string) ($claimSummary['so_conversion_factor'] ?? '1');
 <?php endif; ?>
 
 <!-- 2. TOP FULL-WIDTH CARD — Informasi Penerimaan Retur -->
-<section class="jfn-info-card mb-3" aria-label="Informasi Penerimaan Retur">
+<section class="jfn-info-card mb-3" aria-label="<?= esc(lang('Warehouse.receipts.return_show_info_title'), 'attr') ?>">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">Informasi Penerimaan Retur</h2>
+    <h2 class="jfn-h3"><?= esc(lang('Warehouse.receipts.return_show_info_title')) ?></h2>
   </div>
 
   <div class="row g-3 mb-3">
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">No. Return Receipt</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.return_form_rr_no')) ?></div>
       <div class="jfn-kv-value jfn-mono fw-semibold"><?= esc((string) ($receipt['rr_number'] ?? '')) ?></div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">Ref Retur &amp; DO/SO</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.return_show_ref_ret_do')) ?></div>
       <div class="jfn-kv-value jfn-mono fw-semibold">
         <?= esc((string) ($receipt['return_number'] ?? '')) ?> &bull; <?= esc((string) ($receipt['do_number'] ?? '-')) ?>
       </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">Customer</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.col_customer')) ?></div>
       <div class="jfn-kv-value fw-semibold"><?= esc((string) ($receipt['customer_name'] ?? '-')) ?></div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">Tanggal &amp; Petugas</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.receiving.show_date_actor')) ?></div>
       <div class="jfn-kv-value fw-semibold">
         <?= esc($dateLabel . ($timeLabel !== '' ? ' ' . $timeLabel : '')) ?> &bull; <?= esc((string) ($receipt['posted_by_name'] ?? '-')) ?>
       </div>
@@ -120,7 +120,7 @@ $soFactor      = (string) ($claimSummary['so_conversion_factor'] ?? '1');
 
   <div class="jfn-ref-strip mb-2">
     <span class="jfn-caption">
-      Catatan Fisik: <span class="text-dark"><?= esc((string) ($receipt['notes'] ?? 'Barang retur defect diterima fisik di WH-DEFECT.')) ?></span>
+      <?= esc(lang('Warehouse.receipts.return_show_phys_note')) ?> <span class="text-dark"><?= esc((string) ($receipt['notes'] ?? lang('Warehouse.receipts.return_show_phys_default'))) ?></span>
     </span>
   </div>
 
@@ -129,39 +129,39 @@ $soFactor      = (string) ($claimSummary['so_conversion_factor'] ?? '1');
       <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
     </svg>
     <span>
-      Klaim Retur:
+      <?= esc(lang('Warehouse.receipts.return_form_claim')) ?>
       <strong class="text-dark">
         <?= esc($fmtCompactQty($totalClaim)) ?> <?= esc($baseUnitLabel) ?>
         <?php if ($hasSoConv): ?>
           (<?= esc($fmtCompactQty($soEquivQty)) ?> <?= esc($soUnitCode) ?> &bull; 1 <?= esc($soUnitCode) ?> = <?= esc($fmtCompactQty($soFactor)) ?> <?= esc($baseUnitLabel) ?>)
         <?php endif; ?>
       </strong>
-      &rarr; <strong class="text-dark">Batas Maks. Terima Fisik: <?= esc($fmtQty($totalClaim)) ?> <?= esc($baseUnitLabel) ?></strong>.
+      &rarr; <strong class="text-dark"><?= esc(lang('Warehouse.receipts.return_form_max_limit', ['qty' => $fmtQty($totalClaim), 'unit' => $baseUnitLabel])) ?></strong>.
     </span>
   </div>
 </section>
 
 <!-- 3. MAIN FULL-WIDTH CARD — Rincian Barang Retur Diterima -->
-<section class="jfn-card" aria-label="Rincian Barang Retur Diterima">
+<section class="jfn-card" aria-label="<?= esc(lang('Warehouse.receipts.return_show_items_title'), 'attr') ?>">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">Rincian Barang Retur Diterima</h2>
+    <h2 class="jfn-h3"><?= esc(lang('Warehouse.receipts.return_show_items_title')) ?></h2>
   </div>
 
   <div class="jfn-table-wrap">
     <table class="jfn-table">
       <thead>
         <tr>
-          <th>Produk Jadi</th>
-          <th>Gudang</th>
-          <th>Lokasi</th>
-          <th>Batch Asal DO</th>
-          <th>Batch Retur</th>
-          <th>Tanggal Kedaluwarsa</th>
-          <th class="jfn-num">Kuantitas Disetujui (PCS)</th>
-          <th class="jfn-num">Kuantitas Diterima Fisik (PCS)</th>
-          <th>Satuan</th>
-          <th>Status QC Retur</th>
-          <th class="text-end">Aksi</th>
+          <th><?= esc(lang('Warehouse.receipts.col_fg_product')) ?></th>
+          <th><?= esc(lang('Common.labels.warehouse')) ?></th>
+          <th><?= esc(lang('Common.labels.location')) ?></th>
+          <th><?= esc(lang('Warehouse.receipts.return_form_col_src_bth')) ?></th>
+          <th><?= esc(lang('Warehouse.receipts.col_return_batch')) ?></th>
+          <th><?= esc(lang('Warehouse.spbb.col_expiry')) ?></th>
+          <th class="jfn-num"><?= esc(lang('Warehouse.receipts.return_form_col_qty_app')) ?></th>
+          <th class="jfn-num"><?= esc(lang('Warehouse.receipts.return_form_col_qty_rec')) ?></th>
+          <th><?= esc(lang('Common.labels.unit')) ?></th>
+          <th><?= esc(lang('Warehouse.receipts.return_show_col_qc_ret')) ?></th>
+          <th class="text-end"><?= esc(lang('Common.labels.action')) ?></th>
         </tr>
       </thead>
       <tbody>
@@ -188,15 +188,15 @@ $soFactor      = (string) ($claimSummary['so_conversion_factor'] ?? '1');
             <td class="jfn-mono jfn-nowrap"><?= esc((string) ($item['base_unit_code'] ?? 'PCS')) ?></td>
             <td>
               <?php if ($hasIrr && $isSellable): ?>
-                <span class="jfn-chip jfn-chip-green">Inspeksi Selesai &bull; Siap Jual Reject</span>
+                <span class="jfn-chip jfn-chip-green"><?= esc(lang('Warehouse.receipts.return_show_qc_sellable')) ?></span>
               <?php elseif ($hasIrr): ?>
-                <span class="jfn-chip jfn-chip-blue">Inspeksi Selesai &bull; <?= esc((string) ($receipt['ir_return_number'] ?? '')) ?></span>
+                <span class="jfn-chip jfn-chip-blue"><?= esc(lang('Warehouse.receipts.return_show_qc_done', ['doc' => (string) ($receipt['ir_return_number'] ?? '')])) ?></span>
               <?php else: ?>
-                <span class="jfn-chip jfn-chip-amber">Menunggu Inspeksi QC Retur</span>
+                <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.receipts.return_show_qc_pending')) ?></span>
               <?php endif; ?>
             </td>
             <td class="text-end jfn-nowrap">
-              <a href="<?= $stockUrl ?>" class="btn-jfn-secondary btn-jfn-sm">Kartu Stok &rarr;</a>
+              <a href="<?= $stockUrl ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Warehouse.receiving.btn_stock_card_arrow')) ?></a>
             </td>
           </tr>
         <?php endforeach; ?>

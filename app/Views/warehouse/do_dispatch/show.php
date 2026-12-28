@@ -53,14 +53,14 @@ $fmtDateTime = static function (?string $ts): string {
 };
 
 $typeBadge = match ($doType) {
-    'REJECT'    => '<span class="jfn-chip jfn-chip-red">REJECT</span>',
-    'PENGGANTI' => '<span class="jfn-chip jfn-chip-amber">PENGGANTI</span>',
-    default     => '<span class="jfn-chip jfn-chip-blue">REGULER</span>',
+    'REJECT'    => '<span class="jfn-chip jfn-chip-red">' . esc(lang('Warehouse.do_dispatch.type_reject')) . '</span>',
+    'PENGGANTI' => '<span class="jfn-chip jfn-chip-amber">' . esc(lang('Warehouse.do_dispatch.type_pengganti')) . '</span>',
+    default     => '<span class="jfn-chip jfn-chip-blue">' . esc(lang('Warehouse.do_dispatch.type_reguler')) . '</span>',
 };
 
 $statusBadge = match ($doStatus) {
-    'Diterima' => '<span class="jfn-chip jfn-chip-green">Diterima</span>',
-    'Kirim'    => '<span class="jfn-chip jfn-chip-amber">Kirim</span>',
+    'Diterima' => '<span class="jfn-chip jfn-chip-green">' . esc(lang('Warehouse.do_dispatch.pill_diterima')) . '</span>',
+    'Kirim'    => '<span class="jfn-chip jfn-chip-amber">' . esc(lang('Warehouse.do_dispatch.pill_kirim')) . '</span>',
     default    => '<span class="jfn-chip jfn-chip-blue">' . esc($doStatus) . '</span>',
 };
 ?>
@@ -75,12 +75,12 @@ $statusBadge = match ($doStatus) {
 <!-- 1. Page Header -->
 <div class="jfn-page-header">
   <div class="d-flex flex-wrap align-items-center gap-2">
-    <h1 class="jfn-h1">Detail Pengeluaran DO &mdash; <?= esc((string) ($do['do_number'] ?? '')) ?></h1>
+    <h1 class="jfn-h1"><?= esc(lang('Warehouse.do_dispatch.show_title', ['do' => (string) ($do['do_number'] ?? '')])) ?></h1>
     <?= $typeBadge ?>
     <?= $statusBadge ?>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('warehouse/do-dispatch?tab=history') ?>" class="btn-jfn-secondary">&larr; Kembali ke Daftar</a>
+    <a href="<?= site_url('warehouse/do-dispatch?tab=history') ?>" class="btn-jfn-secondary"><?= esc(lang('Warehouse.receiving.back_to_list')) ?></a>
   </div>
 </div>
 
@@ -91,53 +91,53 @@ $statusBadge = match ($doStatus) {
 <?php endif; ?>
 
 <!-- 2. CARD 1 — Ringkasan Delivery Order -->
-<section class="jfn-info-card mb-3" aria-label="Ringkasan Delivery Order">
+<section class="jfn-info-card mb-3" aria-label="<?= esc(lang('Warehouse.do_dispatch.show_summary_title'), 'attr') ?>">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">Ringkasan Delivery Order</h2>
+    <h2 class="jfn-h3"><?= esc(lang('Warehouse.do_dispatch.show_summary_title')) ?></h2>
   </div>
 
   <div class="row g-3 pb-3 mb-3 border-bottom">
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">No. Delivery Order</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.do_dispatch.proc_do_no')) ?></div>
       <div class="jfn-kv-value jfn-mono fw-semibold"><?= esc((string) ($do['do_number'] ?? '')) ?></div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">Ref Sales Order</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.do_dispatch.proc_ref_so')) ?></div>
       <div class="jfn-kv-value jfn-mono fw-semibold"><?= esc((string) ($do['so_number'] ?? '')) ?></div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">Waktu Kirim</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.do_dispatch.show_dispatch_time')) ?></div>
       <div class="jfn-kv-value fw-semibold"><?= esc($fmtDateTime((string) ($do['dispatched_at'] ?? ''))) ?></div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">Petugas Gudang</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.do_dispatch.show_wh_staff')) ?></div>
       <div class="jfn-kv-value fw-semibold"><?= esc((string) ($do['dispatched_by_name'] ?? '-')) ?></div>
     </div>
   </div>
 
   <div class="row g-3 pb-3 mb-3 border-bottom">
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">Customer</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.do_dispatch.col_customer')) ?></div>
       <div class="jfn-kv-value fw-semibold"><?= esc((string) ($do['customer_name'] ?? '-')) ?></div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">Alamat Pengiriman</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.do_dispatch.proc_ship_addr')) ?></div>
       <div class="jfn-kv-value fw-medium"><?= esc((string) ($do['shipping_address'] ?? '-')) ?></div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">Gudang Asal &amp; Tipe DO</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.do_dispatch.show_wh_type')) ?></div>
       <div class="jfn-kv-value d-flex flex-wrap align-items-center gap-2">
         <span class="jfn-mono fw-semibold"><?= esc($sourceWh) ?></span>
         <?= $typeBadge ?>
       </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">Diterima Customer</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.do_dispatch.show_received_cust')) ?></div>
       <div class="jfn-kv-value fw-semibold">
         <?php if (! empty($do['received_at'])): ?>
           <?= esc($fmtDateTime((string) $do['received_at'])) ?>
         <?php else: ?>
-          <span class="text-secondary">Menunggu konfirmasi logistik</span>
+          <span class="text-secondary"><?= esc(lang('Warehouse.do_dispatch.show_wait_logistics')) ?></span>
         <?php endif; ?>
       </div>
     </div>
@@ -145,10 +145,10 @@ $statusBadge = match ($doStatus) {
 
   <?php if ($doType === 'PENGGANTI'): ?>
     <div class="mb-3 d-flex flex-wrap align-items-center gap-2">
-      <span class="jfn-chip jfn-chip-amber">DO Pengganti</span>
-      <span class="jfn-chip jfn-chip-gray">Tanpa Tagihan Baru (is_billable = false)</span>
+      <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.do_dispatch.show_replacement_badge')) ?></span>
+      <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Warehouse.do_dispatch.show_no_bill_full')) ?></span>
       <?php if (! empty($do['return_number'])): ?>
-        <span class="jfn-doc-pill jfn-doc-ret">Ref Retur: <?= esc((string) $do['return_number']) ?></span>
+        <span class="jfn-doc-pill jfn-doc-ret"><?= esc(lang('Warehouse.receipts.col_ref_return')) ?>: <?= esc((string) $do['return_number']) ?></span>
       <?php endif; ?>
     </div>
   <?php endif; ?>
@@ -160,44 +160,44 @@ $statusBadge = match ($doStatus) {
       </svg>
       <span>
         <strong class="text-dark"><?= esc((string) $it['item_code']) ?> &bull; <?= esc((string) $it['item_name']) ?></strong>:
-        Pesanan DO <strong class="text-dark"><?= esc($fmtCompactQty((string) $it['qty_delivered'])) ?> <?= esc((string) $it['unit_code']) ?></strong>
+        <?= esc(lang('Warehouse.do_dispatch.proc_order_line')) ?> <strong class="text-dark"><?= esc($fmtCompactQty((string) $it['qty_delivered'])) ?> <?= esc((string) $it['unit_code']) ?></strong>
         (1 <?= esc((string) $it['unit_code']) ?> = <?= esc($fmtCompactQty((string) $it['conversion_factor_snapshot'])) ?> <?= esc((string) ($it['base_unit_code'] ?? 'PCS')) ?>)
-        &rarr; Total Keluar Gudang: <strong class="text-dark"><?= esc($fmtQty((string) $it['qty_delivered_base'])) ?> <?= esc((string) ($it['base_unit_code'] ?? 'PCS')) ?></strong>.
+        &rarr; <?= esc(lang('Warehouse.do_dispatch.show_total_out')) ?> <strong class="text-dark"><?= esc($fmtQty((string) $it['qty_delivered_base'])) ?> <?= esc((string) ($it['base_unit_code'] ?? 'PCS')) ?></strong>.
       </span>
     </div>
   <?php endforeach; ?>
 </section>
 
 <!-- 3. CARD 2 — Jejak Alokasi Picking Batch & Lokasi Rak (do_dispatch_allocations) -->
-<section class="jfn-card mb-3" aria-label="Jejak Alokasi Picking Batch dan Lokasi Rak">
+<section class="jfn-card mb-3" aria-label="<?= esc(lang('Warehouse.do_dispatch.show_alloc_title'), 'attr') ?>">
   <div class="jfn-card-header">
     <div>
-      <h2 class="jfn-h3">Jejak Alokasi Picking (do_dispatch_allocations)</h2>
-      <div class="jfn-caption">Rincian batch &amp; rak pengambilan barang per item Delivery Order.</div>
+      <h2 class="jfn-h3"><?= esc(lang('Warehouse.do_dispatch.show_alloc_title')) ?></h2>
+      <div class="jfn-caption"><?= esc(lang('Warehouse.do_dispatch.show_alloc_subtitle')) ?></div>
     </div>
-    <span class="jfn-chip jfn-chip-green jfn-mono">Total Keluar: <?= esc($fmtQty((string) ($detail['total_picked_base'] ?? '0'))) ?> PCS</span>
+    <span class="jfn-chip jfn-chip-green jfn-mono"><?= esc(lang('Warehouse.do_dispatch.show_alloc_total_badge', ['qty' => $fmtQty((string) ($detail['total_picked_base'] ?? '0'))])) ?></span>
   </div>
 
   <?php if ($allocations === []): ?>
     <div class="jfn-empty-state">
-      <p class="fw-semibold mb-1">Belum ada jejak alokasi picking untuk DO ini.</p>
+      <p class="fw-semibold mb-1"><?= esc(lang('Warehouse.do_dispatch.show_alloc_empty')) ?></p>
     </div>
   <?php else: ?>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
         <thead>
           <tr>
-            <th>Produk Jadi</th>
-            <th>Batch/Lot</th>
-            <th>Tanggal Kedaluwarsa</th>
-            <th>Gudang</th>
-            <th>Lokasi Rak</th>
-            <th>Kunci SO</th>
-            <th class="jfn-num">Masuk (IN)</th>
-            <th class="jfn-num">Keluar (OUT)</th>
-            <th class="jfn-num">Saldo Akhir Rak</th>
-            <th>Satuan</th>
-            <th class="text-end">Aksi</th>
+            <th><?= esc(lang('Warehouse.receipts.col_fg_product')) ?></th>
+            <th><?= esc(lang('Warehouse.dashboard.col_batch_lot')) ?></th>
+            <th><?= esc(lang('Warehouse.spbb.col_expiry')) ?></th>
+            <th><?= esc(lang('Common.labels.warehouse')) ?></th>
+            <th><?= esc(lang('Warehouse.do_dispatch.proc_col_rack')) ?></th>
+            <th><?= esc(lang('Warehouse.do_dispatch.show_col_so_lock')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_in')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_out')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.do_dispatch.show_col_end_bal')) ?></th>
+            <th><?= esc(lang('Common.labels.unit')) ?></th>
+            <th class="text-end"><?= esc(lang('Common.labels.action')) ?></th>
           </tr>
         </thead>
         <tbody>
@@ -218,7 +218,7 @@ $statusBadge = match ($doStatus) {
               <td class="jfn-mono jfn-nowrap fw-semibold">
                 <?= esc((string) $alloc['batch_number']) ?>
                 <?php if (! empty($alloc['origin_inspection_report_id'])): ?>
-                  <div class="jfn-caption">IR Asal #<?= (int) $alloc['origin_inspection_report_id'] ?></div>
+                  <div class="jfn-caption"><?= esc(lang('Warehouse.do_dispatch.show_origin_ir', ['id' => (int) $alloc['origin_inspection_report_id']])) ?></div>
                 <?php endif; ?>
               </td>
               <td class="jfn-nowrap"><?= esc($fmtDate((string) ($alloc['expired_date'] ?? ''))) ?></td>
@@ -232,7 +232,7 @@ $statusBadge = match ($doStatus) {
               <td class="jfn-num fw-semibold"><?= esc($fmtQty((string) ($alloc['remaining_balance'] ?? '0'))) ?></td>
               <td class="jfn-nowrap fw-semibold"><?= esc((string) ($alloc['unit_code'] ?? 'PCS')) ?></td>
               <td class="text-end jfn-nowrap">
-                <a href="<?= $stockCardUrl ?>" class="btn-jfn-secondary btn-jfn-sm">Kartu Stok &rarr;</a>
+                <a href="<?= $stockCardUrl ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Warehouse.receiving.btn_stock_card_arrow')) ?></a>
               </td>
             </tr>
           <?php endforeach; ?>
@@ -243,28 +243,28 @@ $statusBadge = match ($doStatus) {
 </section>
 
 <!-- 4. CARD 3 — Mutasi Stok Tercatat (stock_ledger DO_OUT) -->
-<section class="jfn-card" aria-label="Mutasi Stok Tercatat">
+<section class="jfn-card" aria-label="<?= esc(lang('Warehouse.do_dispatch.show_ledger_title'), 'attr') ?>">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">Mutasi Stok Tercatat (Stock Ledger &bull; DO_OUT)</h2>
+    <h2 class="jfn-h3"><?= esc(lang('Warehouse.do_dispatch.show_ledger_title')) ?></h2>
   </div>
 
   <?php if ($ledgerRows === []): ?>
     <div class="jfn-empty-state">
-      <p class="jfn-caption mb-0">Belum ada data mutasi barang keluar DO pada Kartu Stok.</p>
+      <p class="jfn-caption mb-0"><?= esc(lang('Warehouse.do_dispatch.show_ledger_empty')) ?></p>
     </div>
   <?php else: ?>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
         <thead>
           <tr>
-            <th>Waktu Mutasi</th>
-            <th>Gudang</th>
-            <th>Lokasi Rak</th>
-            <th>Batch/Lot</th>
-            <th class="jfn-num">Masuk (IN)</th>
-            <th class="jfn-num">Keluar (OUT)</th>
-            <th>Satuan</th>
-            <th>Catatan</th>
+            <th><?= esc(lang('Warehouse.do_dispatch.show_col_mut_time')) ?></th>
+            <th><?= esc(lang('Common.labels.warehouse')) ?></th>
+            <th><?= esc(lang('Warehouse.do_dispatch.proc_col_rack')) ?></th>
+            <th><?= esc(lang('Warehouse.dashboard.col_batch_lot')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_in')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_out')) ?></th>
+            <th><?= esc(lang('Common.labels.unit')) ?></th>
+            <th><?= esc(lang('Common.labels.notes')) ?></th>
           </tr>
         </thead>
         <tbody>
