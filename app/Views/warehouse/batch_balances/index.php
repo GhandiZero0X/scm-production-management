@@ -103,204 +103,6 @@ $warehousePills = [
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('styles') ?>
-<style>
-  .jfn-wh-pills {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .jfn-wh-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: 4px;
-    border: 1px solid var(--jfn-border-input);
-    background-color: var(--jfn-surface);
-    color: var(--jfn-text-primary);
-    font-size: 14.5px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    text-decoration: none;
-    white-space: nowrap;
-    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
-  }
-
-  .jfn-wh-pill:hover {
-    background-color: var(--jfn-row-hover);
-    color: var(--jfn-text-primary);
-  }
-
-  .jfn-wh-pill.is-active {
-    background: var(--jfn-primary-gradient);
-    border-color: transparent;
-    color: #FFFFFF;
-  }
-
-  .jfn-search-icon-wrap {
-    position: relative;
-  }
-
-  .jfn-search-icon-wrap svg {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--jfn-text-secondary);
-    pointer-events: none;
-  }
-
-  .jfn-search-icon-wrap .form-control {
-    padding-left: 36px;
-  }
-
-  .jfn-batch-link {
-    font-family: var(--jfn-font-mono);
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--jfn-text-primary);
-    text-decoration: none;
-    border-bottom: 1px solid var(--jfn-primary);
-  }
-
-  .jfn-batch-link:hover {
-    color: var(--jfn-amber-text);
-  }
-
-  .jfn-so-lock-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 8px;
-    border-radius: 3px;
-    background-color: var(--jfn-row-selected);
-    border: 1px solid var(--jfn-amber-border);
-    color: var(--jfn-amber-text);
-    font-family: var(--jfn-font-mono);
-    font-size: 13px;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-
-  .jfn-batch-table thead th,
-  .jfn-batch-table tbody td,
-  .jfn-batch-table tfoot td {
-    padding: 12px 10px;
-    font-size: 14px;
-  }
-
-  .jfn-batch-table tfoot td {
-    background-color: var(--jfn-table-header);
-    border-top: 2px solid var(--jfn-border-input);
-    font-weight: 700;
-  }
-
-  /* Item Group Accordion (Square 4px, Crisp Border) */
-  .jfn-item-group {
-    border: 1px solid var(--jfn-border);
-    border-radius: 4px;
-    overflow: hidden;
-    background-color: var(--jfn-surface);
-  }
-
-  .jfn-item-group-header {
-    width: 100%;
-    background-color: #F8FAFC;
-    border: 0;
-    border-bottom: 1px solid var(--jfn-border);
-    padding: 14px 16px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px 20px;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 0.12s ease;
-  }
-
-  .jfn-item-group.is-collapsed .jfn-item-group-header {
-    border-bottom: 0;
-    background-color: #F8FAFC;
-  }
-
-  .jfn-item-group-header:hover {
-    background-color: var(--jfn-row-hover);
-  }
-
-  .jfn-item-group-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    min-width: 0;
-    color: var(--jfn-text-primary);
-  }
-
-  .jfn-item-chevron {
-    transition: transform 0.16s ease;
-    color: var(--jfn-text-primary);
-    flex-shrink: 0;
-  }
-
-  .jfn-item-group.is-collapsed .jfn-item-chevron {
-    transform: rotate(-90deg);
-  }
-
-  .jfn-item-group.is-collapsed .jfn-item-group-body {
-    display: none;
-  }
-
-  .jfn-item-group-body .jfn-table-wrap {
-    border: 0;
-    border-radius: 0;
-  }
-
-  .jfn-item-group-metrics {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 20px;
-  }
-
-  .jfn-metric-col {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    min-width: 92px;
-    line-height: 1.25;
-  }
-
-  .jfn-metric-label {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--jfn-text-secondary);
-  }
-
-  .jfn-metric-value {
-    font-size: 17px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .jfn-metric-unit {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 56px;
-    padding: 6px 12px;
-    border-radius: 3px;
-    border: 1px solid var(--jfn-border-input);
-    background-color: #FFFFFF;
-    font-family: var(--jfn-font-mono);
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--jfn-text-primary);
-  }
-</style>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -465,7 +267,7 @@ $warehousePills = [
               <svg class="jfn-item-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="6 9 12 15 18 9"/>
               </svg>
-              <span class="fw-bold" style="font-size:16px;">
+              <span class="fw-semibold ux-fs-16px" >
                 <span class="jfn-mono"><?= esc($group['item_code']) ?></span>
                 <span class="text-secondary fw-normal mx-1">&bull;</span>
                 <span><?= esc($group['item_name']) ?></span>
@@ -567,13 +369,13 @@ $warehousePills = [
                           <span class="jfn-caption">-</span>
                         <?php endif; ?>
                       </td>
-                      <td class="jfn-num fw-bold <?= $hasIn ? 'text-success' : 'text-body' ?>">
+                      <td class="jfn-num fw-semibold <?= $hasIn ? 'text-success' : 'text-body' ?>">
                         <?= esc($fmtQty($totalInRaw)) ?>
                       </td>
-                      <td class="jfn-num fw-bold <?= $hasOut ? 'text-danger' : 'text-body' ?>">
+                      <td class="jfn-num fw-semibold <?= $hasOut ? 'text-danger' : 'text-body' ?>">
                         <?= esc($fmtQty($totalOutRaw)) ?>
                       </td>
-                      <td class="jfn-num fw-bold">
+                      <td class="jfn-num fw-semibold">
                         <?= esc($fmtQty($saldoRaw)) ?>
                       </td>
                       <td class="jfn-nowrap jfn-mono fw-semibold"><?= esc($row['unit_code']) ?></td>

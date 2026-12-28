@@ -78,7 +78,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
 <?= $this->section('content') ?>
 <!-- 1. Page Header -->
 <div class="jfn-page-header">
-  <div style="flex: 1 1 320px; min-width: 0;">
+  <div class="ux-flex-1-1-320px ux-minw-0">
     <h1 class="jfn-h1"><?= esc(lang('Warehouse.stock_card.title')) ?></h1>
     <p class="jfn-caption mt-1 mb-0">
       <?= esc(lang('Warehouse.stock_card.subtitle')) ?>
@@ -287,7 +287,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
         <div class="col-12 col-md-6 col-xl-2 d-flex align-items-end pb-2">
           <div class="form-check">
             <input class="form-check-input" type="checkbox" id="filterIncludeZero" name="include_zero" value="1" <?= $filters['include_zero'] === '1' ? 'checked' : '' ?>>
-            <label class="form-check-label fw-semibold" style="font-size: 14px;" for="filterIncludeZero"><?= esc(lang('Warehouse.stock_card.filter_include_zero')) ?></label>
+            <label class="form-check-label fw-semibold ux-fs-14px" for="filterIncludeZero"><?= esc(lang('Warehouse.stock_card.filter_include_zero')) ?></label>
           </div>
         </div>
       <?php endif; ?>
@@ -370,7 +370,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
                 </td>
                 <td class="jfn-num fw-semibold text-success"><?= esc($fmtQty($row['qty_in'])) ?></td>
                 <td class="jfn-num fw-semibold text-danger"><?= esc($fmtQty($row['qty_out'])) ?></td>
-                <td class="jfn-num fw-bold"><?= esc($fmtQty($row['running_balance'])) ?></td>
+                <td class="jfn-num fw-semibold"><?= esc($fmtQty($row['running_balance'])) ?></td>
                 <td class="jfn-nowrap jfn-mono fw-semibold"><?= esc($row['unit_code']) ?></td>
               </tr>
             <?php endforeach; ?>
@@ -476,7 +476,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
                 </td>
                 <td class="jfn-num fw-semibold text-success"><?= esc($fmtQty($row['qty_in'])) ?></td>
                 <td class="jfn-num fw-semibold text-danger"><?= esc($fmtQty($row['qty_out'])) ?></td>
-                <td class="jfn-num fw-bold"><?= esc($fmtQty($row['qty_on_hand'])) ?></td>
+                <td class="jfn-num fw-semibold"><?= esc($fmtQty($row['qty_on_hand'])) ?></td>
                 <td class="jfn-nowrap jfn-mono fw-semibold"><?= esc($row['unit_code']) ?></td>
                 <td class="jfn-nowrap text-end">
                   <a href="<?= site_url('warehouse/stock-card?' . http_build_query([

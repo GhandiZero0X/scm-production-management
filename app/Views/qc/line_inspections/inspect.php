@@ -131,7 +131,7 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
       foreach ($stages as $code => $label):
           $isCurrent = ($selectedWo['wo_type'] === $code);
       ?>
-        <span class="jfn-stage-pill <?= $isCurrent ? 'is-active' : '' ?>" style="cursor: default;">
+        <span class="jfn-stage-pill <?= $isCurrent ? 'is-active' : '' ?> ux-cursor-default">
           <?= esc($label) ?>
         </span>
       <?php endforeach; ?>
@@ -249,7 +249,7 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
     <?php endif; ?>
     <div>
       <label for="input-qc-notes" class="form-label jfn-label">
-        <?= esc(lang('QualityLogistics.line_inspections.label_qc_notes')) ?> <span id="notes-required-star" class="text-danger fw-bold" hidden>*</span>
+        <?= esc(lang('QualityLogistics.line_inspections.label_qc_notes')) ?> <span id="notes-required-star" class="text-danger fw-semibold" hidden>*</span>
       </label>
       <textarea id="input-qc-notes" rows="2" class="form-control" placeholder="<?= esc(lang('QualityLogistics.line_inspections.ph_qc_notes'), 'attr') ?>"></textarea>
       <div id="notes-validation-hint" class="invalid-feedback d-none" hidden>
@@ -301,13 +301,13 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
 
       <div class="modal-body d-flex flex-column gap-3">
         <div class="qci-confirm-block">
-          <div class="jfn-kv-label text-uppercase"><?= esc(lang('QualityLogistics.line_inspections.modal_confirm_doc')) ?></div>
+          <div class="jfn-kv-label "><?= esc(lang('QualityLogistics.line_inspections.modal_confirm_doc')) ?></div>
           <div id="confirm-doc-info" class="jfn-mono fw-semibold">-</div>
           <div id="confirm-seq-info" class="jfn-caption mt-1">-</div>
         </div>
 
         <div class="qci-confirm-block">
-          <div class="jfn-kv-label text-uppercase mb-2"><?= esc(lang('QualityLogistics.line_inspections.modal_confirm_params')) ?></div>
+          <div class="jfn-kv-label mb-2"><?= esc(lang('QualityLogistics.line_inspections.modal_confirm_params')) ?></div>
           <div id="confirm-params-list" class="d-flex flex-column gap-1"></div>
         </div>
 
@@ -317,13 +317,13 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
         </div>
 
         <div class="qci-confirm-block" id="confirm-qc-block" hidden>
-          <div class="jfn-kv-label text-uppercase mb-2"><?= esc(lang('QualityLogistics.line_inspections.modal_confirm_qc_used')) ?></div>
+          <div class="jfn-kv-label mb-2"><?= esc(lang('QualityLogistics.line_inspections.modal_confirm_qc_used')) ?></div>
           <div id="confirm-qc-list" class="d-flex flex-column gap-1"></div>
         </div>
 
         <div class="qci-confirm-block">
           <div class="d-flex align-items-center justify-content-between gap-2">
-            <span class="jfn-kv-label text-uppercase mb-0"><?= esc(lang('QualityLogistics.line_inspections.modal_confirm_auto_status')) ?></span>
+            <span class="jfn-kv-label mb-0"><?= esc(lang('QualityLogistics.line_inspections.modal_confirm_auto_status')) ?></span>
             <span id="confirm-status-chip" class="jfn-chip jfn-chip-red"><?= esc(lang('QualityLogistics.line_inspections.status_fail')) ?></span>
           </div>
           <div id="confirm-notes-text" class="jfn-caption mt-2 pt-2 border-top"><?= esc(lang('QualityLogistics.line_inspections.modal_confirm_notes', ['notes' => '-'])) ?></div>

@@ -55,9 +55,9 @@ foreach ($allDos as $d) {
 }
 $typeTotal = max(1, array_sum($typeCounts));
 $typeItems = [
-    ['label' => 'REGULER',   'count' => $typeCounts['REGULER'],   'pct' => (int) round(($typeCounts['REGULER'] / $typeTotal) * 100),   'color' => '#15803D'],
-    ['label' => 'REJECT',    'count' => $typeCounts['REJECT'],    'pct' => (int) round(($typeCounts['REJECT'] / $typeTotal) * 100),    'color' => '#B91C1C'],
-    ['label' => 'PENGGANTI', 'count' => $typeCounts['PENGGANTI'], 'pct' => (int) round(($typeCounts['PENGGANTI'] / $typeTotal) * 100), 'color' => '#E07A15'],
+    ['label' => 'REGULER',   'count' => $typeCounts['REGULER'],   'pct' => (int) round(($typeCounts['REGULER'] / $typeTotal) * 100),   'color' => 'var(--chart-success)'],
+    ['label' => 'REJECT',    'count' => $typeCounts['REJECT'],    'pct' => (int) round(($typeCounts['REJECT'] / $typeTotal) * 100),    'color' => 'var(--chart-danger)'],
+    ['label' => 'PENGGANTI', 'count' => $typeCounts['PENGGANTI'], 'pct' => (int) round(($typeCounts['PENGGANTI'] / $typeTotal) * 100), 'color' => 'var(--chart-accent)'],
 ];
 
 // Tren 7 hari terakhir dari data DO riil
@@ -106,11 +106,11 @@ $monthId = [
 $periodLabel = strtr($periodLabel, $monthId);
 
 $progressBars = [
-    ['code' => 'REGULER',   'desc' => lang('QualityLogistics.dashboard.log_pb_reguler'),   'pct' => $totalAll > 0 ? round(($typeCounts['REGULER'] / $totalAll) * 100, 1) : 0,   'color' => '#15803D'],
-    ['code' => 'REJECT',    'desc' => lang('QualityLogistics.dashboard.log_pb_reject'),    'pct' => $totalAll > 0 ? round(($typeCounts['REJECT'] / $totalAll) * 100, 1) : 0,    'color' => '#B91C1C'],
-    ['code' => 'PENGGANTI', 'desc' => lang('QualityLogistics.dashboard.log_pb_pengganti'), 'pct' => $totalAll > 0 ? round(($typeCounts['PENGGANTI'] / $totalAll) * 100, 1) : 0, 'color' => '#E07A15'],
-    ['code' => 'DITERIMA',  'desc' => lang('QualityLogistics.dashboard.log_pb_diterima'),  'pct' => $receiveRate,                                                                    'color' => '#15803D'],
-    ['code' => 'LUNAS',     'desc' => lang('QualityLogistics.dashboard.log_pb_lunas'),     'pct' => $billCount > 0 ? round(($paidCount / $billCount) * 100, 1) : 0,              'color' => '#2563EB'],
+    ['code' => 'REGULER',   'desc' => lang('QualityLogistics.dashboard.log_pb_reguler'),   'pct' => $totalAll > 0 ? round(($typeCounts['REGULER'] / $totalAll) * 100, 1) : 0,   'color' => 'var(--chart-success)'],
+    ['code' => 'REJECT',    'desc' => lang('QualityLogistics.dashboard.log_pb_reject'),    'pct' => $totalAll > 0 ? round(($typeCounts['REJECT'] / $totalAll) * 100, 1) : 0,    'color' => 'var(--chart-danger)'],
+    ['code' => 'PENGGANTI', 'desc' => lang('QualityLogistics.dashboard.log_pb_pengganti'), 'pct' => $totalAll > 0 ? round(($typeCounts['PENGGANTI'] / $totalAll) * 100, 1) : 0, 'color' => 'var(--chart-accent)'],
+    ['code' => 'DITERIMA',  'desc' => lang('QualityLogistics.dashboard.log_pb_diterima'),  'pct' => $receiveRate,                                                                    'color' => 'var(--chart-success)'],
+    ['code' => 'LUNAS',     'desc' => lang('QualityLogistics.dashboard.log_pb_lunas'),     'pct' => $billCount > 0 ? round(($paidCount / $billCount) * 100, 1) : 0,              'color' => 'var(--chart-info)'],
 ];
 ?>
 <?= $this->extend('layouts/main') ?>
@@ -181,7 +181,7 @@ $progressBars = [
   <div class="col-xl-7">
     <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
       <div>
-        <h2 class="h6 fw-bold mb-1"><?= esc(lang('QualityLogistics.dashboard.log_trend_title')) ?></h2>
+        <h2 class="h6 fw-semibold mb-1"><?= esc(lang('QualityLogistics.dashboard.log_trend_title')) ?></h2>
         <p class="text-muted small mb-0">
           <?= esc(lang('QualityLogistics.dashboard.log_trend_subtitle', ['sent' => $trendSentSum, 'received' => $trendRecvSum])) ?>
         </p>
@@ -189,11 +189,11 @@ $progressBars = [
 
       <div class="d-flex align-items-center gap-4 small text-muted">
         <span class="d-inline-flex align-items-center gap-2">
-          <span class="qcd-legend-dot" style="background:#2563EB;"></span>
+          <span class="qcd-legend-dot ux-bg-jfn-blue-border" ></span>
           <span><?= esc(lang('QualityLogistics.dashboard.log_legend_sent')) ?></span>
         </span>
         <span class="d-inline-flex align-items-center gap-2">
-          <span class="qcd-legend-dot" style="background:#15803D;"></span>
+          <span class="qcd-legend-dot ux-bg-chart-success-5712f" ></span>
           <span><?= esc(lang('QualityLogistics.dashboard.log_legend_received')) ?></span>
         </span>
       </div>
@@ -208,8 +208,8 @@ $progressBars = [
           for ($g = 0; $g <= $gridSteps; $g++) {
               $y = $chartBottom - ($chartHeight * ($g / $gridSteps));
               $labelVal = (int) round($trendMax * ($g / $gridSteps));
-              echo '<line x1="36" y1="' . round($y, 1) . '" x2="584" y2="' . round($y, 1) . '" stroke="#ECE8E1" stroke-width="1" />';
-              echo '<text x="28" y="' . round($y + 4, 1) . '" text-anchor="end" font-size="10.5" fill="#7B736A" font-family="Plus Jakarta Sans, sans-serif">' . $labelVal . '</text>';
+              echo '<line x1="36" y1="' . round($y, 1) . '" x2="584" y2="' . round($y, 1) . '" class="ux-stroke-track" stroke-width="1" />';
+              echo '<text x="28" y="' . round($y + 4, 1) . '" text-anchor="end" font-size="10.5" class="ux-fill-muted" font-family="Plus Jakarta Sans, sans-serif">' . $labelVal . '</text>';
           }
           $slotW = (584 - 46) / 7;
           $idx = 0;
@@ -219,9 +219,9 @@ $progressBars = [
               $hRecv = $trendMax > 0 ? ($dRow['received'] / $trendMax) * $chartHeight : 0;
               $ySent = $chartBottom - $hSent;
               $yRecv = $chartBottom - $hRecv;
-              echo '<rect x="' . round($cx - 16, 1) . '" y="' . round($ySent, 1) . '" width="14" height="' . round(max(2, $hSent), 1) . '" rx="3" fill="#2563EB" />';
-              echo '<rect x="' . round($cx + 2, 1) . '" y="' . round($yRecv, 1) . '" width="14" height="' . round(max(2, $hRecv), 1) . '" rx="3" fill="#15803D" />';
-              echo '<text x="' . round($cx, 1) . '" y="198" text-anchor="middle" font-size="11" fill="#6B645C" font-family="Plus Jakarta Sans, sans-serif">' . esc($dRow['label']) . '</text>';
+              echo '<rect x="' . round($cx - 16, 1) . '" y="' . round($ySent, 1) . '" width="14" height="' . round(max(2, $hSent), 1) . '" rx="3" class="ux-fill-info" />';
+              echo '<rect x="' . round($cx + 2, 1) . '" y="' . round($yRecv, 1) . '" width="14" height="' . round(max(2, $hRecv), 1) . '" rx="3" class="ux-fill-success" />';
+              echo '<text x="' . round($cx, 1) . '" y="198" text-anchor="middle" font-size="11" class="ux-fill-muted" font-family="Plus Jakarta Sans, sans-serif">' . esc($dRow['label']) . '</text>';
               $idx++;
           }
           ?>
@@ -233,45 +233,45 @@ $progressBars = [
   <!-- Right Card: Dual Visual Card -->
   <div class="col-xl-5">
     <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
-      <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.dashboard.log_proportion_title')) ?></h2>
+      <h2 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.dashboard.log_proportion_title')) ?></h2>
 
       <!-- Top Section: DO Status Donut + Legend -->
       <div>
         <div class="fw-semibold small text-dark mb-2"><?= esc(lang('QualityLogistics.dashboard.log_status_period_title', ['period' => $periodLabel])) ?></div>
         <div class="d-flex align-items-center gap-4">
           <svg width="128" height="128" viewBox="0 0 128 128" class="flex-shrink-0" role="img" aria-label="<?= esc(lang('QualityLogistics.dashboard.log_donut_aria'), 'attr') ?>">
-            <circle cx="64" cy="64" r="46" fill="none" stroke="#F6F4EF" stroke-width="18"></circle>
-            <circle cx="64" cy="64" r="46" fill="none" stroke="#15803D" stroke-width="18"
+            <circle cx="64" cy="64" r="46" fill="none" class="ux-stroke-track" stroke-width="18"></circle>
+            <circle cx="64" cy="64" r="46" fill="none" class="ux-stroke-success" stroke-width="18"
                     stroke-dasharray="<?= $recvDash ?> <?= round($circumference, 2) ?>"
                     stroke-dashoffset="0" transform="rotate(-90 64 64)"></circle>
-            <circle cx="64" cy="64" r="46" fill="none" stroke="#2563EB" stroke-width="18"
+            <circle cx="64" cy="64" r="46" fill="none" class="ux-stroke-info" stroke-width="18"
                     stroke-dasharray="<?= $transitDash ?> <?= round($circumference, 2) ?>"
                     stroke-dashoffset="<?= $transitOffset ?>" transform="rotate(-90 64 64)"></circle>
-            <circle cx="64" cy="64" r="46" fill="none" stroke="#F9B115" stroke-width="18"
+            <circle cx="64" cy="64" r="46" fill="none" class="ux-stroke-accent-soft" stroke-width="18"
                     stroke-dasharray="<?= $readyDash ?> <?= round($circumference, 2) ?>"
                     stroke-dashoffset="<?= $readyOffset ?>" transform="rotate(-90 64 64)"></circle>
-            <text x="64" y="62" text-anchor="middle" font-size="20" font-weight="700" fill="#2B2622" font-family="Plus Jakarta Sans, sans-serif"><?= $totalAll ?></text>
-            <text x="64" y="77" text-anchor="middle" font-size="11" fill="#6B645C" font-family="Plus Jakarta Sans, sans-serif"><?= esc(lang('QualityLogistics.dashboard.log_total_do_label')) ?></text>
+            <text x="64" y="62" text-anchor="middle" font-size="20" font-weight="700" class="ux-fill-text" font-family="Plus Jakarta Sans, sans-serif"><?= $totalAll ?></text>
+            <text x="64" y="77" text-anchor="middle" font-size="11" class="ux-fill-muted" font-family="Plus Jakarta Sans, sans-serif"><?= esc(lang('QualityLogistics.dashboard.log_total_do_label')) ?></text>
           </svg>
 
           <div class="flex-grow-1 d-flex flex-column gap-2 small">
             <div class="d-flex justify-content-between align-items-center gap-2">
               <span class="d-inline-flex align-items-center gap-2 text-muted">
-                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#15803D;"></span>
+                <span class="qcd-legend-dot qcd-legend-dot--circle ux-bg-chart-success-5712f" ></span>
                 <span><?= esc(lang('QualityLogistics.dashboard.log_status_received')) ?></span>
               </span>
               <span class="fw-semibold text-dark text-nowrap"><?= esc(lang('QualityLogistics.dashboard.log_do_pct', ['count' => $receivedCount, 'pct' => $recvPct])) ?></span>
             </div>
             <div class="d-flex justify-content-between align-items-center gap-2">
               <span class="d-inline-flex align-items-center gap-2 text-muted">
-                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#2563EB;"></span>
+                <span class="qcd-legend-dot qcd-legend-dot--circle ux-bg-jfn-blue-border" ></span>
                 <span><?= esc(lang('QualityLogistics.dashboard.log_status_transit')) ?></span>
               </span>
               <span class="fw-semibold text-dark text-nowrap"><?= esc(lang('QualityLogistics.dashboard.log_do_pct', ['count' => $transitCount, 'pct' => $transitPct])) ?></span>
             </div>
             <div class="d-flex justify-content-between align-items-center gap-2">
               <span class="d-inline-flex align-items-center gap-2 text-muted">
-                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#F9B115;"></span>
+                <span class="qcd-legend-dot qcd-legend-dot--circle ux-bg-accent-primary-4f6e0" ></span>
                 <span><?= esc(lang('QualityLogistics.dashboard.log_status_ready')) ?></span>
               </span>
               <span class="fw-semibold text-dark text-nowrap"><?= esc(lang('QualityLogistics.dashboard.log_do_pct', ['count' => $readyCount, 'pct' => $readyPct])) ?></span>
@@ -291,17 +291,17 @@ $progressBars = [
           <div class="qcd-stacked-bar mb-2" role="img" aria-label="<?= esc(lang('QualityLogistics.dashboard.log_type_bar_aria'), 'attr') ?>">
             <?php foreach ($typeItems as $tItem): ?>
               <?php if ($tItem['pct'] > 0): ?>
-                <div style="width: <?= (float) $tItem['pct'] ?>%; background: <?= esc($tItem['color']) ?>;"></div>
+                <div class="ux-dyn-width ux-dyn-background" style="--u-width:<?= (float) $tItem['pct'] ?>%; --u-background:<?= esc($tItem['color']) ?>"></div>
               <?php endif; ?>
             <?php endforeach; ?>
           </div>
           <div class="row g-2 small">
             <?php foreach ($typeItems as $tItem): ?>
               <div class="col-4 d-flex align-items-center gap-2">
-                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background: <?= esc($tItem['color']) ?>;"></span>
+                <span class="qcd-legend-dot qcd-legend-dot--circle ux-dyn-background" style="--u-background:<?= esc($tItem['color']) ?>"></span>
                 <div class="text-truncate">
-                  <div class="text-muted text-truncate" style="font-size:11.5px;"><?= esc($tItem['label']) ?></div>
-                  <div class="fw-bold text-dark"><?= (int) $tItem['pct'] ?>%</div>
+                  <div class="text-muted text-truncate ux-fs-11-5px" ><?= esc($tItem['label']) ?></div>
+                  <div class="fw-semibold text-dark"><?= (int) $tItem['pct'] ?>%</div>
                 </div>
               </div>
             <?php endforeach; ?>
@@ -317,7 +317,7 @@ $progressBars = [
   <!-- Left Card: Antrean Operasional Logistik -->
   <div class="col-xl-6">
     <div class="jfn-card h-100 d-flex flex-column gap-3">
-      <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.dashboard.log_queues_title')) ?></h2>
+      <h2 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.dashboard.log_queues_title')) ?></h2>
       <div class="d-flex flex-column gap-2">
         <a href="<?= site_url('delivery-orders?tab=list') ?>" class="qcd-queue-link">
           <span><?= esc(lang('QualityLogistics.dashboard.log_queue_open_so', ['count' => $openSoCount])) ?></span>
@@ -345,7 +345,7 @@ $progressBars = [
   <div class="col-xl-6">
     <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.dashboard.log_dist_title')) ?></h2>
+        <h2 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.dashboard.log_dist_title')) ?></h2>
         <span class="jfn-chip-info"><?= esc(lang('QualityLogistics.dashboard.log_dist_badge', ['rate' => number_format($receiveRate, 1, ',', '.')])) ?></span>
       </div>
 
@@ -357,10 +357,10 @@ $progressBars = [
                 <strong class="font-monospace text-dark"><?= esc($pb['code']) ?></strong>
                 <span class="text-muted">&bull; <?= esc($pb['desc']) ?></span>
               </span>
-              <span class="fw-bold text-dark text-nowrap"><?= number_format((float) $pb['pct'], 1, ',', '.') ?>%</span>
+              <span class="fw-semibold text-dark text-nowrap"><?= number_format((float) $pb['pct'], 1, ',', '.') ?>%</span>
             </div>
             <div class="qcd-progress-track">
-              <div class="qcd-progress-fill" style="width: <?= (float) $pb['pct'] ?>%; background: <?= esc($pb['color']) ?>;"></div>
+              <div class="qcd-progress-fill ux-dyn-width ux-dyn-background" style="--u-width:<?= (float) $pb['pct'] ?>%; --u-background:<?= esc($pb['color']) ?>"></div>
             </div>
           </div>
         <?php endforeach; ?>

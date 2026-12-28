@@ -52,7 +52,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
 <?php if ($warningSoCount > 0 || $pendingRetCount > 0): ?>
     <div class="jfn-alert jfn-alert-warning">
         <div class="d-flex align-items-center gap-2">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ux-flex-shrink-0">
                 <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
                 <line x1="12" y1="9" x2="12" y2="13" />
                 <line x1="12" y1="17" x2="12.01" y2="17" />
@@ -62,7 +62,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
                 <?= esc(lang('Sales.dashboard.manager_alert_body', ['warning' => $warningSoCount, 'returns' => $pendingRetCount])) ?>
             </span>
         </div>
-        <a href="<?= site_url('manager-so/so-approval') ?>" class="jfn-nowrap fw-semibold text-decoration-none" style="color: var(--jfn-amber-text);">
+        <a href="<?= site_url('manager-so/so-approval') ?>" class="jfn-nowrap fw-semibold text-decoration-none ux-c-jfn-amber-text" >
             <?= esc(lang('Sales.dashboard.manager_alert_cta')) ?>
         </a>
     </div>
@@ -95,7 +95,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
             <div class="jfn-kpi-title">
                 <span><?= esc(lang('Sales.dashboard.manager_kpi_gross_profit')) ?></span>
             </div>
-            <div class="jfn-kpi-value" style="font-size: 26px;"><?= $fmtRp($grossProfit) ?></div>
+            <div class="jfn-kpi-value ux-fs-26px" ><?= $fmtRp($grossProfit) ?></div>
             <div class="jfn-kpi-caption"><?= esc(lang('Sales.dashboard.manager_kpi_gross_sub', ['pct' => number_format($grossMarginPct, 1, ',', '.')])) ?></div>
         </div>
     </div>
@@ -121,7 +121,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
                     <h2 class="jfn-h3"><?= esc(lang('Sales.dashboard.manager_urgent_title')) ?></h2>
                     <span class="jfn-chip jfn-chip-gray"><?= count($urgentSos) ?></span>
                 </div>
-                <a href="<?= site_url('manager-so/so-approval') ?>" class="jfn-caption fw-semibold text-decoration-none" style="color: var(--jfn-text-primary);">
+                <a href="<?= site_url('manager-so/so-approval') ?>" class="jfn-caption fw-semibold text-decoration-none ux-c-jfn-text-primary" >
                     <?= esc(lang('Sales.dashboard.manager_view_all')) ?>
                 </a>
             </div>
@@ -192,7 +192,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
                     <h2 class="jfn-h3"><?= esc(lang('Sales.dashboard.manager_ret_title')) ?></h2>
                     <span class="jfn-chip jfn-chip-red"><?= count($pendingReturns) ?></span>
                 </div>
-                <a href="<?= site_url('manager-so/return-approval') ?>" class="jfn-caption fw-semibold text-decoration-none jfn-nowrap" style="color: var(--jfn-text-primary);">
+                <a href="<?= site_url('manager-so/return-approval') ?>" class="jfn-caption fw-semibold text-decoration-none jfn-nowrap ux-c-jfn-text-primary" >
                     <?= esc(lang('Sales.dashboard.manager_view_all')) ?>
                 </a>
             </div>
@@ -204,20 +204,20 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
                     </div>
                 <?php else: ?>
                     <?php foreach ($pendingReturns as $ret): ?>
-                        <div class="p-3" style="border: 1px solid var(--jfn-border-input); border-radius: 4px; background: var(--jfn-surface);">
+                        <div class="p-3 ux-bd-1px-solid-jfn-border-input ux-r-4px ux-bg-jfn-surface" >
                             <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                                <span class="jfn-mono fw-bold"><?= esc((string) $ret['ret_number']) ?></span>
+                                <span class="jfn-mono fw-semibold"><?= esc((string) $ret['ret_number']) ?></span>
                                 <span class="jfn-chip jfn-chip-blue">Verified Defect</span>
                             </div>
                             <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
-                                <div class="jfn-kv-value" style="font-size: 14.5px;">
+                                <div class="jfn-kv-value ux-fs-14-5px" >
                                     <?= esc((string) $ret['do_number']) ?> &bull; <?= esc((string) $ret['customer_name']) ?>
                                 </div>
-                                <span class="fw-bold jfn-nowrap" style="color: var(--jfn-red-soft-text); font-size: 14px; font-variant-numeric: tabular-nums;">
+                                <span class="fw-semibold jfn-nowrap ux-c-jfn-red-soft-text ux-fs-14px ux-num" >
                                     <?= esc(lang('Sales.dashboard.manager_ret_qty_defect', ['qty' => (int) $ret['defect_qty']])) ?>
                                 </span>
                             </div>
-                            <div class="d-flex align-items-center justify-content-between gap-2 pt-2" style="border-top: 1px solid var(--jfn-border);">
+                            <div class="d-flex align-items-center justify-content-between gap-2 pt-2 ux-bdt-1px-solid-jfn-border" >
                                 <span class="jfn-caption"><?= esc((string) $ret['qc_note']) ?></span>
                                 <a href="<?= site_url('manager-so/return-approval/' . ($ret['id'] ?? '')) ?>" class="btn-jfn-primary btn-jfn-sm">
                                     <?= esc(lang('Sales.dashboard.manager_btn_review_acc')) ?>
@@ -238,25 +238,25 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
             <h2 class="jfn-h3"><?= esc(lang('Sales.dashboard.manager_pnl_card_title')) ?></h2>
             <p class="jfn-caption mb-0"><?= esc(lang('Sales.dashboard.manager_pnl_card_sub')) ?></p>
         </div>
-        <a href="<?= site_url('admin/activity-logs') ?>" class="jfn-caption fw-semibold text-decoration-none" style="color: var(--jfn-text-primary);">
+        <a href="<?= site_url('admin/activity-logs') ?>" class="jfn-caption fw-semibold text-decoration-none ux-c-jfn-text-primary" >
             <?= esc(lang('Sales.dashboard.manager_btn_activity_log')) ?>
         </a>
     </div>
 
-    <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-3" style="border: 1px solid var(--jfn-border); border-radius: 4px; background: var(--bg-surface-alt);">
+    <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-3 ux-bd-1px-solid-jfn-border ux-r-4px ux-bg-bg-surface-alt-78460" >
         <div>
             <div class="jfn-caption"><?= esc(lang('Sales.dashboard.manager_net_sales_month')) ?></div>
-            <div class="fw-bold" style="font-size: 20px; color: var(--jfn-text-primary);"><?= $fmtRp($netSalesMonth) ?></div>
+            <div class="fw-semibold ux-fs-20px ux-c-jfn-text-primary" ><?= $fmtRp($netSalesMonth) ?></div>
         </div>
-        <div class="fw-bold text-secondary" style="font-size: 22px;">−</div>
+        <div class="fw-semibold text-secondary ux-fs-22px" >−</div>
         <div>
             <div class="jfn-caption"><?= esc(lang('Sales.dashboard.manager_hpp_month')) ?></div>
-            <div class="fw-bold" style="font-size: 20px; color: var(--jfn-text-primary);"><?= $fmtRp($hppMonth) ?></div>
+            <div class="fw-semibold ux-fs-20px ux-c-jfn-text-primary" ><?= $fmtRp($hppMonth) ?></div>
         </div>
-        <div class="fw-bold text-secondary" style="font-size: 22px;">=</div>
+        <div class="fw-semibold text-secondary ux-fs-22px" >=</div>
         <div>
             <div class="jfn-caption"><?= esc(lang('Sales.dashboard.manager_gross_margin_lbl', ['pct' => number_format($grossMarginPct, 1, ',', '.')])) ?></div>
-            <div class="fw-bold" style="font-size: 20px; color: var(--jfn-green-bar);"><?= $fmtRp($grossProfit) ?></div>
+            <div class="fw-semibold ux-fs-20px ux-c-jfn-green-bar" ><?= $fmtRp($grossProfit) ?></div>
         </div>
     </div>
 </div>

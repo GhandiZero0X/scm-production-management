@@ -53,7 +53,7 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
         </div>
         <div class="d-flex flex-column gap-2">
             <?php foreach ($creditHeldDrafts as $ch): ?>
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 border rounded" style="background: var(--badge-warning-bg);">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 border rounded ux-bg-badge-warning-bg" >
                     <div>
                         <span class="jfn-doc-pill jfn-doc-so me-2"><?= esc($ch['so_number']) ?></span>
                         <strong><?= esc($ch['customer_name']) ?></strong>
@@ -218,12 +218,12 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
                     <?php foreach ($returnWindows as $do): ?>
                         <div class="jfn-sd-do-card">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="jfn-mono fw-bold" style="font-size: 14.5px;"><?= esc((string) $do['do_number']) ?></span>
+                                <span class="jfn-mono fw-semibold ux-fs-14-5px" ><?= esc((string) $do['do_number']) ?></span>
                                 <span class="jfn-sd-badge-timer <?= ! empty($do['is_urgent']) ? 'is-urgent' : '' ?>">
                                     <i class="bi bi-clock me-1"></i><?= esc((string) $do['remaining_text']) ?>
                                 </span>
                             </div>
-                            <div class="fw-medium mb-2" style="font-size: 14.5px; color: var(--jfn-text-primary);">
+                            <div class="fw-medium mb-2 ux-fs-14-5px ux-c-jfn-text-primary" >
                                 <?= esc((string) ($do['so_number'] ?? '-')) ?> &middot; <?= esc((string) ($do['customer_name'] ?? '-')) ?>
                             </div>
                             <div class="d-flex justify-content-between align-items-center">

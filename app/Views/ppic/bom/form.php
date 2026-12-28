@@ -318,7 +318,7 @@ $fmtInputQty = static function (mixed $value): string {
               <div class="row g-2 small">
                 <div class="col-12 col-md-5"><span class="jfn-caption"><?= esc(lang('Production.bom.presubmit_product')) ?></span><div class="fw-semibold" id="preSubFg"><?= esc(lang('Production.bom.not_selected')) ?></div></div>
                 <div class="col-12 col-md-4"><span class="jfn-caption"><?= esc(lang('Production.bom.presubmit_components')) ?></span><div class="fw-semibold" id="preSubCounts">L1: 0 | L2: 0 | L3: 0</div></div>
-                <div class="col-12 col-md-3"><span class="jfn-caption"><?= esc(lang('Production.bom.presubmit_hpp')) ?></span><div class="fw-bold text-dark" id="preSubHpp">Rp 0,00</div></div>
+                <div class="col-12 col-md-3"><span class="jfn-caption"><?= esc(lang('Production.bom.presubmit_hpp')) ?></span><div class="fw-semibold text-dark" id="preSubHpp">Rp 0,00</div></div>
               </div>
             </div>
           <?php endif; ?>

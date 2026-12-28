@@ -113,7 +113,7 @@ $stepClass = static function (array $step): string {
   </div>
   <div class="d3-yield-bar" role="img" aria-label="<?= esc(lang('Production.dashboard.prod_yield_aria'), 'attr') ?>">
     <?php if ($yTotal > 0): ?>
-      <div class="d3-yield-seg--good" style="width: <?= esc((string) $yBarPct, 'attr') ?>%"></div>
+      <div class="d3-yield-seg--good ux-dyn-width" style="--u-width:<?= esc((string) $yBarPct, 'attr') ?>%"></div>
     <?php endif; ?>
   </div>
   <div class="d3-yield-metrics">

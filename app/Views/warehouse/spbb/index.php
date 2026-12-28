@@ -207,8 +207,8 @@ $tabs = [
       <?php else: ?>
         <?php if ($activeTab === 'queue'): ?>
           <div class="col-6 col-md-4 col-lg-3">
-            <label for="spbbFilterType" class="form-label jfn-label"><?= esc(lang('Warehouse.spbb.filter_type')) ?></label>
-            <select id="spbbFilterType" name="spbb_type" class="form-select">
+            <label for="spbbFilterTypeQueue" class="form-label jfn-label"><?= esc(lang('Warehouse.spbb.filter_type')) ?></label>
+            <select id="spbbFilterTypeQueue" name="spbb_type" class="form-select">
               <option value=""><?= esc(lang('Warehouse.spbb.filter_type_all')) ?></option>
               <option value="AWAL" <?= ($filters['spbb_type'] ?? '') === 'AWAL' ? 'selected' : '' ?>>AWAL</option>
               <option value="LANJUTAN" <?= ($filters['spbb_type'] ?? '') === 'LANJUTAN' ? 'selected' : '' ?>>LANJUTAN</option>
@@ -260,9 +260,9 @@ $tabs = [
               <svg class="jfn-pro-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="6 9 12 15 18 9"/>
               </svg>
-              <span class="jfn-mono fw-bold"><?= esc($group['pro_number']) ?></span>
+              <span class="jfn-mono fw-semibold"><?= esc($group['pro_number']) ?></span>
               <span class="jfn-chip <?= esc($proChipClass) ?>"><?= esc($proChipLabel) ?></span>
-              <span style="font-size:15px;">
+              <span class="ux-fs-15px">
                 <span class="jfn-mono jfn-caption"><?= esc($group['fg_code']) ?></span>
                 &bull; <?= esc($group['fg_name']) ?>
                 <?= esc(lang('Warehouse.spbb.target_qty', ['qty' => number_format((float) $group['pro_qty_target'], 0, ',', '.')])) ?>
@@ -383,7 +383,7 @@ $tabs = [
                             <span class="jfn-caption">-</span>
                           <?php endif; ?>
                         </td>
-                        <td class="jfn-num fw-bold"><?= esc($fmtQty($row['total_qty_issued'])) ?></td>
+                        <td class="jfn-num fw-semibold"><?= esc($fmtQty($row['total_qty_issued'])) ?></td>
                         <td class="jfn-nowrap jfn-mono fw-semibold"><?= esc($row['unit_code']) ?></td>
                         <?php [$pDate, $pTime] = $fmtDateTime($row['posted_at']); ?>
                         <td class="jfn-nowrap">
@@ -447,7 +447,7 @@ $tabs = [
                             <span class="jfn-caption">-</span>
                           <?php endif; ?>
                         </td>
-                        <td class="jfn-num fw-bold"><?= esc($fmtQty($row['total_qty'])) ?></td>
+                        <td class="jfn-num fw-semibold"><?= esc($fmtQty($row['total_qty'])) ?></td>
                         <td class="jfn-nowrap jfn-mono fw-semibold"><?= esc($row['unit_code']) ?></td>
                         <td class="jfn-nowrap">
                           <?php [$sClass, $sLabel] = $stockChip((string) $row['stock_status']); ?>

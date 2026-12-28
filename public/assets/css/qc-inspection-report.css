@@ -40,7 +40,7 @@
 
 .jfn-tab-btn.is-active {
   color: var(--jfn-text-primary);
-  font-weight: 700;
+  font-weight: 600;
   border-bottom-color: var(--jfn-gold-solid);
 }
 
@@ -53,9 +53,9 @@
   background: var(--jfn-gold-gradient);
   color: var(--jfn-gold-text);
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .jfn-tag-neutral {
@@ -67,9 +67,9 @@
   border: 1px solid var(--jfn-border);
   color: var(--jfn-text-primary);
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* Horizontal Filter Bar (selaras perbaikan filter line-inspections) */
@@ -165,7 +165,7 @@
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color, border-color, color, opacity, transform 0.15s ease;
 }
 
 .ir-toggle-btn:hover {
@@ -208,7 +208,7 @@
 
 .ir-qty-label {
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
   margin-bottom: 6px;
 }
 

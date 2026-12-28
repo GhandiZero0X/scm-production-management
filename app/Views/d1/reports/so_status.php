@@ -118,7 +118,7 @@ $customers = $customers ?? [];
                     <th class="text-end"><?= esc(lang('Sales.reports.th_qty_ordered')) ?></th>
                     <th class="text-end"><?= esc(lang('Sales.reports.th_qty_delivered')) ?></th>
                     <th class="text-end"><?= esc(lang('Sales.reports.th_qty_remaining')) ?></th>
-                    <th style="min-width:130px;"><?= esc(lang('Sales.reports.th_progress')) ?></th>
+                    <th class="ux-minw-130px"><?= esc(lang('Sales.reports.th_progress')) ?></th>
                     <th><?= esc(lang('Sales.reports.th_so_status')) ?></th>
                 </tr>
             </thead>
@@ -164,9 +164,9 @@ $customers = $customers ?? [];
                             <td>
                                 <div class="d-flex align-items-center gap-2">
                                     <div class="jfn-progress flex-grow-1">
-                                        <div class="jfn-progress-bar" style="width:<?= (float) $r['progress_pct'] ?>%;"></div>
+                                        <div class="jfn-progress-bar ux-dyn-width" style="--u-width:<?= (float) $r['progress_pct'] ?>%"></div>
                                     </div>
-                                    <span class="jfn-mono fw-semibold" style="font-size: 14px;"><?= number_format((float) $r['progress_pct'], 0) ?>%</span>
+                                    <span class="jfn-mono fw-semibold ux-fs-14px" ><?= number_format((float) $r['progress_pct'], 0) ?>%</span>
                                 </div>
                             </td>
                             <td class="jfn-nowrap"><span class="jfn-chip <?= $stClass ?>"><?= esc(ui_status_label($st)) ?></span></td>
@@ -176,7 +176,7 @@ $customers = $customers ?? [];
             </tbody>
             <?php if ($rows !== []): ?>
                 <tfoot>
-                    <tr class="fw-bold" style="background-color: var(--jfn-surface-subtle);">
+                    <tr class="fw-semibold ux-bg-jfn-surface-subtle-3616e" >
                         <td colspan="5"><?= esc(lang('Sales.reports.total_so_items', ['count' => count($rows)])) ?></td>
                         <td class="text-end jfn-mono"><?= number_format((float) ($kpi['ordered_base'] ?? 0), 0, ',', '.') ?> PCS</td>
                         <td class="text-end jfn-mono text-success"><?= number_format((float) ($kpi['delivered_base'] ?? 0), 0, ',', '.') ?> PCS</td>

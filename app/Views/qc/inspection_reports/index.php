@@ -121,7 +121,7 @@ $bootData = [
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <div class="d-flex align-items-center gap-2">
           <span class="jfn-tag-gold"><?= esc(lang('QualityLogistics.inspection_reports.badge_ready_inspect')) ?></span>
-          <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.inspection_reports.pending_pro_title')) ?></h2>
+          <h2 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.inspection_reports.pending_pro_title')) ?></h2>
         </div>
         <span class="text-muted small"><?= esc(lang('QualityLogistics.inspection_reports.pending_pro_hint')) ?></span>
       </div>
@@ -147,7 +147,7 @@ $bootData = [
 
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
       <div>
-        <h2 class="h6 fw-bold mb-1"><?= esc(lang('QualityLogistics.inspection_reports.list_section_title')) ?></h2>
+        <h2 class="h6 fw-semibold mb-1"><?= esc(lang('QualityLogistics.inspection_reports.list_section_title')) ?></h2>
         <div class="text-muted small" id="irTableCount"><?= esc(lang('QualityLogistics.inspection_reports.list_count_init', ['count' => count($irList)])) ?></div>
       </div>
 
@@ -218,16 +218,16 @@ $bootData = [
       <div id="irProSummaryCard" class="p-3 rounded border bg-light" hidden>
         <div class="row g-3 align-items-center">
           <div class="col-md-4">
-            <div class="text-muted" style="font-size:11px;"><?= esc(lang('QualityLogistics.inspection_reports.col_pro_number')) ?></div>
-            <div class="fw-bold text-dark" id="irProSummaryNumber">-</div>
+            <div class="text-muted ux-fs-11px" ><?= esc(lang('QualityLogistics.inspection_reports.col_pro_number')) ?></div>
+            <div class="fw-semibold text-dark" id="irProSummaryNumber">-</div>
           </div>
           <div class="col-md-5">
-            <div class="text-muted" style="font-size:11px;"><?= esc(lang('QualityLogistics.inspection_reports.col_fg_product')) ?></div>
+            <div class="text-muted ux-fs-11px" ><?= esc(lang('QualityLogistics.inspection_reports.col_fg_product')) ?></div>
             <div class="fw-semibold text-dark" id="irProSummaryItem">-</div>
           </div>
           <div class="col-md-3 text-md-end">
-            <div class="text-muted" style="font-size:11px;"><?= esc(lang('QualityLogistics.inspection_reports.col_qty_produced')) ?></div>
-            <div class="fw-bold text-primary" id="irProSummaryQty">0 <?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></div>
+            <div class="text-muted ux-fs-11px" ><?= esc(lang('QualityLogistics.inspection_reports.col_qty_produced')) ?></div>
+            <div class="fw-semibold text-primary" id="irProSummaryQty">0 <?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></div>
           </div>
         </div>
       </div>
@@ -293,7 +293,7 @@ $bootData = [
                          step="0.01"
                          min="0.01"
                          value="<?= esc($defaultNum) ?>"
-                         class="form-control fw-bold text-end"
+                         class="form-control fw-semibold text-end"
                          data-ir-final-num="<?= esc($code) ?>"
                          data-dtype="<?= esc($dataType) ?>"
                          data-min="<?= $minVal !== null ? esc((string) $minVal) : '' ?>"
@@ -331,30 +331,30 @@ $bootData = [
           <div class="ir-qty-box ir-qty-box--accepted">
             <label for="irQtyAccepted" class="ir-qty-label ir-qty-label--accepted"><?= esc(lang('QualityLogistics.inspection_reports.qty_accepted_label')) ?></label>
             <div class="input-group input-group-sm">
-              <input id="irQtyAccepted" type="number" step="1" min="0" value="0" class="form-control fw-bold">
+              <input id="irQtyAccepted" type="number" step="1" min="0" value="0" class="form-control fw-semibold">
               <span class="input-group-text"><?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></span>
             </div>
-            <div class="text-muted mt-1" style="font-size:11.5px;"><?= esc(lang('QualityLogistics.inspection_reports.qty_accepted_hint')) ?></div>
+            <div class="text-muted mt-1 ux-fs-11-5px" ><?= esc(lang('QualityLogistics.inspection_reports.qty_accepted_hint')) ?></div>
           </div>
         </div>
         <div class="col-md-4">
           <div class="ir-qty-box ir-qty-box--hold">
             <label for="irQtyHold" class="ir-qty-label ir-qty-label--hold"><?= esc(lang('QualityLogistics.inspection_reports.qty_hold_label')) ?></label>
             <div class="input-group input-group-sm">
-              <input id="irQtyHold" type="number" step="1" min="0" value="0" class="form-control fw-bold">
+              <input id="irQtyHold" type="number" step="1" min="0" value="0" class="form-control fw-semibold">
               <span class="input-group-text"><?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></span>
             </div>
-            <div class="text-muted mt-1" style="font-size:11.5px;"><?= esc(lang('QualityLogistics.inspection_reports.qty_hold_hint')) ?></div>
+            <div class="text-muted mt-1 ux-fs-11-5px" ><?= esc(lang('QualityLogistics.inspection_reports.qty_hold_hint')) ?></div>
           </div>
         </div>
         <div class="col-md-4">
           <div class="ir-qty-box ir-qty-box--rejected">
             <label for="irQtyRejected" class="ir-qty-label ir-qty-label--rejected"><?= esc(lang('QualityLogistics.inspection_reports.qty_rejected_label')) ?></label>
             <div class="input-group input-group-sm">
-              <input id="irQtyRejected" type="number" step="1" min="0" value="0" class="form-control fw-bold">
+              <input id="irQtyRejected" type="number" step="1" min="0" value="0" class="form-control fw-semibold">
               <span class="input-group-text"><?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></span>
             </div>
-            <div class="text-muted mt-1" style="font-size:11.5px;"><?= esc(lang('QualityLogistics.inspection_reports.qty_rejected_hint')) ?></div>
+            <div class="text-muted mt-1 ux-fs-11-5px" ><?= esc(lang('QualityLogistics.inspection_reports.qty_rejected_hint')) ?></div>
           </div>
         </div>
       </div>
@@ -380,7 +380,7 @@ $bootData = [
   <!-- ====================================================================== -->
   <section data-ir-panel="hold" <?= $activeTab === 'hold' ? '' : 'hidden class="d-none"' ?>>
     <div id="irHoldEmptyState" class="text-center py-5" hidden>
-      <div class="fw-bold text-dark mb-1"><?= esc(lang('QualityLogistics.inspection_reports.hold_empty_title')) ?></div>
+      <div class="fw-semibold text-dark mb-1"><?= esc(lang('QualityLogistics.inspection_reports.hold_empty_title')) ?></div>
       <div class="text-muted small"><?= esc(lang('QualityLogistics.inspection_reports.hold_empty_desc')) ?></div>
     </div>
 
@@ -389,7 +389,7 @@ $bootData = [
       <div class="col-lg-4">
         <div class="d-flex align-items-center gap-2 mb-2">
           <span class="jfn-tag-gold"><?= esc(lang('QualityLogistics.inspection_reports.hold_queue_badge')) ?></span>
-          <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.inspection_reports.hold_queue_title')) ?></h2>
+          <h2 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.inspection_reports.hold_queue_title')) ?></h2>
         </div>
         <div id="irHoldQueueContainer" class="d-flex flex-column gap-2">
           <!-- Di-render oleh qc-inspection-report.js -->
@@ -402,11 +402,11 @@ $bootData = [
           <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
             <div>
               <span id="irHoldTargetBadge" class="jfn-doc-pill jfn-doc-ir">IR-</span>
-              <div class="fw-bold text-dark mt-1" id="irHoldTargetProText">-</div>
+              <div class="fw-semibold text-dark mt-1" id="irHoldTargetProText">-</div>
             </div>
             <div class="text-end">
               <div class="small text-muted"><?= esc(lang('QualityLogistics.inspection_reports.hold_initial_label')) ?> <strong id="irHoldQtyInitial">0 <?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></strong></div>
-              <div class="small text-warning fw-bold"><?= esc(lang('QualityLogistics.inspection_reports.hold_remaining_label')) ?> <span id="irHoldQtyRemaining">0 <?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></span></div>
+              <div class="small text-warning fw-semibold"><?= esc(lang('QualityLogistics.inspection_reports.hold_remaining_label')) ?> <span id="irHoldQtyRemaining">0 <?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></span></div>
             </div>
           </div>
           <div class="small text-muted">
@@ -419,7 +419,7 @@ $bootData = [
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
             <div class="d-flex align-items-center gap-2">
               <span class="jfn-tag-neutral"><?= esc(lang('QualityLogistics.inspection_reports.hold_recheck_badge')) ?></span>
-              <h3 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.inspection_reports.hold_recheck_title')) ?></h3>
+              <h3 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.inspection_reports.hold_recheck_title')) ?></h3>
             </div>
             <span class="text-muted small"><?= esc(lang('QualityLogistics.inspection_reports.hold_recheck_hint')) ?></span>
           </div>
@@ -475,7 +475,7 @@ $bootData = [
                              step="0.01"
                              min="0.01"
                              value="<?= esc($defaultNum) ?>"
-                             class="form-control fw-bold text-end"
+                             class="form-control fw-semibold text-end"
                              data-hold-final-num="<?= esc($code) ?>"
                              data-label="<?= esc($name) ?>"
                              data-dtype="<?= esc($dataType) ?>"
@@ -505,7 +505,7 @@ $bootData = [
             <div class="ir-qty-box ir-qty-box--accepted">
               <label for="irHoldQtyRelease" class="ir-qty-label ir-qty-label--accepted"><?= esc(lang('QualityLogistics.inspection_reports.hold_qty_release_label')) ?></label>
               <div class="input-group input-group-sm">
-                <input id="irHoldQtyRelease" type="number" step="1" min="0" value="0" class="form-control fw-bold">
+                <input id="irHoldQtyRelease" type="number" step="1" min="0" value="0" class="form-control fw-semibold">
                 <span class="input-group-text"><?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></span>
               </div>
             </div>
@@ -514,7 +514,7 @@ $bootData = [
             <div class="ir-qty-box ir-qty-box--rejected">
               <label for="irHoldQtyReject" class="ir-qty-label ir-qty-label--rejected"><?= esc(lang('QualityLogistics.inspection_reports.hold_qty_reject_label')) ?></label>
               <div class="input-group input-group-sm">
-                <input id="irHoldQtyReject" type="number" step="1" min="0" value="0" class="form-control fw-bold">
+                <input id="irHoldQtyReject" type="number" step="1" min="0" value="0" class="form-control fw-semibold">
                 <span class="input-group-text"><?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></span>
               </div>
             </div>
@@ -529,7 +529,7 @@ $bootData = [
         </div>
 
         <div class="mb-3">
-          <div class="small fw-bold text-muted mb-2"><?= esc(lang('QualityLogistics.inspection_reports.hold_timeline_title')) ?></div>
+          <div class="small fw-semibold text-muted mb-2"><?= esc(lang('QualityLogistics.inspection_reports.hold_timeline_title')) ?></div>
           <div id="irHoldPastTimeline" class="ir-timeline"></div>
         </div>
 
@@ -547,7 +547,7 @@ $bootData = [
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title fw-bold" id="irDetailModalTitle"><?= esc(lang('QualityLogistics.inspection_reports.modal_detail_title')) ?></h5>
+        <h5 class="modal-title fw-semibold" id="irDetailModalTitle"><?= esc(lang('QualityLogistics.inspection_reports.modal_detail_title')) ?></h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(lang('QualityLogistics.inspection_reports.btn_close'), 'attr') ?>"></button>
       </div>
       <div class="modal-body" id="irDetailModalBody"></div>
@@ -564,7 +564,7 @@ $bootData = [
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title fw-bold" id="irConfirmModalTitle"><?= esc(lang('QualityLogistics.inspection_reports.modal_confirm_title')) ?></h5>
+        <h5 class="modal-title fw-semibold" id="irConfirmModalTitle"><?= esc(lang('QualityLogistics.inspection_reports.modal_confirm_title')) ?></h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(lang('QualityLogistics.inspection_reports.btn_close'), 'attr') ?>"></button>
       </div>
       <div class="modal-body" id="irConfirmModalBody"></div>

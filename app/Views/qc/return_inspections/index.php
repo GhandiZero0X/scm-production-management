@@ -163,7 +163,7 @@ $bootData = [
     </div>
 
     <div id="irrStage1Empty" class="text-center py-5" hidden>
-      <div class="fw-bold text-dark mb-1"><?= esc(lang('QualityLogistics.return_inspections.s1_empty_title')) ?></div>
+      <div class="fw-semibold text-dark mb-1"><?= esc(lang('QualityLogistics.return_inspections.s1_empty_title')) ?></div>
       <div class="text-muted small mb-3"><?= esc(lang('QualityLogistics.return_inspections.s1_empty_desc')) ?></div>
       <button type="button" class="btn-jfn-secondary btn-sm" data-goto-list><?= esc(lang('QualityLogistics.return_inspections.back_to_list')) ?></button>
     </div>
@@ -198,7 +198,7 @@ $bootData = [
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <div class="d-flex align-items-center gap-2">
             <span class="jfn-tag-neutral"><?= esc(lang('QualityLogistics.return_inspections.badge_detail')) ?></span>
-            <h3 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.return_inspections.s1_evidence_title')) ?></h3>
+            <h3 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.return_inspections.s1_evidence_title')) ?></h3>
           </div>
           <span id="t1SkuBadge" class="jfn-chip-info">-</span>
         </div>
@@ -263,8 +263,8 @@ $bootData = [
 
       <div class="irr-evidence-box d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
         <div>
-          <div class="small text-muted fw-semibold text-uppercase"><?= esc(lang('QualityLogistics.return_inspections.s2_sku_heading')) ?></div>
-          <div class="fw-bold text-dark" id="t2SkuSummary">-</div>
+          <div class="small text-muted fw-semibold "><?= esc(lang('QualityLogistics.return_inspections.s2_sku_heading')) ?></div>
+          <div class="fw-semibold text-dark" id="t2SkuSummary">-</div>
         </div>
         <span id="t2RrStatusBadge" class="jfn-chip-warning"><?= esc(lang('QualityLogistics.return_inspections.s2_rr_waiting')) ?></span>
       </div>
@@ -274,7 +274,7 @@ $bootData = [
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
           <div class="d-flex align-items-center gap-2">
             <span class="jfn-tag-neutral"><?= esc(lang('QualityLogistics.return_inspections.badge_detail')) ?></span>
-            <h3 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.return_inspections.s2_params_title')) ?></h3>
+            <h3 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.return_inspections.s2_params_title')) ?></h3>
           </div>
           <span class="text-muted small"><?= esc(lang('QualityLogistics.return_inspections.s2_params_hint')) ?></span>
         </div>
@@ -331,7 +331,7 @@ $bootData = [
                            step="0.01"
                            min="0.01"
                            value="<?= esc($defaultNum) ?>"
-                           class="form-control fw-bold text-end"
+                           class="form-control fw-semibold text-end"
                            data-irr-num="<?= esc($code) ?>"
                            data-label="<?= esc($name) ?>"
                            data-dtype="<?= esc($dataType) ?>"
@@ -374,7 +374,7 @@ $bootData = [
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <div class="d-flex align-items-center gap-2">
             <span class="jfn-tag-gold"><?= esc(lang('QualityLogistics.return_inspections.s2_disp_badge')) ?></span>
-            <h3 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.return_inspections.s2_disp_title')) ?></h3>
+            <h3 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.return_inspections.s2_disp_title')) ?></h3>
           </div>
           <span class="jfn-chip-warning"><?= esc(lang('QualityLogistics.return_inspections.s2_disp_ref_chip')) ?></span>
         </div>
@@ -394,7 +394,7 @@ $bootData = [
           <div class="col-md-3">
             <label for="t2QtyDisposed" class="form-label fw-semibold small"><?= esc(lang('QualityLogistics.return_inspections.s2_qty_disposed_label')) ?></label>
             <div class="input-group">
-              <input id="t2QtyDisposed" type="number" min="1" step="1" class="form-control font-monospace text-end fw-bold">
+              <input id="t2QtyDisposed" type="number" min="1" step="1" class="form-control font-monospace text-end fw-semibold">
               <span class="input-group-text" id="t2QtyUnit">PCS</span>
             </div>
           </div>
@@ -420,7 +420,7 @@ $bootData = [
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title fw-bold" id="irrDetailModalTitle"><?= esc(lang('QualityLogistics.return_inspections.modal_detail_title')) ?></h5>
+        <h5 class="modal-title fw-semibold" id="irrDetailModalTitle"><?= esc(lang('QualityLogistics.return_inspections.modal_detail_title')) ?></h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(lang('QualityLogistics.return_inspections.btn_close'), 'attr') ?>"></button>
       </div>
       <div class="modal-body" id="irrDetailModalBody"></div>
@@ -437,7 +437,7 @@ $bootData = [
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title fw-bold" id="irrConfirmTitle"><?= esc(lang('QualityLogistics.return_inspections.modal_confirm_title')) ?></h5>
+        <h5 class="modal-title fw-semibold" id="irrConfirmTitle"><?= esc(lang('QualityLogistics.return_inspections.modal_confirm_title')) ?></h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(lang('QualityLogistics.return_inspections.btn_close'), 'attr') ?>"></button>
       </div>
       <div class="modal-body" id="irrConfirmBody"></div>

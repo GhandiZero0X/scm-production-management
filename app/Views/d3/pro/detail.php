@@ -137,7 +137,7 @@ foreach ($workOrders as $woItem) {
       &larr; <?= esc(lang('Production.pro.back_to_list')) ?>
     </a>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <span class="jfn-mono fw-bold px-3 py-1 rounded" style="background: var(--badge-warning-bg); color: var(--badge-warning-text); font-size: 1.15rem; border: 1px solid var(--badge-warning-border);">
+      <span class="jfn-mono fw-semibold px-3 py-1 rounded ux-bg-badge-warning-bg ux-c-badge-warning-text ux-fs-1-15rem ux-bd-1px-solid-badge-warning-border" >
         <?= esc($pro['pro_number']) ?>
       </span>
       <span class="jfn-chip <?= esc($displayStatus['chip'], 'attr') ?>"><?= esc($displayStatus['label']) ?></span>
@@ -259,7 +259,7 @@ $proPct = (int) round(($passedCount / $totalWoCount) * 100);
 <div class="jfn-card mb-3 py-2 px-3">
   <div class="d-flex justify-content-between align-items-center mb-1 small">
     <span class="fw-semibold"><?= esc(lang('Production.pro.col_wo_progress')) ?></span>
-    <span class="fw-bold"><?= esc(lang('Production.pro.wo_progress_qc', ['passed' => $passedCount, 'total' => $totalWoCount, 'pct' => $proPct])) ?></span>
+    <span class="fw-semibold"><?= esc(lang('Production.pro.wo_progress_qc', ['passed' => $passedCount, 'total' => $totalWoCount, 'pct' => $proPct])) ?></span>
   </div>
   <div class="progress">
     <div class="progress-bar <?= $proPct === 100 ? 'bg-success' : 'bg-primary' ?>" role="progressbar" style="--d3-progress: <?= $proPct ?>%" aria-valuenow="<?= $proPct ?>" aria-valuemin="0" aria-valuemax="100" aria-label="<?= esc(lang('Production.pro.col_wo_progress'), 'attr') ?>"></div>
@@ -301,7 +301,7 @@ $woLockedBy = static function (array $w) use ($woByType): ?string {
     <?php else: ?>
       <div class="wo-step-card <?= $lockedBy !== null ? 'is-locked' : $stepState ?>" <?= $lockedBy !== null ? 'title="' . esc(lang('Production.pro.locked_title', ['stage' => $lockedBy]), 'attr') . '"' : '' ?>>
     <?php endif; ?>
-      <div class="fw-bold small"><?= esc(\App\Modules\D3\Support\D3Presenter::stageLabel((string) $w['wo_type'], (string) $w['level_name'])) ?></div>
+      <div class="fw-semibold small"><?= esc(\App\Modules\D3\Support\D3Presenter::stageLabel((string) $w['wo_type'], (string) $w['level_name'])) ?></div>
       <div class="jfn-caption"><?= $lockedBy !== null ? esc(lang('Production.pro.locked_wait', ['stage' => $lockedBy])) : esc($woStatusLabel((string) $w['status'], false)) . ' &bull; ' . esc($qcStatusLabel((string) $w['qc_status'], (string) $w['status'], false)) ?></div>
     <?php if ($lockedBy === null && ($canView ?? false)): ?></a><?php else: ?></div><?php endif; ?>
     <div class="wo-step-arrow <?= $isDone ? 'is-done' : '' ?>" aria-hidden="true">
@@ -309,7 +309,7 @@ $woLockedBy = static function (array $w) use ($woByType): ?string {
     </div>
   <?php endforeach; ?>
   <div class="wo-step-card <?= ($pro['status'] ?? '') === 'Completed' ? 'is-done border-success' : ($allWosPassed ? 'is-active is-current' : 'is-locked') ?>">
-    <div class="fw-bold small"><?= esc(lang('Production.pro.step_pro_result')) ?></div>
+    <div class="fw-semibold small"><?= esc(lang('Production.pro.step_pro_result')) ?></div>
     <div class="jfn-caption"><?= esc(($pro['status'] ?? '') === 'Completed' ? lang('Production.pro.status_completed') : ($allWosPassed ? lang('Production.pro.step_ready') : lang('Production.pro.step_waiting_wo'))) ?></div>
   </div>
 </div>

@@ -220,7 +220,7 @@ $canExportPdf   = $canExportPdf ?? true;
 
             <div class="modal-body d-flex flex-column gap-4">
                 <!-- 1. Ringkasan Informasi Utama -->
-                <div class="p-3 border bg-white" style="border-radius: 4px; border-color: var(--jfn-border) !important;">
+                <div class="p-3 border bg-white ux-r-4px ux-bdc-jfn-border--important" >
                     <div class="row g-3">
                         <div class="col-md-4">
                             <div class="jfn-kv-label"><?= esc(lang('Admin.logs.kv_actor')) ?></div>
@@ -263,9 +263,9 @@ $canExportPdf   = $canExportPdf ?? true;
                         <table class="jfn-table mb-0">
                             <thead>
                                 <tr>
-                                    <th style="width: 30%;"><?= esc(lang('Admin.logs.diff_col_field')) ?></th>
-                                    <th style="width: 35%;"><?= esc(lang('Admin.logs.diff_col_before')) ?></th>
-                                    <th style="width: 35%;"><?= esc(lang('Admin.logs.diff_col_after')) ?></th>
+                                    <th class="ux-w-30pct"><?= esc(lang('Admin.logs.diff_col_field')) ?></th>
+                                    <th class="ux-w-35pct"><?= esc(lang('Admin.logs.diff_col_before')) ?></th>
+                                    <th class="ux-w-35pct"><?= esc(lang('Admin.logs.diff_col_after')) ?></th>
                                 </tr>
                             </thead>
                             <tbody id="detailDiffTableBody"></tbody>
@@ -276,19 +276,19 @@ $canExportPdf   = $canExportPdf ?? true;
                 <!-- 3. Rincian Barang & Informasi Tambahan (Parsed — Tanpa JSON Mentah) -->
                 <div id="detailPayloadSection" class="d-none d-flex flex-column gap-3">
                     <div id="detailPayloadTables"></div>
-                    <div id="detailPayloadMetaWrap" class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius: 4px; border-color: var(--jfn-border) !important;">
-                        <div class="fw-bold mb-2" style="font-size: 15px; color: var(--jfn-text-primary);"><?= esc(lang('Admin.logs.payload_meta_title')) ?></div>
+                    <div id="detailPayloadMetaWrap" class="p-3 border ux-bg-bg-surface-alt ux-r-4px ux-bdc-jfn-border--important" >
+                        <div class="fw-semibold mb-2 ux-fs-15px ux-c-jfn-text-primary" ><?= esc(lang('Admin.logs.payload_meta_title')) ?></div>
                         <div class="row g-3" id="detailPayloadMeta"></div>
                         <details id="detailTechWrap" class="mt-3 pt-2 border-top d-none">
-                            <summary class="fw-semibold" style="cursor: pointer; font-size: 14px; color: var(--jfn-text-secondary);"><?= esc(lang('Admin.logs.payload_tech_summary')) ?></summary>
-                            <div class="mt-2 jfn-mono" id="detailTechList" style="font-size: 13px; color: var(--jfn-text-secondary); word-break: break-all;"></div>
+                            <summary class="fw-semibold ux-cursor-pointer ux-fs-14px ux-c-jfn-text-secondary" ><?= esc(lang('Admin.logs.payload_tech_summary')) ?></summary>
+                            <div class="mt-2 jfn-mono ux-fs-13px ux-c-jfn-text-secondary ux-word-break-break-all" id="detailTechList" ></div>
                         </details>
                     </div>
                 </div>
 
                 <!-- 4. Informasi Akses & Perangkat -->
-                <div class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius: 4px; border-color: var(--jfn-border) !important;">
-                    <div class="fw-bold mb-2" style="font-size: 15px; color: var(--jfn-text-primary);"><?= esc(lang('Admin.logs.access_info_title')) ?></div>
+                <div class="p-3 border ux-bg-bg-surface-alt ux-r-4px ux-bdc-jfn-border--important" >
+                    <div class="fw-semibold mb-2 ux-fs-15px ux-c-jfn-text-primary" ><?= esc(lang('Admin.logs.access_info_title')) ?></div>
                     <div class="row g-3">
                         <div class="col-md-4">
                             <div class="jfn-kv-label"><?= esc(lang('Admin.logs.kv_ip')) ?></div>
@@ -744,9 +744,9 @@ $canExportPdf   = $canExportPdf ?? true;
                     if (removed.length > 0) deltaNotes.push(`<div class="mt-1"><span class="jfn-chip jfn-chip-red">${escHtml(tpl(I18N.diff_removed, { count: removed.length }))}</span></div>`);
                     return `
                         <tr>
-                            <td class="fw-bold">${escHtml(label)}${deltaNotes.join('')}</td>
-                            <td style="background-color:#FEF2F2; color:#991B1B;">${bHtml}</td>
-                            <td style="background-color:#DCFCE7; color:#14532D;">${aHtml}</td>
+                            <td class="fw-semibold">${escHtml(label)}${deltaNotes.join('')}</td>
+                            <td class="ux-bg-badge-danger-bg ux-c-jfn-red-soft-text">${bHtml}</td>
+                            <td class="ux-bg-badge-success-bg ux-c-badge-success-text">${aHtml}</td>
                         </tr>
                     `;
                 }
@@ -756,16 +756,16 @@ $canExportPdf   = $canExportPdf ?? true;
                 const changed = Boolean(ch.changed);
 
                 const beforeCell = beforeEmpty
-                    ? `<td class="jfn-caption" style="color: var(--jfn-text-secondary);">${escHtml(I18N.diff_empty)}</td>`
-                    : `<td class="jfn-mono fw-semibold" style="${changed ? 'background-color:#FEF2F2; color:#991B1B;' : ''}">${escHtml(formatHumanValue(ch.before))}</td>`;
+                    ? `<td class="jfn-caption ux-c-jfn-text-secondary" >${escHtml(I18N.diff_empty)}</td>`
+                    : `<td class="jfn-mono fw-semibold ${changed ? 'ux-bg-badge-danger-bg ux-c-badge-danger-text' : ''}">${escHtml(formatHumanValue(ch.before))}</td>`;
 
                 const afterCell = afterEmpty
-                    ? `<td class="jfn-caption" style="color: var(--jfn-text-secondary);">${escHtml(I18N.diff_empty)}</td>`
-                    : `<td class="jfn-mono fw-bold" style="${changed ? 'background-color:#DCFCE7; color:#14532D;' : ''}">${escHtml(formatHumanValue(ch.after))}</td>`;
+                    ? `<td class="jfn-caption ux-c-jfn-text-secondary" >${escHtml(I18N.diff_empty)}</td>`
+                    : `<td class="jfn-mono fw-semibold ${changed ? 'ux-bg-badge-success-bg ux-c-badge-success-text' : ''}">${escHtml(formatHumanValue(ch.after))}</td>`;
 
                 return `
                     <tr>
-                        <td class="fw-bold">${escHtml(label)}</td>
+                        <td class="fw-semibold">${escHtml(label)}</td>
                         ${beforeCell}
                         ${afterCell}
                     </tr>
@@ -807,7 +807,7 @@ $canExportPdf   = $canExportPdf ?? true;
                         const cells = colKeys.map((ck) => {
                             const isNum = ck.toLowerCase().startsWith('qty');
                             const rawVal = row ? row[ck] : '';
-                            return `<td class="${isNum ? 'jfn-num fw-bold' : 'jfn-mono'} jfn-nowrap">${escHtml(formatHumanValue(rawVal))}</td>`;
+                            return `<td class="${isNum ? 'jfn-num fw-semibold' : 'jfn-mono'} jfn-nowrap">${escHtml(formatHumanValue(rawVal))}</td>`;
                         }).join('');
                         return `<tr>${cells}</tr>`;
                     }).join('');

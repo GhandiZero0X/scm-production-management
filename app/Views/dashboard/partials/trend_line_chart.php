@@ -133,7 +133,7 @@ $linePath = static function (array $list): string {
     <p class="jfn-caption mb-0"><?= esc(lang('Production.dashboard.trend_empty')) ?></p>
   <?php else: ?>
     <figure class="d3-trend-figure">
-      <svg class="d3-trend-svg" style="min-width: <?= $width ?>px" viewBox="0 0 <?= $width ?> 232" role="img" aria-labelledby="<?= esc($idPrefix, 'attr') ?>-svg-title <?= esc($idPrefix, 'attr') ?>-svg-desc">
+      <svg class="d3-trend-svg ux-dyn-min-width" style="--u-min-width:<?= $width ?>px" viewBox="0 0 <?= $width ?> 232" role="img" aria-labelledby="<?= esc($idPrefix, 'attr') ?>-svg-title <?= esc($idPrefix, 'attr') ?>-svg-desc">
         <title id="<?= esc($idPrefix, 'attr') ?>-svg-title"><?= esc(lang('Production.dashboard.trend_svg_title', ['label' => $period['label']])) ?></title>
         <desc id="<?= esc($idPrefix, 'attr') ?>-svg-desc"><?= esc(lang('Production.dashboard.trend_svg_desc', ['target' => $fmt($trend['total_target'] ?? 0), 'result' => $fmt($trend['total_result'] ?? 0)])) ?></desc>
         <?php for ($g = 0; $g <= 4; $g++): $y = 26 + ($g * 41); $value = $max * (1 - ($g / 4)); ?>

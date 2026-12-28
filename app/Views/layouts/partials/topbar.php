@@ -56,14 +56,12 @@ $initials = mb_strtoupper(
   </div>
 
   <div class="jfn-topbar-right">
-    <span class="jfn-doc-pill jfn-doc-code d-none d-md-inline-flex"><?= esc($domainCode) ?></span>
-
     <?php
     $notifUrl = $notifUrl ?? (in_array($roleCode, ['ppic_manager', 'production'], true) ? site_url('production/notifications') : null);
     ?>
-    <button type="button" id="jfnNotifBtn" class="btn-jfn-ghost btn-jfn-sm px-2 position-relative" data-jfn-popover-target="jfnNotifPopover" title="<?= esc(lang('Nav.topbar.notifications'), 'attr') ?>" aria-label="<?= esc(lang('Nav.topbar.notifications'), 'attr') ?>" style="min-height: 44px; min-width: 44px;">
+    <button type="button" id="jfnNotifBtn" class="btn-jfn-ghost btn-jfn-sm jfn-notif-btn" data-jfn-popover-target="jfnNotifPopover" title="<?= esc(lang('Nav.topbar.notifications'), 'attr') ?>" aria-label="<?= esc(lang('Nav.topbar.notifications'), 'attr') ?>">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-      <span id="jfnNotifBadge" class="jfn-nav-badge ms-1 <?= $notifCount > 0 ? '' : 'd-none' ?>"><?= $notifCount ?></span>
+      <span id="jfnNotifBadge" class="jfn-notif-badge <?= $notifCount > 0 ? '' : 'd-none' ?>"><?= $notifCount ?></span>
     </button>
 
     <div class="jfn-user-chip">
@@ -81,7 +79,7 @@ $initials = mb_strtoupper(
 
     <form method="post" action="<?= site_url('logout') ?>" class="d-inline-flex m-0">
       <?= csrf_field() ?>
-      <button type="submit" class="btn-jfn-secondary btn-jfn-sm" title="<?= esc(lang('Nav.topbar.logout'), 'attr') ?>" aria-label="<?= esc(lang('Nav.topbar.logout'), 'attr') ?>">
+      <button type="submit" class="btn-jfn-ghost btn-jfn-sm" title="<?= esc(lang('Nav.topbar.logout'), 'attr') ?>" aria-label="<?= esc(lang('Nav.topbar.logout'), 'attr') ?>">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
         <span><?= esc(lang('Nav.topbar.logout')) ?></span>
       </button>
@@ -89,17 +87,17 @@ $initials = mb_strtoupper(
   </div>
 </header>
 
-<div id="jfnNotifPopover" class="jfn-popover-panel p-0" style="width: 340px;" aria-label="<?= esc(lang('Common.notifications.list_aria'), 'attr') ?>">
+<div id="jfnNotifPopover" class="jfn-popover-panel p-0 ux-w-340px" aria-label="<?= esc(lang('Common.notifications.list_aria'), 'attr') ?>">
   <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
-    <span class="fw-bold" style="font-size: 15px;"><?= esc(lang('Common.notifications.title')) ?></span>
+    <span class="fw-semibold ux-fs-15px" ><?= esc(lang('Common.notifications.title')) ?></span>
     <span class="jfn-caption" id="jfnNotifHeaderCount"><?= esc(lang('Common.notifications.loading')) ?></span>
   </div>
-  <div id="jfnNotifList" class="p-2" style="max-height: min(360px, calc(100vh - 140px)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;">
+  <div id="jfnNotifList" class="p-2 ux-max-height-min-360px-calc-100vh---140px overflow-auto ux-overscroll-behavior-contain ux-webkit-overflow-scrolling-touch" >
     <div class="jfn-caption text-center py-3"><?= esc(lang('Common.notifications.loading_list')) ?></div>
   </div>
   <?php if ($notifUrl !== null): ?>
     <div class="border-top px-3 py-2 text-center">
-      <a href="<?= esc($notifUrl) ?>" class="fw-bold text-decoration-none" style="font-size: 14px; color: var(--jfn-primary);"><?= esc(lang('Common.notifications.view_all_prod')) ?></a>
+      <a href="<?= esc($notifUrl) ?>" class="fw-semibold text-decoration-none ux-fs-14px ux-c-jfn-primary" ><?= esc(lang('Common.notifications.view_all_prod')) ?></a>
     </div>
   <?php endif; ?>
 </div>
@@ -209,7 +207,7 @@ $initials = mb_strtoupper(
 
         const chipMap = { danger: 'jfn-chip-red', amber: 'jfn-chip-amber', info: 'jfn-chip-blue' };
         listEl.innerHTML = items.map((it) => `
-          <a href="${escHtml(it.url)}" class="d-block p-2 rounded text-decoration-none text-reset mb-1" style="border: 1px solid var(--jfn-border);">
+          <a href="${escHtml(it.url)}" class="d-block p-2 rounded text-decoration-none text-reset mb-1 ux-bd-1px-solid-jfn-border" >
             <div class="d-flex align-items-center justify-content-between gap-2">
               <span class="fw-semibold small">${escHtml(it.title)}</span>
               <span class="jfn-chip ${chipMap[it.type] || 'jfn-chip-gray'}">${it.type === 'danger' ? escHtml(importantLabel) : escHtml(infoLabel)}</span>

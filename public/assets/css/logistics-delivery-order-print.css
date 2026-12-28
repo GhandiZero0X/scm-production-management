@@ -52,8 +52,8 @@
 .do-preview-title {
   margin: 0;
   font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: 0;
   color: #111827;
   line-height: 1.2;
 }
@@ -62,7 +62,7 @@
   display: inline-flex;
   align-items: center;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: 8px;
   background: #dcfce7;
   border: 1px solid #86efac;
   color: #166534;
@@ -93,7 +93,7 @@
   background: #f59e0b;
   color: #111827;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
@@ -116,7 +116,7 @@
   color: #1f2937;
   font-size: 13px;
   line-height: 1.5;
-  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 .do-print-header {
@@ -157,9 +157,9 @@
 .do-print-company {
   margin: 0;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 600;
   color: #111827;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
 }
 
 .do-print-company-sub {
@@ -182,17 +182,17 @@
   border: 1px solid #f59e0b;
   color: #92400e;
   font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
   margin-bottom: 6px;
 }
 
 .do-print-doctype {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   color: #111827;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
   margin-bottom: 6px;
 }
 
@@ -227,9 +227,9 @@
 
 .do-print-box-title {
   font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
   color: #6b7280;
   margin-bottom: 10px;
 }
@@ -276,7 +276,7 @@ table.do-print-table td {
 table.do-print-table th {
   background: #f9fafb;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: #374151;
 }
 
@@ -336,7 +336,7 @@ table.do-print-table tfoot td {
 
 .do-print-sig-title {
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
   color: #111827;
 }
 

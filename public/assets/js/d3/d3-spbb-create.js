@@ -79,7 +79,7 @@
       unitTd.textContent = String(it.unit_code || '');
 
       const qtyTd = document.createElement('td');
-      qtyTd.style.width = '150px';
+      qtyTd.classList.add('ux-w-150px');
       const unitCode = String(it.unit_code || '').trim().toUpperCase();
       const isIntUnit = ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'].includes(unitCode);
       const qty = document.createElement('input');

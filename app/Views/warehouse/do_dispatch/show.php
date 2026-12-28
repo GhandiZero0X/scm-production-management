@@ -228,7 +228,7 @@ $statusBadge = match ($doStatus) {
                 <?= $alloc['sales_order_id'] !== null ? esc((string) ($do['so_number'] ?? ('SO #' . $alloc['sales_order_id']))) : '—' ?>
               </td>
               <td class="jfn-num text-secondary">0</td>
-              <td class="jfn-num fw-bold text-danger"><?= esc($fmtQty((string) $alloc['qty_picked'])) ?></td>
+              <td class="jfn-num fw-semibold text-danger"><?= esc($fmtQty((string) $alloc['qty_picked'])) ?></td>
               <td class="jfn-num fw-semibold"><?= esc($fmtQty((string) ($alloc['remaining_balance'] ?? '0'))) ?></td>
               <td class="jfn-nowrap fw-semibold"><?= esc((string) ($alloc['unit_code'] ?? 'PCS')) ?></td>
               <td class="text-end jfn-nowrap">
@@ -278,7 +278,7 @@ $statusBadge = match ($doStatus) {
               <td class="jfn-mono jfn-nowrap"><?= esc((string) $led['location_code']) ?></td>
               <td class="jfn-mono jfn-nowrap"><?= esc((string) $led['batch_number']) ?></td>
               <td class="jfn-num text-secondary">0</td>
-              <td class="jfn-num fw-bold text-danger"><?= esc($fmtQty($absQty)) ?></td>
+              <td class="jfn-num fw-semibold text-danger"><?= esc($fmtQty($absQty)) ?></td>
               <td class="jfn-nowrap fw-semibold"><?= esc((string) ($led['unit_code'] ?? 'PCS')) ?></td>
               <td><?= esc((string) ($led['notes'] ?? '-')) ?></td>
             </tr>

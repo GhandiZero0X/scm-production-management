@@ -97,7 +97,7 @@ $roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_sales');
                                     <?= esc($approvalLevel) ?>
                                 </span>
                             </td>
-                            <td class="jfn-num fw-bold jfn-mono">Rp <?= number_format($netAmt, 0, ',', '.') ?></td>
+                            <td class="jfn-num fw-semibold jfn-mono">Rp <?= number_format($netAmt, 0, ',', '.') ?></td>
                             <td class="text-end jfn-nowrap">
                                 <a href="<?= $detailUrl ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Sales.so.btn_review')) ?></a>
                             </td>

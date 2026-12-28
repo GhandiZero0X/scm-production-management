@@ -301,8 +301,8 @@ $isItemActive = static function (array $item, string $activeMenu, string $curren
 
 <aside class="jfn-sidebar" id="jfnSidebar" aria-label="<?= esc(lang('Nav.sidebar_aria'), 'attr') ?>">
     <a href="<?= esc($dashboardHref) ?>" class="jfn-sidebar-brand" title="Snack Kentang">
-        <img src="<?= esc($logoSrc) ?>" alt="Snack Kentang" width="44" height="44" style="border:0; box-shadow:none; background:transparent;">
-        <div>
+        <img src="<?= esc($logoSrc) ?>" alt="Snack Kentang" width="44" height="44" class="ux-bd-0 ux-box-shadow-none ux-bg-transparent">
+        <div class="jfn-brand-text">
             <div class="jfn-brand-title">Snack Kentang</div>
             <div class="jfn-brand-subtitle"><?= esc($sidebarSubtitle) ?></div>
         </div>
@@ -369,6 +369,7 @@ $isItemActive = static function (array $item, string $activeMenu, string $curren
                                 href="<?= esc($href) ?>"
                                 class="jfn-nav-link <?= $isActive ? 'active' : '' ?> <?= $isLocked ? 'is-locked' : '' ?>"
                                 title="<?= esc((string) $item['label']) ?>"
+                                aria-label="<?= esc((string) $item['label'], 'attr') ?>"
                                 <?= $isActive ? 'aria-current="page"' : '' ?>>
                                 <span class="jfn-nav-link-inner">
                                     <span class="jfn-nav-icon"><?= $iconSvg ?></span>

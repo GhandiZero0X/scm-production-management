@@ -160,27 +160,27 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
       </div>
 
       <div class="adm-donut-wrap">
-        <svg viewBox="0 0 164 164" width="164" height="164" style="transform: rotate(-90deg);" role="img"
+        <svg viewBox="0 0 164 164" width="164" height="164" class="ux-transform-rotate--90deg" role="img"
           aria-label="<?= esc(lang('Admin.dashboard.aria_donut'), 'attr') ?>">
-          <circle cx="82" cy="82" r="60" fill="none" stroke="#F6F4EF" stroke-width="22"></circle>
+          <circle cx="82" cy="82" r="60" fill="none" class="ux-stroke-track" stroke-width="22"></circle>
           <?php if (($donut['mfa_active_len'] ?? 0) > 0): ?>
-            <circle cx="82" cy="82" r="60" fill="none" stroke="#15803D" stroke-width="22"
+            <circle cx="82" cy="82" r="60" fill="none" class="ux-stroke-success" stroke-width="22"
               stroke-dasharray="<?= esc((string) $donut['mfa_active_len']) ?> <?= esc((string) ($donut['circumference'] ?? 376.99)) ?>"
               stroke-dashoffset="0"></circle>
           <?php endif; ?>
           <?php if (($donut['first_login_len'] ?? 0) > 0): ?>
-            <circle cx="82" cy="82" r="60" fill="none" stroke="#1D4ED8" stroke-width="22"
+            <circle cx="82" cy="82" r="60" fill="none" class="ux-stroke-info" stroke-width="22"
               stroke-dasharray="<?= esc((string) $donut['first_login_len']) ?> <?= esc((string) ($donut['circumference'] ?? 376.99)) ?>"
               stroke-dashoffset="<?= esc((string) ($donut['first_login_offset'] ?? 0)) ?>"></circle>
           <?php endif; ?>
           <?php if (($donut['inactive_locked_len'] ?? 0) > 0): ?>
-            <circle cx="82" cy="82" r="60" fill="none" stroke="#B91C1C" stroke-width="22"
+            <circle cx="82" cy="82" r="60" fill="none" class="ux-stroke-danger" stroke-width="22"
               stroke-dasharray="<?= esc((string) $donut['inactive_locked_len']) ?> <?= esc((string) ($donut['circumference'] ?? 376.99)) ?>"
               stroke-dashoffset="<?= esc((string) ($donut['inactive_locked_offset'] ?? 0)) ?>"></circle>
           <?php endif; ?>
         </svg>
         <div class="adm-donut-center">
-          <span class="fs-3 fw-bold lh-1"><?= (int) ($donut['total'] ?? 0) ?></span>
+          <span class="fs-3 fw-semibold lh-1"><?= (int) ($donut['total'] ?? 0) ?></span>
           <span class="jfn-caption"><?= esc(lang('Admin.dashboard.total_accounts')) ?></span>
         </div>
       </div>
@@ -188,21 +188,21 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
       <ul class="list-unstyled mb-0 pt-3 border-top d-flex flex-column gap-2">
         <li class="d-flex align-items-center justify-content-between gap-2 small">
           <span class="d-flex align-items-center gap-2">
-            <span class="adm-dot" style="background-color:#15803D;"></span>
+            <span class="adm-dot ux-bg-chart-success" ></span>
             <span><?= esc(lang('Admin.dashboard.mfa_active')) ?></span>
           </span>
           <span class="fw-semibold jfn-num"><?= esc(lang('Admin.dashboard.accounts_pct', ['count' => (int) ($donut['mfa_active'] ?? 0), 'pct' => (string) ($donut['mfa_active_pct'] ?? 0)])) ?></span>
         </li>
         <li class="d-flex align-items-center justify-content-between gap-2 small">
           <span class="d-flex align-items-center gap-2">
-            <span class="adm-dot" style="background-color:#1D4ED8;"></span>
+            <span class="adm-dot ux-bg-chart-info" ></span>
             <span><?= esc(lang('Admin.dashboard.first_login_no_pin')) ?></span>
           </span>
           <span class="fw-semibold jfn-num"><?= esc(lang('Admin.dashboard.accounts_pct', ['count' => (int) ($donut['first_login'] ?? 0), 'pct' => (string) ($donut['first_login_pct'] ?? 0)])) ?></span>
         </li>
         <li class="d-flex align-items-center justify-content-between gap-2 small">
           <span class="d-flex align-items-center gap-2">
-            <span class="adm-dot" style="background-color:#B91C1C;"></span>
+            <span class="adm-dot ux-bg-chart-danger" ></span>
             <span><?= esc(lang('Admin.dashboard.inactive_locked')) ?></span>
           </span>
           <span class="fw-semibold jfn-num"><?= esc(lang('Admin.dashboard.accounts_pct', ['count' => (int) ($donut['inactive_locked'] ?? 0), 'pct' => (string) ($donut['inactive_locked_pct'] ?? 0)])) ?></span>
@@ -227,9 +227,9 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
         <?php foreach (($rolePerms['roles'] ?? []) as $rp): ?>
           <?php
           $barColor = match ($rp['code']) {
-              'admin_master' => '#E07A15',
-              'manajemen'    => '#64748B',
-              default        => '#F9B115',
+              'admin_master' => 'var(--chart-accent)',
+              'manajemen'    => 'var(--text-muted)',
+              default        => 'var(--chart-accent-soft)',
           };
           ?>
           <div class="row g-2 align-items-center">
@@ -238,7 +238,7 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
             </div>
             <div class="col-5 col-sm-6 col-md-7">
               <div class="adm-progress-track">
-                <div class="adm-progress-fill" style="width: <?= esc((string) $rp['width_pct']) ?>%; background-color: <?= $barColor ?>;"></div>
+                <div class="adm-progress-fill ux-dyn-width ux-dyn-background-color" style="--u-width:<?= esc((string) $rp['width_pct']) ?>%; --u-background-color:<?= $barColor ?>"></div>
               </div>
             </div>
             <div class="col-2 text-end small fw-semibold jfn-num">
@@ -263,12 +263,12 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
       </div>
 
       <div class="d-flex flex-wrap align-items-center gap-3 jfn-caption">
-        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch" style="background-color:#E07A15;"></span> <?= esc(lang('Admin.dashboard.legend_material_bom')) ?></span>
-        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch" style="background-color:#F9B115;"></span> <?= esc(lang('Admin.dashboard.legend_overhead')) ?></span>
-        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch" style="background-color:#15803D;"></span> <?= esc(lang('Admin.dashboard.legend_normal_price')) ?></span>
-        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch" style="background-color:#64748B;"></span> <?= esc(lang('Admin.dashboard.legend_reject_price')) ?></span>
+        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch ux-bg-accent-primary" ></span> <?= esc(lang('Admin.dashboard.legend_material_bom')) ?></span>
+        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch ux-bg-accent-primary" ></span> <?= esc(lang('Admin.dashboard.legend_overhead')) ?></span>
+        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch ux-bg-chart-success" ></span> <?= esc(lang('Admin.dashboard.legend_normal_price')) ?></span>
+        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch ux-bg-text-muted" ></span> <?= esc(lang('Admin.dashboard.legend_reject_price')) ?></span>
         <span class="d-inline-flex align-items-center gap-1">
-          <span style="width:16px;border-top:2px dashed #E07A15;display:inline-block;"></span> <?= esc(lang('Admin.dashboard.legend_floor_price')) ?>
+          <span class="ux-w-16px ux-bdt-2px-dashed-chart-accent d-inline-block"></span> <?= esc(lang('Admin.dashboard.legend_floor_price')) ?>
         </span>
       </div>
 
@@ -292,15 +292,15 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
         <div class="jfn-alert jfn-alert-info mb-0"><?= esc(lang('Admin.dashboard.no_active_fg')) ?></div>
       <?php else: ?>
         <div class="w-100 overflow-x-auto pb-2">
-          <svg viewBox="0 0 <?= $svgWidth ?> <?= $svgHeight ?>" width="<?= $svgWidth ?>" height="<?= $svgHeight ?>" style="display: block; min-width: 100%; height: auto;" role="img" aria-label="<?= esc(lang('Admin.dashboard.aria_hpp_chart'), 'attr') ?>">
+          <svg viewBox="0 0 <?= $svgWidth ?> <?= $svgHeight ?>" width="<?= $svgWidth ?>" height="<?= $svgHeight ?>" class="d-block ux-minw-100pct ux-h-auto" role="img" aria-label="<?= esc(lang('Admin.dashboard.aria_hpp_chart'), 'attr') ?>">
             <?php for ($g = 0; $g <= 4; $g++): ?>
               <?php
               $gy    = $baseY - ($g * 40);
               $gVal  = $g * $gridStep;
-              $stroke = $g === 0 ? '#D9D5CE' : '#E9E6E0';
+              $stroke = $g === 0 ? 'var(--border-color)' : 'var(--bg-surface-alt)';
               ?>
-              <line x1="<?= $plotLeft ?>" y1="<?= $gy ?>" x2="<?= $plotRight ?>" y2="<?= $gy ?>" stroke="<?= $stroke ?>" stroke-width="1"></line>
-              <text x="<?= $plotLeft - 8 ?>" y="<?= $gy + 4 ?>" fill="#6B645C" font-family="Plus Jakarta Sans, sans-serif" font-size="11" text-anchor="end">
+              <line x1="<?= $plotLeft ?>" y1="<?= $gy ?>" x2="<?= $plotRight ?>" y2="<?= $gy ?>" class="ux-stroke-dyn" style="--u-stroke:<?= $stroke ?>" stroke-width="1"></line>
+              <text x="<?= $plotLeft - 8 ?>" y="<?= $gy + 4 ?>" class="ux-fill-muted" font-family="Plus Jakarta Sans, sans-serif" font-size="11" text-anchor="end">
                 <?= esc($fmtRp($gVal)) ?>
               </text>
             <?php endfor; ?>
@@ -336,33 +336,33 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
 
               <?php if ($floorVal > 0): ?>
                 <line x1="<?= round($bar1X - 8, 1) ?>" y1="<?= round($floorY, 1) ?>" x2="<?= round($bar3X + $barW + 8, 1) ?>" y2="<?= round($floorY, 1) ?>"
-                  stroke="#E07A15" stroke-width="1.5" stroke-dasharray="4 3"></line>
+                  class="ux-stroke-accent" stroke-width="1.5" stroke-dasharray="4 3"></line>
               <?php endif; ?>
 
               <!-- Bar 1: Material BOM + Overhead -->
               <?php if ($matH > 0): ?>
-                <rect x="<?= round($bar1X, 1) ?>" y="<?= round($baseY - $matH, 1) ?>" width="<?= $barW ?>" height="<?= round($matH, 1) ?>" fill="#E07A15" rx="2"></rect>
+                <rect x="<?= round($bar1X, 1) ?>" y="<?= round($baseY - $matH, 1) ?>" width="<?= $barW ?>" height="<?= round($matH, 1) ?>" class="ux-fill-accent" rx="2"></rect>
               <?php endif; ?>
               <?php if ($ovhH > 0): ?>
-                <rect x="<?= round($bar1X, 1) ?>" y="<?= round($hppTop, 1) ?>" width="<?= $barW ?>" height="<?= round($ovhH, 1) ?>" fill="#F9B115" rx="2"></rect>
+                <rect x="<?= round($bar1X, 1) ?>" y="<?= round($hppTop, 1) ?>" width="<?= $barW ?>" height="<?= round($ovhH, 1) ?>" class="ux-fill-accent-soft" rx="2"></rect>
               <?php endif; ?>
-              <text x="<?= round($bar1X + $barW / 2, 1) ?>" y="<?= round(max(14, $hppTop - 6), 1) ?>" fill="#2B2622"
+              <text x="<?= round($bar1X + $barW / 2, 1) ?>" y="<?= round(max(14, $hppTop - 6), 1) ?>" class="ux-fill-text ux-stroke-surface"
                 font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle"
-                paint-order="stroke" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round">
+                paint-order="stroke"  stroke-width="4" stroke-linejoin="round">
                 <?= esc($fg['has_bom'] ? $fmtRp($hppVal) : lang('Admin.dashboard.no_bom')) ?>
               </text>
 
               <!-- Bar 2: Harga Normal -->
               <?php if ($normH > 0): ?>
-                <rect x="<?= round($bar2X, 1) ?>" y="<?= round($baseY - $normH, 1) ?>" width="<?= $barW ?>" height="<?= round($normH, 1) ?>" fill="#15803D" rx="3"></rect>
+                <rect x="<?= round($bar2X, 1) ?>" y="<?= round($baseY - $normH, 1) ?>" width="<?= $barW ?>" height="<?= round($normH, 1) ?>" class="ux-fill-success" rx="3"></rect>
               <?php endif; ?>
-              <text x="<?= round($bar2X + $barW / 2, 1) ?>" y="<?= round(max(24, $baseY - $normH - 6), 1) ?>" fill="#15803D"
+              <text x="<?= round($bar2X + $barW / 2, 1) ?>" y="<?= round(max(24, $baseY - $normH - 6), 1) ?>" class="ux-fill-success ux-stroke-surface"
                 font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="700" text-anchor="middle"
-                paint-order="stroke" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round">
+                paint-order="stroke"  stroke-width="4" stroke-linejoin="round">
                 <?= esc($fg['margin_pct'] !== null && $fg['has_bom'] ? $fmtRp($normVal) : '-') ?>
               </text>
               <?php if ($fg['margin_pct'] !== null): ?>
-                <text x="<?= round($bar2X + $barW / 2, 1) ?>" y="<?= round(max(12, $baseY - $normH - 19), 1) ?>" fill="#6B645C"
+                <text x="<?= round($bar2X + $barW / 2, 1) ?>" y="<?= round(max(12, $baseY - $normH - 19), 1) ?>" class="ux-fill-muted"
                   font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" text-anchor="middle">
                   (<?= esc(rtrim(rtrim((string) $fg['margin_pct'], '0'), '.')) ?>%)
                 </text>
@@ -370,19 +370,19 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
 
               <!-- Bar 3: Harga Reject -->
               <?php if ($rejH > 0): ?>
-                <rect x="<?= round($bar3X, 1) ?>" y="<?= round($baseY - $rejH, 1) ?>" width="<?= $barW ?>" height="<?= round($rejH, 1) ?>" fill="#64748B" rx="3"></rect>
+                <rect x="<?= round($bar3X, 1) ?>" y="<?= round($baseY - $rejH, 1) ?>" width="<?= $barW ?>" height="<?= round($rejH, 1) ?>" class="ux-fill-muted" rx="3"></rect>
               <?php endif; ?>
-              <text x="<?= round($bar3X + $barW / 2, 1) ?>" y="<?= round(max(14, $baseY - $rejH - 6), 1) ?>" fill="#334155"
+              <text x="<?= round($bar3X + $barW / 2, 1) ?>" y="<?= round(max(14, $baseY - $rejH - 6), 1) ?>" class="ux-fill-secondary ux-stroke-surface"
                 font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle"
-                paint-order="stroke" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round">
+                paint-order="stroke"  stroke-width="4" stroke-linejoin="round">
                 <?= esc($rejVal > 0 ? $fmtRp($rejVal) : '-') ?>
               </text>
 
               <!-- X-axis Labels -->
-              <text x="<?= round($centerX, 1) ?>" y="226" fill="#2B2622" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle">
+              <text x="<?= round($centerX, 1) ?>" y="226" class="ux-fill-text" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle">
                 <?= esc($fg['item_code']) ?>
               </text>
-              <text x="<?= round($centerX, 1) ?>" y="242" fill="#6B645C" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" text-anchor="middle">
+              <text x="<?= round($centerX, 1) ?>" y="242" class="ux-fill-muted" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" text-anchor="middle">
                 <?= esc(lang('Admin.dashboard.floor_prefix', ['price' => $floorVal > 0 ? $fmtRp($floorVal) : '-'])) ?>
               </text>
             <?php endforeach; ?>
@@ -407,16 +407,16 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
           <span class="jfn-caption jfn-num"><?= esc(lang('Admin.dashboard.item_comp_total', ['total' => (int) ($itemComp['total'] ?? 0)])) ?></span>
         </div>
         <div class="adm-segmented-track">
-          <div style="width: <?= esc((string) ($itemComp['fg_pct'] ?? 0)) ?>%; background-color:#E07A15;" title="<?= esc(lang('Admin.dashboard.tip_fg', ['count' => (int) ($itemComp['fg'] ?? 0)]), 'attr') ?>"></div>
-          <div style="width: <?= esc((string) ($itemComp['rm_pct'] ?? 0)) ?>%; background-color:#F9B115;" title="<?= esc(lang('Admin.dashboard.tip_rm', ['count' => (int) ($itemComp['rm'] ?? 0)]), 'attr') ?>"></div>
-          <div style="width: <?= esc((string) ($itemComp['jasa_pct'] ?? 0)) ?>%; background-color:#15803D;" title="<?= esc(lang('Admin.dashboard.tip_jasa', ['count' => (int) ($itemComp['jasa'] ?? 0)]), 'attr') ?>"></div>
-          <div style="width: <?= esc((string) ($itemComp['qc_pct'] ?? 0)) ?>%; background-color:#1D4ED8;" title="<?= esc(lang('Admin.dashboard.tip_qc', ['count' => (int) ($itemComp['qc'] ?? 0)]), 'attr') ?>"></div>
+          <div class="ux-dyn-width ux-bg-accent-primary" style="--u-width:<?= esc((string) ($itemComp['fg_pct'] ?? 0)) ?>%" title="<?= esc(lang('Admin.dashboard.tip_fg', ['count' => (int) ($itemComp['fg'] ?? 0)]), 'attr') ?>"></div>
+          <div class="ux-dyn-width ux-bg-accent-primary" style="--u-width:<?= esc((string) ($itemComp['rm_pct'] ?? 0)) ?>%" title="<?= esc(lang('Admin.dashboard.tip_rm', ['count' => (int) ($itemComp['rm'] ?? 0)]), 'attr') ?>"></div>
+          <div class="ux-dyn-width ux-bg-chart-success" style="--u-width:<?= esc((string) ($itemComp['jasa_pct'] ?? 0)) ?>%" title="<?= esc(lang('Admin.dashboard.tip_jasa', ['count' => (int) ($itemComp['jasa'] ?? 0)]), 'attr') ?>"></div>
+          <div class="ux-dyn-width ux-bg-chart-info" style="--u-width:<?= esc((string) ($itemComp['qc_pct'] ?? 0)) ?>%" title="<?= esc(lang('Admin.dashboard.tip_qc', ['count' => (int) ($itemComp['qc'] ?? 0)]), 'attr') ?>"></div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-3 small">
-          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot" style="background-color:#E07A15;"></span> <?= esc(lang('Admin.dashboard.short_fg')) ?> <strong><?= (int) ($itemComp['fg'] ?? 0) ?></strong></span>
-          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot" style="background-color:#F9B115;"></span> <?= esc(lang('Admin.dashboard.short_rm')) ?> <strong><?= (int) ($itemComp['rm'] ?? 0) ?></strong></span>
-          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot" style="background-color:#15803D;"></span> <?= esc(lang('Admin.dashboard.short_jasa')) ?> <strong><?= (int) ($itemComp['jasa'] ?? 0) ?></strong></span>
-          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot" style="background-color:#1D4ED8;"></span> <?= esc(lang('Admin.dashboard.short_qc')) ?> <strong><?= (int) ($itemComp['qc'] ?? 0) ?></strong></span>
+          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot ux-bg-accent-primary" ></span> <?= esc(lang('Admin.dashboard.short_fg')) ?> <strong><?= (int) ($itemComp['fg'] ?? 0) ?></strong></span>
+          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot ux-bg-accent-primary" ></span> <?= esc(lang('Admin.dashboard.short_rm')) ?> <strong><?= (int) ($itemComp['rm'] ?? 0) ?></strong></span>
+          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot ux-bg-chart-success" ></span> <?= esc(lang('Admin.dashboard.short_jasa')) ?> <strong><?= (int) ($itemComp['jasa'] ?? 0) ?></strong></span>
+          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot ux-bg-chart-info" ></span> <?= esc(lang('Admin.dashboard.short_qc')) ?> <strong><?= (int) ($itemComp['qc'] ?? 0) ?></strong></span>
         </div>
       </div>
 
@@ -435,7 +435,7 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
             </div>
             <div class="col-5">
               <div class="adm-progress-track">
-                <div class="adm-progress-fill" style="width: <?= esc((string) $wh['width_pct']) ?>%; background-color: <?= esc($wh['color']) ?>;"></div>
+                <div class="adm-progress-fill ux-dyn-width ux-dyn-background-color" style="--u-width:<?= esc((string) $wh['width_pct']) ?>%; --u-background-color:<?= esc($wh['color']) ?>"></div>
               </div>
             </div>
             <div class="col-2 text-end small fw-semibold jfn-num">
@@ -583,7 +583,7 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
     <article class="jfn-card h-100 d-flex flex-column gap-3">
       <div class="jfn-card-header mb-0 pb-0 border-0">
         <h2 class="jfn-h3"><?= esc(lang('Admin.dashboard.role_dist_title', ['count' => count($roleDistribution)])) ?></h2>
-        <a href="<?= site_url('admin/roles') ?>" class="small fw-semibold text-decoration-none" style="color: #B45309;"><?= esc(lang('Admin.dashboard.manage_levels_link')) ?> &rarr;</a>
+        <a href="<?= site_url('admin/roles') ?>" class="small fw-semibold text-decoration-none ux-c-accent-primary" ><?= esc(lang('Admin.dashboard.manage_levels_link')) ?> &rarr;</a>
       </div>
 
       <div class="jfn-table-wrap flex-grow-1">
@@ -605,7 +605,7 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
                   <span class="jfn-chip <?= esc($rd['status_chip']) ?>"><?= esc($rd['status_label']) ?></span>
                 </td>
                 <td class="text-end jfn-nowrap">
-                  <a href="<?= esc($rd['permissions_url']) ?>" class="small fw-semibold text-decoration-none" style="color: #B45309;"><?= esc(lang('Admin.dashboard.btn_configure')) ?></a>
+                  <a href="<?= esc($rd['permissions_url']) ?>" class="small fw-semibold text-decoration-none ux-c-accent-primary" ><?= esc(lang('Admin.dashboard.btn_configure')) ?></a>
                 </td>
               </tr>
             <?php endforeach; ?>
@@ -622,7 +622,7 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
           <h2 class="jfn-h3"><?= esc(lang('Admin.dashboard.recent_activities')) ?></h2>
           <p class="jfn-caption mb-0"><?= esc(lang('Admin.logs.subtitle')) ?></p>
         </div>
-        <a href="<?= site_url('admin/logs') ?>" class="small fw-semibold text-decoration-none" style="color: #B45309;"><?= esc(lang('Admin.dashboard.view_all_logs')) ?> &rarr;</a>
+        <a href="<?= site_url('admin/logs') ?>" class="small fw-semibold text-decoration-none ux-c-accent-primary" ><?= esc(lang('Admin.dashboard.view_all_logs')) ?> &rarr;</a>
       </div>
 
       <?php if ($recentActivities === []): ?>

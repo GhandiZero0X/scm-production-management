@@ -58,7 +58,7 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
                 <span><?= esc(lang('Sales.dashboard.exec_kpi_net_sales')) ?></span>
                 <i class="bi bi-graph-up-arrow text-success"></i>
             </div>
-            <div class="jfn-kpi-value" style="font-size: 22px;"><?= $fmtRp($kpi['net_sales_month'] ?? 0) ?></div>
+            <div class="jfn-kpi-value ux-fs-22px" ><?= $fmtRp($kpi['net_sales_month'] ?? 0) ?></div>
             <div class="jfn-kpi-caption"><?= esc(lang('Sales.dashboard.exec_kpi_net_sales_sub', ['count' => (int) ($kpi['so_count_month'] ?? 0)])) ?></div>
         </div>
     </div>
@@ -69,7 +69,7 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
                 <span><?= esc(lang('Sales.dashboard.exec_kpi_arrears')) ?></span>
                 <i class="bi bi-clock-history text-warning"></i>
             </div>
-            <div class="jfn-kpi-value" style="font-size: 22px;"><?= $fmtRp($kpi['total_arrears'] ?? 0) ?></div>
+            <div class="jfn-kpi-value ux-fs-22px" ><?= $fmtRp($kpi['total_arrears'] ?? 0) ?></div>
             <div class="jfn-kpi-caption"><?= esc(lang('Sales.dashboard.exec_kpi_arrears_sub', ['count' => (int) ($kpi['overdue_do_count'] ?? 0)])) ?></div>
         </div>
     </div>
@@ -80,7 +80,7 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
                 <span><?= esc(lang('Sales.dashboard.exec_kpi_guarantee')) ?></span>
                 <i class="bi bi-file-earmark-lock text-primary"></i>
             </div>
-            <div class="jfn-kpi-value" style="font-size: 22px;"><?= $fmtRp($kpi['active_guarantee_total'] ?? 0) ?></div>
+            <div class="jfn-kpi-value ux-fs-22px" ><?= $fmtRp($kpi['active_guarantee_total'] ?? 0) ?></div>
             <div class="jfn-kpi-caption"><?= esc(lang('Sales.dashboard.exec_kpi_guarantee_sub', ['count' => (int) ($kpi['active_guarantee_count'] ?? 0)])) ?></div>
         </div>
     </div>
@@ -153,7 +153,7 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
                                     <?php endif; ?>
                                 </div>
                             </td>
-                            <td class="jfn-num fw-bold jfn-mono"><?= $fmtRp($so['net_amount'] ?? 0) ?></td>
+                            <td class="jfn-num fw-semibold jfn-mono"><?= $fmtRp($so['net_amount'] ?? 0) ?></td>
                             <td class="text-end jfn-nowrap">
                                 <a href="<?= site_url('manager-so/so-approval/' . $so['id']) ?>" class="btn-jfn-primary btn-jfn-sm">
                                     <?= esc(lang('Sales.dashboard.exec_btn_review_decide')) ?>
@@ -207,13 +207,13 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
                             <td class="fw-semibold"><?= esc((string) $c['name']) ?></td>
                             <td class="jfn-num jfn-nowrap"><?= esc(lang('Sales.dashboard.exec_days_unit', ['count' => (int) ($c['payment_term_days'] ?? 14)])) ?></td>
                             <td class="jfn-num jfn-mono fw-semibold"><?= $fmtRp($limit) ?></td>
-                            <td class="jfn-num jfn-mono <?= $isOver ? 'text-danger fw-bold' : '' ?>">
+                            <td class="jfn-num jfn-mono <?= $isOver ? 'text-danger fw-semibold' : '' ?>">
                                 <?= $fmtRp($exposure) ?>
                                 <?php if ($isOver): ?>
                                     <div><span class="jfn-chip jfn-chip-red"><?= esc(lang('Sales.dashboard.exec_over_limit_badge')) ?></span></div>
                                 <?php endif; ?>
                             </td>
-                            <td class="jfn-num jfn-mono <?= $arrears > 0 ? 'text-danger fw-bold' : 'text-muted' ?>">
+                            <td class="jfn-num jfn-mono <?= $arrears > 0 ? 'text-danger fw-semibold' : 'text-muted' ?>">
                                 <?= $fmtRp($arrears) ?>
                             </td>
                             <td class="text-end jfn-nowrap">

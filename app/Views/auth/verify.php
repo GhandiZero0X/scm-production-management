@@ -69,7 +69,7 @@ $defaultMethod = $tabs[0]['key'] ?? 'pin';
       <span class="auth-timer-badge" id="totpCycleRemaining"><?= esc(lang('Auth.verify.totp_cycle_label')) ?></span>
     </div>
     <div class="auth-totp-meter mt-2" aria-hidden="true">
-      <div class="auth-totp-bar" id="totpPeriodBar" style="width: <?= (int) round(((int) $totpTiming['totp_period_remaining_seconds'] / max(1, (int) $totpTiming['totp_period_seconds'])) * 100) ?>%;"></div>
+      <div class="auth-totp-bar ux-dyn-width" id="totpPeriodBar" style="--u-width:<?= (int) round(((int) $totpTiming['totp_period_remaining_seconds'] / max(1, (int) $totpTiming['totp_period_seconds'])) * 100) ?>%"></div>
     </div>
   </div>
 

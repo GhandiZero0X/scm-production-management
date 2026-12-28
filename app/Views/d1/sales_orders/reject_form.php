@@ -217,19 +217,19 @@ $rejectI18n   = [
             ).join('');
 
             tr.innerHTML = `
-            <td style="min-width:220px;">
+            <td class="ux-minw-220px">
                 <select name="items[${idx}][item_id]" class="form-select js-rej-item" required>${opts}</select>
             </td>
-            <td style="min-width:155px;">
+            <td class="ux-minw-155px">
                 <select name="items[${idx}][unit_id]" class="form-select js-rej-unit" required></select>
             </td>
             <td class="jfn-num jfn-mono js-rej-stock">0 PCS</td>
-            <td style="min-width:120px;">
+            <td class="ux-minw-120px">
                 <input type="number" step="1" min="1" name="items[${idx}][qty_ordered]" value="1" class="form-control text-end jfn-mono js-rej-qty" required>
                 <span class="jfn-so-submeta text-end js-rej-base-note">= 1 PCS</span>
             </td>
             <td class="jfn-num jfn-mono js-rej-price">Rp 0</td>
-            <td class="jfn-num fw-bold jfn-mono js-rej-subtotal">Rp 0</td>
+            <td class="jfn-num fw-semibold jfn-mono js-rej-subtotal">Rp 0</td>
             <td class="text-center">
                 <button type="button" class="btn-jfn-ghost btn-jfn-sm text-danger js-rej-del" title="${I18N.deleteTitle}"><i class="bi bi-trash"></i></button>
             </td>

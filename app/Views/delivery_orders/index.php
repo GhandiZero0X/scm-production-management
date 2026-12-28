@@ -169,7 +169,7 @@ $bootData = [
   <section data-do-panel="history" <?= $activeTab === 'history' ? '' : 'hidden class="d-none"' ?>>
     <div class="d-flex flex-column gap-2 mb-3">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.do.history_title')) ?></h2>
+        <h2 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.do.history_title')) ?></h2>
         <div class="text-muted small" id="doTableCount"><?= esc(lang('QualityLogistics.do.do_count_init', ['count' => count($doList)])) ?></div>
       </div>
 
@@ -314,7 +314,7 @@ $bootData = [
       </div>
 
       <div id="doConfirmEmptyState" class="text-center py-5" hidden>
-        <div class="fw-bold text-dark mb-1"><?= esc(lang('QualityLogistics.do.confirm_empty_title')) ?></div>
+        <div class="fw-semibold text-dark mb-1"><?= esc(lang('QualityLogistics.do.confirm_empty_title')) ?></div>
         <div class="text-muted small"><?= esc(lang('QualityLogistics.do.confirm_empty_desc')) ?></div>
       </div>
 
@@ -341,7 +341,7 @@ $bootData = [
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
         <div class="d-flex align-items-center gap-2">
           <span class="jfn-tag-gold"><?= esc(lang('QualityLogistics.do.confirm_detail_badge')) ?></span>
-          <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.do.confirm_detail_title')) ?> <span id="doConfirmTargetBadge" class="font-monospace">DO-</span></h2>
+          <h2 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.do.confirm_detail_title')) ?> <span id="doConfirmTargetBadge" class="font-monospace">DO-</span></h2>
         </div>
         <div class="d-flex align-items-center gap-2">
           <a id="btnPrintDoConfirm" href="#" target="_blank" rel="noopener" class="btn-jfn-secondary btn-sm"><?= esc(lang('QualityLogistics.do.btn_print_do')) ?></a>
@@ -352,8 +352,8 @@ $bootData = [
       <div class="row g-3 mb-4">
         <div class="col-md-8">
           <div class="p-3 rounded border bg-light h-100">
-            <div class="text-muted small fw-bold text-uppercase mb-2"><?= esc(lang('QualityLogistics.do.confirm_main_data')) ?></div>
-            <div class="fw-bold text-dark" id="doConfirmTargetCustomer">-</div>
+            <div class="text-muted small fw-semibold mb-2"><?= esc(lang('QualityLogistics.do.confirm_main_data')) ?></div>
+            <div class="fw-semibold text-dark" id="doConfirmTargetCustomer">-</div>
             <div class="small text-muted" id="doConfirmTargetAddress">-</div>
           </div>
         </div>
@@ -362,7 +362,7 @@ $bootData = [
       <div class="mb-4">
         <div class="d-flex align-items-center gap-2 mb-2">
           <span class="jfn-tag-neutral"><?= esc(lang('QualityLogistics.do.badge_detail')) ?></span>
-          <h3 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.do.confirm_items_title')) ?></h3>
+          <h3 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.do.confirm_items_title')) ?></h3>
         </div>
         <div class="jfn-table-wrap">
           <table class="jfn-table">
@@ -383,7 +383,7 @@ $bootData = [
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
           <div class="d-flex align-items-center gap-2">
             <span class="jfn-tag-gold"><?= esc(lang('QualityLogistics.do.handover_badge')) ?></span>
-            <h3 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.do.handover_title')) ?></h3>
+            <h3 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.do.handover_title')) ?></h3>
           </div>
           <span class="text-muted small"><?= esc(lang('QualityLogistics.do.handover_hint')) ?></span>
         </div>
@@ -425,7 +425,7 @@ $bootData = [
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title fw-bold" id="doPaymentModalTitle"><?= esc(lang('QualityLogistics.do.pay_modal_title')) ?></h5>
+        <h5 class="modal-title fw-semibold" id="doPaymentModalTitle"><?= esc(lang('QualityLogistics.do.pay_modal_title')) ?></h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(lang('QualityLogistics.do.btn_close'), 'attr') ?>"></button>
       </div>
       <form id="doPaymentForm">
@@ -436,7 +436,7 @@ $bootData = [
           <input type="hidden" id="doPaymentTargetId" value="">
           <div>
             <div class="text-muted small"><?= esc(lang('QualityLogistics.do.pay_target_label')) ?></div>
-            <div class="fw-bold" id="doPaymentTargetLabel">-</div>
+            <div class="fw-semibold" id="doPaymentTargetLabel">-</div>
           </div>
           <div>
             <label for="doPaymentReference" class="form-label fw-semibold small"><?= esc(lang('QualityLogistics.do.pay_ref_label')) ?> <span class="text-danger">*</span></label>
@@ -457,7 +457,7 @@ $bootData = [
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title fw-bold" id="doDetailModalTitle"><?= esc(lang('QualityLogistics.do.modal_detail_title')) ?></h5>
+        <h5 class="modal-title fw-semibold" id="doDetailModalTitle"><?= esc(lang('QualityLogistics.do.modal_detail_title')) ?></h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(lang('QualityLogistics.do.btn_close'), 'attr') ?>"></button>
       </div>
       <div class="modal-body" id="doDetailModalBody"></div>

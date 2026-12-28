@@ -217,7 +217,7 @@ $processConfig = [
 
     <?php if ($isLanjutan): ?>
       <div class="jfn-spbb-reason-box mt-3">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 mt-1" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="ux-stroke-muted flex-shrink-0 mt-1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
         </svg>
         <div>
@@ -265,7 +265,7 @@ $processConfig = [
                data-qty-requested="<?= esc($ig['qty_requested']) ?>">
             <div class="jfn-spbb-item-bar">
               <div class="d-flex flex-wrap align-items-center gap-3">
-                <span class="fw-bold"><?= esc($ig['item_code'] . ' • ' . $ig['item_name']) ?></span>
+                <span class="fw-semibold"><?= esc($ig['item_code'] . ' • ' . $ig['item_name']) ?></span>
                 <span class="jfn-caption">
                   <?= esc(lang('Warehouse.spbb.label_requested')) ?> <strong class="text-dark jfn-mono"><?= esc($fmtQty($ig['qty_requested']) . ' ' . $ig['unit_code']) ?></strong>
                 </span>
@@ -274,8 +274,8 @@ $processConfig = [
               <div class="d-flex flex-wrap align-items-center gap-2">
                 <label for="destLocItem<?= (int) $ig['item_id'] ?>" class="jfn-caption fw-semibold mb-0"><?= esc(lang('Warehouse.spbb.label_destination')) ?></label>
                 <select id="destLocItem<?= (int) $ig['item_id'] ?>"
-                        class="form-select form-select-sm js-spbb-dest-select"
-                        style="width:auto;min-width:230px;"
+                        class="form-select form-select-sm js-spbb-dest-select ux-w-auto ux-minw-230px"
+                        
                         data-jfn-native="true"
                         data-item-id="<?= (int) $ig['item_id'] ?>">
                   <?php foreach ($whProdLocations as $wloc): ?>
@@ -340,7 +340,7 @@ $processConfig = [
                         <td class="jfn-nowrap">
                           <span class="jfn-chip <?= esc($badgeChip) ?>"><?= esc($batch['status_badge']) ?></span>
                         </td>
-                        <td class="jfn-num fw-bold"><?= esc($fmtQty($batch['qty_on_hand'])) ?></td>
+                        <td class="jfn-num fw-semibold"><?= esc($fmtQty($batch['qty_on_hand'])) ?></td>
                         <td class="jfn-num">
                           <?php if ($isExp): ?>
                             <input type="text"
@@ -406,7 +406,7 @@ $processConfig = [
 
     <div class="jfn-card-footer">
       <a href="<?= site_url('warehouse/spbb') ?>" class="btn-jfn-secondary"><?= esc(lang('Common.actions.cancel')) ?></a>
-      <button type="submit" class="btn-jfn-primary" id="btnSubmitSpbb" style="min-height: 46px; padding: 0 24px;">
+      <button type="submit" class="btn-jfn-primary ux-minh-46px ux-p-0-24px" id="btnSubmitSpbb">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
         </svg>

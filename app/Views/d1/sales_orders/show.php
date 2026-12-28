@@ -61,7 +61,7 @@ foreach ($items as $it) {
     <div>
         <a href="<?= esc($backUrl) ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> <?= esc(lang('Sales.so.back_to_list')) ?></a>
         <div class="jfn-so-title-row">
-            <span class="jfn-doc-pill jfn-doc-so jfn-mono" style="font-size: 1.35rem; font-weight: 700; padding: 6px 14px; border-radius: 4px;">
+            <span class="jfn-doc-pill jfn-doc-so jfn-mono ux-fs-1-35rem fw-semibold ux-p-6px-14px ux-r-4px" >
                 <?= esc((string) ($order['so_number'] ?? '-')) ?>
             </span>
             <span class="jfn-chip <?= $isReject ? 'jfn-chip-amber' : 'jfn-chip-gray' ?>"><?= esc(ucfirst(strtolower($soType))) ?></span>
@@ -144,7 +144,7 @@ foreach ($items as $it) {
             </div>
             <div class="col-md-4">
                 <div class="jfn-kv-label">Nominal Kekurangan</div>
-                <div class="jfn-kv-value jfn-mono <?= (float) ($draftReadiness['shortage_amount'] ?? 0) > 0 ? 'text-danger fw-bold' : 'text-success fw-bold' ?>">
+                <div class="jfn-kv-value jfn-mono <?= (float) ($draftReadiness['shortage_amount'] ?? 0) > 0 ? 'text-danger fw-semibold' : 'text-success fw-semibold' ?>">
                     Rp <?= number_format((float) ($draftReadiness['shortage_amount'] ?? 0), 0, ',', '.') ?>
                 </div>
             </div>
@@ -226,7 +226,7 @@ foreach ($items as $it) {
                                             <span class="jfn-chip jfn-chip-red ms-1">Lewat <?= (int) $udo['days_overdue'] ?> hr</span>
                                         <?php endif; ?>
                                     </td>
-                                    <td class="jfn-num jfn-mono fw-bold">Rp <?= number_format((float) $udo['amount'], 0, ',', '.') ?></td>
+                                    <td class="jfn-num jfn-mono fw-semibold">Rp <?= number_format((float) $udo['amount'], 0, ',', '.') ?></td>
                                     <td class="text-end">
                                         <?php if ($roleCode === 'sales'): ?>
                                             <button type="button" class="btn-jfn-secondary btn-jfn-sm"
@@ -283,7 +283,7 @@ foreach ($items as $it) {
                             </td>
                             <td><?= esc((string) ($ph['payment_method'] ?? '-')) ?></td>
                             <td class="jfn-mono fw-semibold"><?= esc((string) ($ph['payment_reference'] ?? '-')) ?></td>
-                            <td class="jfn-num jfn-mono fw-bold">Rp <?= number_format((float) ($ph['amount'] ?? 0), 0, ',', '.') ?></td>
+                            <td class="jfn-num jfn-mono fw-semibold">Rp <?= number_format((float) ($ph['amount'] ?? 0), 0, ',', '.') ?></td>
                             <td>
                                 <span class="jfn-chip <?= ($ph['status'] ?? '') === 'REFUNDED' ? 'jfn-chip-red' : 'jfn-chip-green' ?>">
                                     <?= esc((string) ($ph['status'] ?? 'CONFIRMED')) ?>
@@ -532,7 +532,7 @@ foreach ($items as $it) {
             </div>
             <div class="col-md-3">
                 <div class="jfn-kv-label"><?= esc(lang('Sales.so.snap_arrears')) ?></div>
-                <div class="jfn-kv-value jfn-mono <?= (float) ($order['arrears_amount_snapshot'] ?? 0) > 0 ? 'text-danger fw-bold' : '' ?>">Rp <?= number_format((float) ($order['arrears_amount_snapshot'] ?? 0), 0, ',', '.') ?></div>
+                <div class="jfn-kv-value jfn-mono <?= (float) ($order['arrears_amount_snapshot'] ?? 0) > 0 ? 'text-danger fw-semibold' : '' ?>">Rp <?= number_format((float) ($order['arrears_amount_snapshot'] ?? 0), 0, ',', '.') ?></div>
             </div>
             <div class="col-md-3">
                 <div class="jfn-kv-label"><?= esc(lang('Sales.so.min_guarantee_req')) ?></div>
@@ -688,7 +688,7 @@ foreach ($items as $it) {
                             <div class="fw-semibold"><?= number_format($qtyDel, 0, ',', '.') ?> <?= esc($unitCode) ?></div>
                             <span class="jfn-so-submeta"><?= number_format($qtyDelB, 0, ',', '.') ?> PCS</span>
                             <div class="jfn-progress mt-1">
-                                <div class="jfn-progress-bar" style="width:<?= $pct ?>%;"></div>
+                                <div class="jfn-progress-bar ux-dyn-width" style="--u-width:<?= $pct ?>%"></div>
                             </div>
                         </td>
                         <td class="jfn-num">
@@ -706,7 +706,7 @@ foreach ($items as $it) {
                             <div class="fw-semibold jfn-mono">Rp <?= number_format($netUnit, 0, ',', '.') ?>/<?= esc($unitCode) ?></div>
                             <span class="jfn-so-submeta">Rp <?= number_format($netBase, 0, ',', '.') ?>/PCS</span>
                         </td>
-                        <td class="jfn-num fw-bold jfn-mono">Rp <?= number_format($subNet, 0, ',', '.') ?></td>
+                        <td class="jfn-num fw-semibold jfn-mono">Rp <?= number_format($subNet, 0, ',', '.') ?></td>
                         <td class="jfn-nowrap">
                             <?php if ($isReject): ?>
                                 <span class="jfn-chip jfn-chip-gray">WH-DEFECT</span>
@@ -785,7 +785,7 @@ foreach ($items as $it) {
                                         <?php if (! $isBillable): ?>
                                             <span class="text-muted">—</span>
                                         <?php elseif ($dueDate !== ''): ?>
-                                            <div class="jfn-mono <?= $isOverdue ? 'text-danger fw-bold' : '' ?>">
+                                            <div class="jfn-mono <?= $isOverdue ? 'text-danger fw-semibold' : '' ?>">
                                                 <?= formatDisplayWib($dueDate, 'd/m/Y', $dueDate) ?>
                                             </div>
                                             <?php if ($isOverdue): ?>
@@ -917,7 +917,7 @@ foreach ($items as $it) {
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold">Konfirmasi Pelunasan DO</h5>
+                    <h5 class="modal-title fw-semibold">Konfirmasi Pelunasan DO</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <form id="soDoPaymentForm" method="post" action="" enctype="multipart/form-data">
@@ -936,11 +936,11 @@ foreach ($items as $it) {
                         <div class="col-12 d-flex justify-content-between align-items-start gap-2 border-bottom pb-2">
                             <div>
                                 <div class="text-muted small">Nomor DO &amp; Customer</div>
-                                <div class="fw-bold" id="soDoPaymentTargetLabel">-</div>
+                                <div class="fw-semibold" id="soDoPaymentTargetLabel">-</div>
                             </div>
                             <div class="text-end">
                                 <div class="text-muted small">Nilai Tagihan</div>
-                                <div class="fw-bold jfn-mono" id="soDoPaymentTargetAmount">-</div>
+                                <div class="fw-semibold jfn-mono" id="soDoPaymentTargetAmount">-</div>
                             </div>
                         </div>
                         <div class="col-md-4">

@@ -90,15 +90,15 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
     </div>
     <div class="pro-type-grid mb-3 <?= $isFocusedCreate ? 'd-none' : '' ?>" id="proTypeGrid">
       <label class="pro-type-card <?= $selectedType === 'TUNGGAL' ? 'is-selected' : '' ?>" data-type-card="TUNGGAL">
-        <div class="fw-bold"><?= esc(lang('Production.pro.type_single')) ?></div>
+        <div class="fw-semibold"><?= esc(lang('Production.pro.type_single')) ?></div>
         <div class="jfn-caption"><?= esc(lang('Production.pro.type_single_desc')) ?></div>
       </label>
       <label class="pro-type-card <?= $selectedType === 'KONSOLIDASI' ? 'is-selected' : '' ?>" data-type-card="KONSOLIDASI">
-        <div class="fw-bold"><?= esc(lang('Production.pro.type_cons')) ?></div>
+        <div class="fw-semibold"><?= esc(lang('Production.pro.type_cons')) ?></div>
         <div class="jfn-caption"><?= esc(lang('Production.pro.type_cons_desc')) ?></div>
       </label>
       <label class="pro-type-card <?= $selectedType === 'TAMBAHAN_RETUR' ? 'is-selected' : '' ?>" data-type-card="TAMBAHAN_RETUR">
-        <div class="fw-bold"><?= esc(lang('Production.pro.type_ret_title')) ?></div>
+        <div class="fw-semibold"><?= esc(lang('Production.pro.type_ret_title')) ?></div>
         <div class="jfn-caption"><?= esc(lang('Production.pro.type_ret_desc')) ?></div>
       </label>
     </div>

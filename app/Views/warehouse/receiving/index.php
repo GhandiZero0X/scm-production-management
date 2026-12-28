@@ -58,176 +58,6 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('styles') ?>
-<style>
-  /* Scoped styles for Receiving RM expandable table */
-  .jfn-rcv-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px 16px;
-    padding: 10px 0 12px;
-    border-top: 1px solid var(--jfn-border);
-    margin-top: 6px;
-  }
-
-  .jfn-rcv-table {
-    table-layout: auto;
-    width: 100%;
-  }
-
-  .jfn-table tbody tr.jfn-rcv-parent-row td {
-    background-color: var(--jfn-surface);
-    vertical-align: middle;
-  }
-
-  .jfn-table tbody tr.jfn-rcv-parent-row.is-alt td {
-    background-color: var(--jfn-table-zebra);
-  }
-
-  .jfn-table tbody tr.jfn-rcv-parent-row:hover td {
-    background-color: var(--jfn-row-hover);
-  }
-
-  .jfn-table tbody tr.jfn-rcv-detail-row > td {
-    background-color: var(--bg-surface-alt) !important;
-    padding: 14px 16px 16px !important;
-    border-bottom: 1px solid var(--jfn-border);
-  }
-
-  .jfn-table tbody tr.jfn-rcv-detail-row:hover > td {
-    background-color: var(--bg-surface-alt) !important;
-  }
-
-  .jfn-rcv-doc-trigger {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: transparent;
-    border: 0;
-    padding: 2px 0;
-    color: var(--jfn-text-primary);
-    cursor: pointer;
-    text-align: left;
-  }
-
-  .jfn-rcv-doc-trigger:focus-visible {
-    outline: 2px solid var(--jfn-primary);
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
-
-  .jfn-rcv-chevron {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-    color: var(--jfn-text-secondary);
-    transition: transform 0.16s ease, color 0.12s ease;
-    transform: rotate(-90deg);
-  }
-
-  .jfn-rcv-doc-trigger[aria-expanded="true"] .jfn-rcv-chevron {
-    transform: rotate(0deg);
-    color: var(--jfn-primary);
-  }
-
-  .jfn-rcv-summary-cell {
-    max-width: 280px;
-    min-width: 190px;
-  }
-
-  .jfn-rcv-summary-main {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--jfn-text-primary);
-    line-height: 1.35;
-  }
-
-  .jfn-rcv-summary-sub {
-    font-size: 12.5px;
-    color: var(--jfn-text-secondary);
-    line-height: 1.35;
-    margin-top: 2px;
-  }
-
-  .jfn-rcv-subwrap {
-    background-color: var(--jfn-surface);
-    border: 1px solid var(--jfn-border);
-    border-radius: 4px;
-    overflow: hidden;
-  }
-
-  .jfn-rcv-subwrap-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 12px;
-    background-color: #F1F5F9;
-    border-bottom: 1px solid var(--jfn-border);
-    font-size: 13px;
-    color: var(--jfn-text-primary);
-  }
-
-  .jfn-rcv-subtable {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 0;
-  }
-
-  .jfn-rcv-subtable thead th {
-    background-color: #F8FAFC;
-    color: var(--jfn-text-secondary);
-    font-size: 12.5px;
-    font-weight: 700;
-    padding: 9px 12px;
-    border-bottom: 1px solid var(--jfn-border);
-    white-space: nowrap;
-    text-align: left;
-  }
-
-  .jfn-rcv-subtable tbody td {
-    background-color: var(--jfn-surface) !important;
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--jfn-border);
-    font-size: 13.5px;
-    vertical-align: middle;
-  }
-
-  .jfn-rcv-subtable tbody tr:last-child td {
-    border-bottom: 0;
-  }
-
-  .jfn-rcv-subtable tbody tr:hover td {
-    background-color: var(--jfn-row-hover) !important;
-  }
-
-  .jfn-rcv-num {
-    text-align: right !important;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  .jfn-rcv-source-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 1px 6px;
-    border-radius: 3px;
-    border: 1px solid var(--jfn-border);
-    background-color: #F1F5F9;
-    color: var(--jfn-text-secondary);
-    font-size: 11.5px;
-    font-weight: 600;
-    margin-top: 3px;
-  }
-
-  .jfn-rcv-toggle-btn[aria-expanded="true"] {
-    border-color: var(--jfn-primary);
-    color: var(--jfn-amber-text);
-    background-color: var(--jfn-row-selected);
-  }
-</style>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -401,7 +231,7 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
                   <svg class="jfn-rcv-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="6 9 12 15 18 9"/>
                   </svg>
-                  <span class="jfn-doc-pill jfn-doc-code fw-bold"><?= esc($row['receiving_number']) ?></span>
+                  <span class="jfn-doc-pill jfn-doc-code fw-semibold"><?= esc($row['receiving_number']) ?></span>
                 </button>
               </td>
               <td class="jfn-nowrap"><?= esc($fmtDate($row['receipt_date'])) ?></td>
@@ -441,7 +271,7 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
                   </div>
                 <?php endif; ?>
               </td>
-              <td class="jfn-num fw-bold"><?= esc(lang('Warehouse.receiving.kpi_batch_unit', ['count' => number_format($batchCount, 0, ',', '.')])) ?></td>
+              <td class="jfn-num fw-semibold"><?= esc(lang('Warehouse.receiving.kpi_batch_unit', ['count' => number_format($batchCount, 0, ',', '.')])) ?></td>
               <td class="jfn-nowrap">
                 <?php $stLabel = strtoupper((string) ($row['status'] ?? '')) === 'COMPLETED' || ($row['status'] ?? '') === 'Selesai' ? lang('Warehouse.receiving.status_completed') : (string) ($row['status'] ?? ''); ?>
                 <span class="jfn-chip jfn-chip-green"><?= esc($stLabel) ?></span>
@@ -482,7 +312,7 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
                       <table class="jfn-rcv-subtable">
                         <thead>
                           <tr>
-                            <th style="width: 48px;"><?= esc(lang('Warehouse.receiving.sub_col_no')) ?></th>
+                            <th class="ux-w-48px"><?= esc(lang('Warehouse.receiving.sub_col_no')) ?></th>
                             <th><?= esc(lang('Warehouse.receiving.sub_col_batch')) ?></th>
                             <th><?= esc(lang('Warehouse.receiving.sub_col_item')) ?></th>
                             <th><?= esc(lang('Warehouse.receiving.sub_col_location')) ?></th>
@@ -501,14 +331,14 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
                                 <span class="jfn-rcv-source-badge"><?= esc($sourceLabel($item['source_type'] ?? 'RECEIVING_RM')) ?></span>
                               </td>
                               <td>
-                                <div class="jfn-mono fw-bold" style="font-size: 12.5px;"><?= esc((string) ($item['item_code'] ?? '-')) ?></div>
+                                <div class="jfn-mono fw-semibold ux-fs-12-5px" ><?= esc((string) ($item['item_code'] ?? '-')) ?></div>
                                 <div><?= esc((string) ($item['item_name'] ?? '-')) ?></div>
                               </td>
                               <td>
-                                <div class="jfn-mono fw-bold"><?= esc((string) ($item['location_code'] ?? '-')) ?></div>
+                                <div class="jfn-mono fw-semibold"><?= esc((string) ($item['location_code'] ?? '-')) ?></div>
                                 <div class="jfn-caption"><?= esc((string) ($item['location_name'] ?? '-')) ?></div>
                               </td>
-                              <td class="jfn-rcv-num fw-bold"><?= esc($fmtQty((string) ($item['qty_received'] ?? '0'))) ?></td>
+                              <td class="jfn-rcv-num fw-semibold"><?= esc($fmtQty((string) ($item['qty_received'] ?? '0'))) ?></td>
                               <td class="jfn-nowrap jfn-mono fw-semibold"><?= esc((string) ($item['unit_code'] ?? '-')) ?></td>
                               <td class="jfn-nowrap">
                                 <div class="d-inline-flex align-items-center gap-2 flex-wrap">

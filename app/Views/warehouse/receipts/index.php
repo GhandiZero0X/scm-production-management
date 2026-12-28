@@ -287,12 +287,12 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
           </select>
         </div>
         <div class="col-6 col-md-4 col-lg-2">
-          <label for="receiptStartDate" class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.filter_start_date')) ?></label>
-          <input type="date" id="receiptStartDate" name="start_date" class="form-control" value="<?= esc($filters['start_date'] ?? '') ?>">
+          <label for="receiptStartDateReturn" class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.filter_start_date')) ?></label>
+          <input type="date" id="receiptStartDateReturn" name="start_date" class="form-control" value="<?= esc($filters['start_date'] ?? '') ?>">
         </div>
         <div class="col-6 col-md-4 col-lg-2">
-          <label for="receiptEndDate" class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.filter_end_date')) ?></label>
-          <input type="date" id="receiptEndDate" name="end_date" class="form-control" value="<?= esc($filters['end_date'] ?? '') ?>">
+          <label for="receiptEndDateReturn" class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.filter_end_date')) ?></label>
+          <input type="date" id="receiptEndDateReturn" name="end_date" class="form-control" value="<?= esc($filters['end_date'] ?? '') ?>">
         </div>
       <?php endif; ?>
 
@@ -362,7 +362,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
                     <?php endforeach; ?>
                   <?php endif; ?>
                 </td>
-                <td class="jfn-num fw-bold text-success"><?= esc($fmtQty((string) ($row['postable_accepted'] ?? '0'))) ?></td>
+                <td class="jfn-num fw-semibold text-success"><?= esc($fmtQty((string) ($row['postable_accepted'] ?? '0'))) ?></td>
                 <td class="jfn-num">
                   <?php if (bccomp((string) ($row['qty_hold'] ?? '0'), '0.0000', 4) > 0): ?>
                     <span class="jfn-chip jfn-chip-amber"><?= esc($fmtQty((string) $row['qty_hold'])) ?></span>
@@ -446,7 +446,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
                     <?php endforeach; ?>
                   <?php endif; ?>
                 </td>
-                <td class="jfn-num fw-bold text-success"><?= esc($fmtQty((string) ($item['fg_qty'] ?? '0'))) ?></td>
+                <td class="jfn-num fw-semibold text-success"><?= esc($fmtQty((string) ($item['fg_qty'] ?? '0'))) ?></td>
                 <td class="jfn-num fw-semibold <?= bccomp((string) ($item['defect_qty'] ?? '0'), '0.0000', 4) > 0 ? 'text-danger' : 'text-secondary' ?>">
                   <?= esc($fmtQty((string) ($item['defect_qty'] ?? '0'))) ?>
                 </td>
@@ -505,7 +505,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
                     </div>
                   <?php endforeach; ?>
                 </td>
-                <td class="jfn-num fw-bold text-danger"><?= esc($fmtQty((string) ($row['total_qty_return_base'] ?? '0'))) ?></td>
+                <td class="jfn-num fw-semibold text-danger"><?= esc($fmtQty((string) ($row['total_qty_return_base'] ?? '0'))) ?></td>
                 <td class="jfn-nowrap fw-semibold">PCS</td>
                 <td>
                   <div class="jfn-caption"><?= esc(lang('Warehouse.receipts.lbl_verify')) ?> <strong class="text-dark"><?= esc((string) ($row['qc_verified_by_name'] ?? '-')) ?></strong></div>
@@ -600,7 +600,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
                   <?= ! empty($item['batches']) ? esc(implode(', ', $item['batches'])) : '&mdash;' ?>
                 </td>
                 <td class="jfn-num jfn-nowrap">
-                  <div class="fw-bold text-success"><?= esc($fmtQty((string) ($item['total_qty'] ?? '0'))) ?></div>
+                  <div class="fw-semibold text-success"><?= esc($fmtQty((string) ($item['total_qty'] ?? '0'))) ?></div>
                   <?php if ($firstDetail !== null): ?>
                     <div class="jfn-caption"><?= esc(lang('Warehouse.receipts.lbl_claim')) ?> <?= esc($fmtCompactQty((string) $firstDetail['qty_return'])) ?> <?= esc((string) $firstDetail['claim_unit_code']) ?></div>
                   <?php endif; ?>

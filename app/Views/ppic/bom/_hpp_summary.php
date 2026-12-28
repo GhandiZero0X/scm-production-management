@@ -37,7 +37,7 @@
         </div>
         <div class="p-2 rounded-3 bg-light border d-flex justify-content-between align-items-center mt-3">
           <span class="jfn-caption"><?= str_replace('{qty}', '<span id="simBatchLabel">1.000</span>', esc(lang('Production.bom.summary_batch_total'))) ?></span>
-          <input class="form-control-plaintext text-end fw-bold p-0 w-auto" id="bomBatchEstimateTotal" value="Rp 0,00" readonly>
+          <input class="form-control-plaintext text-end fw-semibold p-0 w-auto" id="bomBatchEstimateTotal" value="Rp 0,00" readonly>
         </div>
         <p class="jfn-caption mt-3 mb-0">
           <?= esc(lang('Production.bom.summary_footnote')) ?>

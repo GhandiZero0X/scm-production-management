@@ -175,7 +175,7 @@ $items     = $items ?? [];
                             <td class="text-end jfn-mono">Rp <?= number_format((float) $r['base_unit_price'], 0, ',', '.') ?>/<?= esc((string) $r['unit_code']) ?></td>
                             <td class="text-end jfn-mono"><?= number_format((float) $r['gross_line'], 0, ',', '.') ?></td>
                             <td class="text-end jfn-mono text-danger"><?= number_format((float) $r['disc_line'], 0, ',', '.') ?></td>
-                            <td class="text-end jfn-mono fw-bold"><?= number_format((float) $r['net_line'], 0, ',', '.') ?></td>
+                            <td class="text-end jfn-mono fw-semibold"><?= number_format((float) $r['net_line'], 0, ',', '.') ?></td>
                             <td class="jfn-nowrap"><span class="jfn-chip <?= $stClass ?>"><?= esc(ui_status_label($st)) ?></span></td>
                         </tr>
                     <?php endforeach; ?>
@@ -183,7 +183,7 @@ $items     = $items ?? [];
             </tbody>
             <?php if ($rows !== []): ?>
                 <tfoot>
-                    <tr class="fw-bold" style="background-color: var(--jfn-surface-subtle);">
+                    <tr class="fw-semibold ux-bg-jfn-surface-subtle-3616e" >
                         <td colspan="5"><?= esc(lang('Sales.reports.total_tx', ['count' => count($rows)])) ?></td>
                         <td class="text-end jfn-mono"><?= number_format((float) ($kpi['total_qty_base'] ?? 0), 0, ',', '.') ?> PCS</td>
                         <td></td>
