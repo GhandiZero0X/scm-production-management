@@ -204,8 +204,18 @@ class ReturnInspectionController extends BaseController
 
         $dataRows = [];
         foreach ($rows as $r) {
-            $rr  = $r['return_receipt'] ?? null;
+                $rr  = $r['return_receipt'] ?? null;
             $irr = $r['return_inspection'] ?? null;
+            $rawRetStatus = (string) ($r['status'] ?? '');
+            $retStatusLabel = match ($rawRetStatus) {
+                'Pending QC'              => lang('QualityLogistics.return_inspections.status_pending_qc_short'),
+                'Verified Defect'         => lang('QualityLogistics.return_inspections.status_verified_defect'),
+                'Approved'                => lang('QualityLogistics.return_inspections.status_approved'),
+                'Replacement In Progress' => lang('QualityLogistics.return_inspections.status_replacement'),
+                'Completed'               => lang('QualityLogistics.return_inspections.status_completed'),
+                'Cancelled'               => lang('QualityLogistics.return_inspections.status_cancelled'),
+                default                   => $rawRetStatus,
+            };
 
             $dataRows[] = [
                 (string) ($r['return_number'] ?? ''),
@@ -214,7 +224,7 @@ class ReturnInspectionController extends BaseController
                 (string) ($r['item_code'] ?? '') . ' - ' . (string) ($r['item_name'] ?? ''),
                 number_format((float) ($r['qty_return_total'] ?? 0), 0, '.', ''),
                 (string) ($rr['rr_number'] ?? lang('QualityLogistics.return_inspections.pdf_not_arrived')),
-                (string) ($r['status'] ?? ''),
+                $retStatusLabel,
                 (string) ($r['disposition_label'] ?? lang('QualityLogistics.return_inspections.pdf_no_disposition')),
                 (string) ($irr['defect_classification'] ?? '-'),
                 (string) ($irr['physical_condition_notes'] ?? '-'),

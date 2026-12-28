@@ -58,12 +58,18 @@ $inspAtText  = formatDisplayWib((string) ($record['inspected_at'] ?? ''), 'd/m/Y
         <div class="meta-row"><strong><?= esc(lang('QualityLogistics.line_inspections.col_wo_no')) ?>:</strong> <span class="mono"><?= esc((string) ($record['wo_number'] ?? '-')) ?></span></div>
         <div class="meta-row"><strong><?= esc(lang('QualityLogistics.line_inspections.print_stage_line')) ?>:</strong> <?= esc((string) ($record['wo_type'] ?? '-')) ?> (<?= esc(lang('QualityLogistics.line_inspections.print_check_seq', ['seq' => (string) (int) ($record['check_sequence'] ?? 1)])) ?>)</div>
         <div class="meta-row"><strong><?= esc(lang('QualityLogistics.line_inspections.col_pro_no')) ?>:</strong> <span class="mono"><?= esc((string) ($record['pro_number'] ?? '-')) ?></span></div>
+        <?php if (! empty($record['batch_number'])): ?>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.line_inspections.modal_detail_batch')) ?>:</strong> <span class="mono"><?= esc((string) $record['batch_number']) ?></span></div>
+        <?php endif; ?>
       </td>
       <td class="meta-box">
         <div class="meta-title"><?= esc(lang('QualityLogistics.line_inspections.print_status_inspector')) ?></div>
         <div class="meta-row"><strong><?= esc(lang('QualityLogistics.line_inspections.col_result')) ?>:</strong> <?= esc($result) ?></div>
         <div class="meta-row"><strong><?= esc(lang('QualityLogistics.line_inspections.print_inspector')) ?>:</strong> <?= esc((string) ($record['inspector_name'] ?? $printedBy)) ?></div>
         <div class="meta-row"><strong><?= esc(lang('QualityLogistics.line_inspections.print_time')) ?>:</strong> <span class="mono"><?= esc($inspAtText) ?></span></div>
+        <?php if (($record['wo_type'] ?? '') === 'L3' && (($record['sample_weight_min_g'] ?? null) !== null || ($record['sample_weight_avg_g'] ?? null) !== null)): ?>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.line_inspections.sample_weight_title')) ?>:</strong> <span class="mono"><?= esc(lang('QualityLogistics.line_inspections.sample_weight_min_short')) ?> <?= esc((string) ($record['sample_weight_min_g'] ?? '-')) ?> g / <?= esc(lang('QualityLogistics.line_inspections.sample_weight_avg_short')) ?> <?= esc((string) ($record['sample_weight_avg_g'] ?? '-')) ?> g</span></div>
+        <?php endif; ?>
       </td>
     </tr>
   </table>
@@ -104,6 +110,28 @@ $inspAtText  = formatDisplayWib((string) ($record['inspected_at'] ?? ''), 'd/m/Y
     <strong><?= esc(lang('QualityLogistics.line_inspections.modal_detail_findings')) ?>:</strong>
     <?= esc(! empty($record['notes']) ? (string) $record['notes'] : lang('QualityLogistics.line_inspections.empty_notes')) ?>
   </div>
+
+  <?php $qcUsedList = is_array($record['qc_consumables'] ?? null) ? $record['qc_consumables'] : []; ?>
+  <?php if ($qcUsedList !== []): ?>
+  <table class="data-table" style="margin-top: 10px;">
+    <thead>
+      <tr>
+        <th style="width:28px;" class="text-center">No</th>
+        <th><?= esc(lang('QualityLogistics.line_inspections.modal_detail_qc_used')) ?></th>
+        <th style="width:120px;" class="text-center"><?= esc(lang('QualityLogistics.line_inspections.col_qty_used')) ?></th>
+      </tr>
+    </thead>
+    <tbody>
+      <?php foreach ($qcUsedList as $qIdx => $qc): ?>
+      <tr>
+        <td class="text-center"><?= $qIdx + 1 ?></td>
+        <td><strong class="mono"><?= esc((string) ($qc['item_code'] ?? '')) ?></strong> <?= esc((string) ($qc['item_name'] ?? '')) ?></td>
+        <td class="text-center mono"><?= esc(rtrim(rtrim(number_format((float) ($qc['qty_used'] ?? 0), 4, ',', '.'), '0'), ',')) ?> <?= esc((string) ($qc['unit_code'] ?? '')) ?></td>
+      </tr>
+      <?php endforeach; ?>
+    </tbody>
+  </table>
+  <?php endif; ?>
 
   <table class="sign-table">
     <tr>

@@ -64,11 +64,28 @@ $logoDataUri = $logoDataUri ?? '';
             <td>
               <div class="mono"><strong><?= esc((string) ($row['wo_number'] ?? '-')) ?></strong></div>
               <div class="muted mono"><?= esc((string) ($row['pro_number'] ?? '-')) ?></div>
+              <?php if (! empty($row['batch_number'])): ?>
+                <div class="muted mono"><?= esc(lang('QualityLogistics.line_inspections.pdf_col_batch')) ?>: <?= esc((string) $row['batch_number']) ?></div>
+              <?php endif; ?>
               <div class="muted"><?= esc((string) ($row['fg_name'] ?? '-')) ?></div>
             </td>
             <td><?= esc((string) (($row['wo_type'] ?? '') . ' • ' . ($row['level_name'] ?? ''))) ?></td>
             <td class="text-center mono"><?= esc(lang('QualityLogistics.line_inspections.pdf_check_short', ['seq' => (string) (int) ($row['check_sequence'] ?? 1)])) ?></td>
-            <td><?= esc((string) ($row['param_summary'] ?? '-')) ?></td>
+            <td>
+              <div><?= esc((string) ($row['param_summary'] ?? '-')) ?></div>
+              <?php if (($row['wo_type'] ?? '') === 'L3' && (($row['sample_weight_min_g'] ?? null) !== null || ($row['sample_weight_avg_g'] ?? null) !== null)): ?>
+                <div class="muted mono" style="margin-top:2px;"><?= esc(lang('QualityLogistics.line_inspections.pdf_col_sample_l3')) ?>: <?= esc((string) ($row['sample_weight_min_g'] ?? '-')) ?> / <?= esc((string) ($row['sample_weight_avg_g'] ?? '-')) ?> g</div>
+              <?php endif; ?>
+              <?php
+              $qcPdfList = [];
+              foreach ((array) ($row['qc_consumables'] ?? []) as $qcItem) {
+                  $qcPdfList[] = trim((string) ($qcItem['item_code'] ?? '') . ' ' . rtrim(rtrim(number_format((float) ($qcItem['qty_used'] ?? 0), 4, ',', '.'), '0'), ',') . ' ' . (string) ($qcItem['unit_code'] ?? ''));
+              }
+              ?>
+              <?php if ($qcPdfList !== []): ?>
+                <div class="muted" style="margin-top:2px;"><strong><?= esc(lang('QualityLogistics.line_inspections.pdf_col_qc_used')) ?>:</strong> <?= esc(implode(', ', $qcPdfList)) ?></div>
+              <?php endif; ?>
+            </td>
             <td><?= esc(($row['notes'] ?? '') !== '' ? (string) $row['notes'] : '-') ?></td>
             <td>
               <div><strong><?= esc((string) ($row['inspector_name'] ?? '-')) ?></strong></div>
