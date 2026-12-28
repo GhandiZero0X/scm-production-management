@@ -14,7 +14,7 @@ $inspAt      = formatDisplayWib((string) ($irr['inspected_at'] ?? $row['qc_verif
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title><?= esc($title ?? 'Inspeksi Barang Retur (IRR)') ?></title>
+  <title><?= esc($title ?? lang('QualityLogistics.return_inspections.breadcrumb_list')) ?></title>
   <?php
   $pageSize     = 'A4 portrait';
   $pageMargin   = '12mm 12mm 16mm 12mm';
@@ -38,48 +38,48 @@ $inspAt      = formatDisplayWib((string) ($irr['inspected_at'] ?? $row['qc_verif
 </head>
 <body>
   <?php
-  $divisionName = 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI QUALITY CONTROL';
-  $docTitle     = 'INSPEKSI BARANG RETUR (IRR)';
+  $divisionName = lang('QualityLogistics.return_inspections.pdf_division');
+  $docTitle     = lang('QualityLogistics.return_inspections.pdf_detail_doc_title');
   $docNumber    = $docNum;
-  $docSubtitle  = 'Status: ' . $status;
+  $docSubtitle  = lang('QualityLogistics.return_inspections.pdf_status_prefix', ['status' => $status]);
   require $__sharedDir . '_official_letterhead.php';
   ?>
 
   <div class="jfn-filter-strip">
-    <strong>Dicetak oleh:</strong> <?= esc($printedBy) ?> &bull; <strong>Waktu Cetak:</strong> <?= esc($printedAt) ?>
+    <strong><?= esc(lang('QualityLogistics.return_inspections.pdf_printed_by')) ?></strong> <?= esc($printedBy) ?> &bull; <strong><?= esc(lang('QualityLogistics.return_inspections.pdf_printed_at')) ?></strong> <?= esc($printedAt) ?>
   </div>
 
   <table class="meta-grid">
     <tr>
       <td class="meta-box">
-        <div class="meta-title">Informasi Retur &amp; Pelanggan</div>
-        <div class="meta-row"><strong>Nomor Retur:</strong> <span class="mono"><?= esc((string) ($row['return_number'] ?? '-')) ?></span></div>
-        <div class="meta-row"><strong>Pelanggan:</strong> <?= esc((string) ($row['customer_name'] ?? '-')) ?></div>
-        <div class="meta-row"><strong>Produk:</strong> <?= esc((string) ($row['item_name'] ?? '-')) ?></div>
-        <div class="meta-row"><strong>Kuantitas Retur:</strong> <span class="mono"><?= number_format((float) ($row['qty_return'] ?? $row['qty_return_base'] ?? 0), 0, ',', '.') ?> <?= esc((string) ($row['unit_code'] ?? 'PCS')) ?></span></div>
+        <div class="meta-title"><?= esc(lang('QualityLogistics.return_inspections.print_info_box')) ?></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.return_inspections.print_ret_no')) ?>:</strong> <span class="mono"><?= esc((string) ($row['return_number'] ?? '-')) ?></span></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.return_inspections.print_customer')) ?>:</strong> <?= esc((string) ($row['customer_name'] ?? '-')) ?></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.return_inspections.print_product')) ?>:</strong> <?= esc((string) ($row['item_name'] ?? '-')) ?></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.return_inspections.print_qty_return')) ?>:</strong> <span class="mono"><?= number_format((float) ($row['qty_return'] ?? $row['qty_return_base'] ?? 0), 0, ',', '.') ?> <?= esc((string) ($row['unit_code'] ?? 'PCS')) ?></span></div>
       </td>
       <td class="meta-box">
-        <div class="meta-title">Tanda Terima &amp; Pemeriksa</div>
-        <div class="meta-row"><strong>No. Return Receipt:</strong> <span class="mono"><?= esc((string) ($rr['rr_number'] ?? '-')) ?></span></div>
-        <div class="meta-row"><strong>Status Retur:</strong> <?= esc($status) ?></div>
-        <div class="meta-row"><strong>Inspektur QC:</strong> <?= esc((string) ($irr['inspector_name'] ?? $printedBy)) ?></div>
-        <div class="meta-row"><strong>Waktu Inspeksi:</strong> <span class="mono"><?= esc($inspAt) ?></span></div>
+        <div class="meta-title"><?= esc(lang('QualityLogistics.return_inspections.print_rr_box')) ?></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.return_inspections.print_rr_no')) ?>:</strong> <span class="mono"><?= esc((string) ($rr['rr_number'] ?? '-')) ?></span></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.return_inspections.print_status')) ?>:</strong> <?= esc($status) ?></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.return_inspections.print_inspector')) ?>:</strong> <?= esc((string) ($irr['inspector_name'] ?? $printedBy)) ?></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.return_inspections.print_time_label')) ?></strong> <span class="mono"><?= esc($inspAt) ?></span></div>
         <?php if ($disp !== null): ?>
-          <div class="meta-row"><strong>Disposisi Reject:</strong> <?= esc((string) ($disp['disposition_type'] ?? '-')) ?></div>
+          <div class="meta-row"><strong><?= esc(lang('QualityLogistics.return_inspections.print_disp_reject')) ?>:</strong> <?= esc((string) ($disp['disposition_type'] ?? '-')) ?></div>
         <?php endif; ?>
       </td>
     </tr>
   </table>
 
   <div class="notes-box">
-    <div style="font-size:7pt; font-weight:bold; color:#475569; text-transform:uppercase; margin-bottom:3px;">Klasifikasi Kerusakan &amp; Kondisi Fisik</div>
-    <div><strong><?= esc((string) ($irr['defect_classification'] ?? 'Belum ada data IRR Tahap 2')) ?></strong></div>
+    <div style="font-size:7pt; font-weight:bold; color:#475569; text-transform:uppercase; margin-bottom:3px;"><?= esc(lang('QualityLogistics.return_inspections.print_defect_box')) ?></div>
+    <div><strong><?= esc((string) ($irr['defect_classification'] ?? lang('QualityLogistics.return_inspections.print_no_stage2'))) ?></strong></div>
     <div style="margin-top:4px;"><?= esc((string) ($irr['physical_condition_notes'] ?? $row['qc_verification_notes'] ?? $row['claim_notes'] ?? '-')) ?></div>
   </div>
 
   <?php if (! empty($row['claim_notes'])): ?>
     <div class="notes-box">
-      <strong>Keluhan Customer:</strong> <?= esc((string) $row['claim_notes']) ?>
+      <strong><?= esc(lang('QualityLogistics.return_inspections.print_complaint')) ?></strong> <?= esc((string) $row['claim_notes']) ?>
     </div>
   <?php endif; ?>
 
@@ -113,16 +113,16 @@ $inspAt      = formatDisplayWib((string) ($irr['inspected_at'] ?? $row['qc_verif
   <table class="sign-table">
     <tr>
       <td>
-        <div>Diperiksa Oleh,</div>
+        <div><?= esc(lang('QualityLogistics.return_inspections.print_sig_checked')) ?></div>
         <?= $qrIrr ?>
         <div class="sign-name"><?= esc((string) ($irr['inspector_name'] ?? $printedBy)) ?></div>
-        <div style="font-size:7pt; color:#475569; margin-top:2px;">Inspektur Quality Control</div>
+        <div style="font-size:7pt; color:#475569; margin-top:2px;"><?= esc(lang('QualityLogistics.return_inspections.print_sig_inspector_role')) ?></div>
       </td>
       <td>
-        <div>Mengetahui,</div>
+        <div><?= esc(lang('QualityLogistics.return_inspections.print_sig_ack')) ?></div>
         <div class="sign-space"></div>
         <div class="sign-name">( _____________________ )</div>
-        <div style="font-size:7pt; color:#475569; margin-top:2px;">Manager SO / Gudang</div>
+        <div style="font-size:7pt; color:#475569; margin-top:2px;"><?= esc(lang('QualityLogistics.return_inspections.print_sig_mgr_role')) ?></div>
       </td>
     </tr>
   </table>

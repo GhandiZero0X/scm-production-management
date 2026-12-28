@@ -30,12 +30,23 @@
     finalIrSummary: {},
   };
 
+  const I18N = window.IRR_I18N || {};
+  function t(key, fallback, vars) {
+    let str = typeof I18N[key] === 'string' && I18N[key] !== '' ? I18N[key] : fallback;
+    if (vars && typeof vars === 'object') {
+      Object.keys(vars).forEach((k) => {
+        str = str.replaceAll(`{${k}}`, String(vars[k]));
+      });
+    }
+    return str;
+  }
+
   function initDefaultFinalIr() {
     state.finalIrValues = {};
     state.finalIrSummary = {};
     state.finalIrParameters.forEach((fp) => {
       if (!fp || !fp.code) return;
-      const passLabel = fp.pass_label || 'Lulus';
+      const passLabel = fp.pass_label || t('passDefault', 'Lulus');
       if (fp.data_type === 'BOOLEAN_STATUS') {
         state.finalIrValues[fp.code] = passLabel;
         state.finalIrSummary[fp.code] = `${fp.name || fp.code}: ${passLabel}`;
@@ -231,12 +242,12 @@
   }
 
   function renderStatusChip(status) {
-    if (status === 'Pending QC') return '<span class="jfn-chip-warning">Menunggu QC</span>';
-    if (status === 'Verified Defect') return '<span class="jfn-chip-info">Cacat Terverifikasi</span>';
-    if (status === 'Approved') return '<span class="jfn-chip-info">Disetujui</span>';
-    if (status === 'Replacement In Progress') return '<span class="jfn-chip-warning">Penggantian Berjalan</span>';
-    if (status === 'Completed') return '<span class="jfn-chip-success">Selesai</span>';
-    if (status === 'Cancelled') return '<span class="jfn-chip-danger">Dibatalkan</span>';
+    if (status === 'Pending QC') return `<span class="jfn-chip-warning">${escapeHtml(t('statusPendingQcShort', 'Menunggu QC'))}</span>`;
+    if (status === 'Verified Defect') return `<span class="jfn-chip-info">${escapeHtml(t('statusVerifiedDefect', 'Cacat Terverifikasi'))}</span>`;
+    if (status === 'Approved') return `<span class="jfn-chip-info">${escapeHtml(t('statusApproved', 'Disetujui'))}</span>`;
+    if (status === 'Replacement In Progress') return `<span class="jfn-chip-warning">${escapeHtml(t('statusReplacement', 'Penggantian Berjalan'))}</span>`;
+    if (status === 'Completed') return `<span class="jfn-chip-success">${escapeHtml(t('statusCompleted', 'Selesai'))}</span>`;
+    if (status === 'Cancelled') return `<span class="jfn-chip-danger">${escapeHtml(t('statusCancelled', 'Dibatalkan'))}</span>`;
     return `<span class="jfn-chip-neutral">${escapeHtml(status)}</span>`;
   }
 
@@ -273,11 +284,14 @@
     const pageRows = filtered.slice(startIdx, startIdx + state.perPage);
 
     if (tableCount) {
-      tableCount.textContent = `Menampilkan ${pageRows.length} dari ${total} retur`;
+      tableCount.textContent = t('countFormat', 'Menampilkan {shown} dari {total} retur', {
+        shown: pageRows.length,
+        total,
+      });
     }
 
     if (pageRows.length === 0) {
-      tableBody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Tidak ada dokumen retur yang sesuai filter.</td></tr>';
+      tableBody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">${escapeHtml(t('listEmpty', 'Tidak ada dokumen retur yang sesuai filter.'))}</td></tr>`;
       if (paginationEl) paginationEl.innerHTML = '';
       return;
     }
@@ -289,24 +303,24 @@
         const irrCell = irr
           ? `<span class="jfn-doc-pill jfn-doc-ir">${escapeHtml(irr.ir_return_number)}</span>`
           : (r.stage2_editable
-              ? '<span class="jfn-chip jfn-chip-amber">Siap Input</span>'
+              ? `<span class="jfn-chip jfn-chip-amber">${escapeHtml(t('chipReadyInput', 'Siap Input'))}</span>`
               : '<span class="text-muted small">-</span>');
 
         const dispLabel = r.disposition_code === 'DIJUAL_KEMBALI'
-          ? '<span class="jfn-chip jfn-chip-green">Layak Jual Reject</span>'
+          ? `<span class="jfn-chip jfn-chip-green">${escapeHtml(t('chipSellable', 'Layak Jual Reject'))}</span>`
           : (r.disposition_code === 'TIDAK_LAYAK_JUAL'
-              ? '<span class="jfn-chip jfn-chip-red">Tidak Layak Jual</span>'
+              ? `<span class="jfn-chip jfn-chip-red">${escapeHtml(t('chipNotSellable', 'Tidak Layak Jual'))}</span>`
               : '<span class="text-muted small">-</span>');
 
         let actionBtn = '';
         if (r.status === 'Pending QC') {
-          actionBtn = `<button type="button" class="btn-jfn-primary btn-sm" data-open-stage1="${r.sales_return_id}">Verifikasi</button>`;
+          actionBtn = `<button type="button" class="btn-jfn-primary btn-sm" data-open-stage1="${r.sales_return_id}">${escapeHtml(t('btnVerify', 'Verifikasi'))}</button>`;
         } else if (r.stage2_editable) {
-          actionBtn = `<button type="button" class="btn-jfn-primary btn-sm" data-open-stage2="${r.sales_return_id}">Input IRR</button>`;
+          actionBtn = `<button type="button" class="btn-jfn-primary btn-sm" data-open-stage2="${r.sales_return_id}">${escapeHtml(t('btnInputIrr', 'Input IRR'))}</button>`;
         } else if (irr) {
-          actionBtn = `<button type="button" class="btn-jfn-secondary btn-sm" data-open-detail="${r.sales_return_id}">Detail</button>`;
+          actionBtn = `<button type="button" class="btn-jfn-secondary btn-sm" data-open-detail="${r.sales_return_id}">${escapeHtml(t('btnDetail', 'Detail'))}</button>`;
         } else {
-          actionBtn = `<button type="button" class="btn-jfn-secondary btn-sm" data-open-stage2="${r.sales_return_id}">Lihat</button>`;
+          actionBtn = `<button type="button" class="btn-jfn-secondary btn-sm" data-open-stage2="${r.sales_return_id}">${escapeHtml(t('btnView', 'Lihat'))}</button>`;
         }
 
         return `
@@ -372,7 +386,7 @@
       paginationEl.innerHTML = '';
       return;
     }
-    let html = `<div class="small text-muted">Halaman ${state.page} dari ${totalPages}</div><div class="d-flex gap-1">`;
+    let html = `<div class="small text-muted">${escapeHtml(t('pageInfo', 'Halaman {page} dari {total}', { page: state.page, total: totalPages }))}</div><div class="d-flex gap-1">`;
     for (let p = 1; p <= totalPages; p++) {
       const cls = p === state.page ? 'btn-jfn-primary btn-sm' : 'btn-jfn-secondary btn-sm';
       html += `<button type="button" class="${cls}" data-irr-page="${p}">${p}</button>`;
@@ -443,22 +457,22 @@
     }
 
     const hist = row.historical_ir;
-    if (t1IrNumber) t1IrNumber.value = hist ? hist.ir_number : 'Belum ada referensi IR';
+    if (t1IrNumber) t1IrNumber.value = hist ? hist.ir_number : t('noIrRef', 'Belum ada referensi IR');
     if (t1ReturnStatus) t1ReturnStatus.value = row.status;
     if (t1SkuBadge) t1SkuBadge.textContent = `${row.item_code} · ${row.item_name} (${formatNumber(row.qty_return_total, 0)} ${row.unit_code})`;
     if (t1ClaimNotesBox) {
-      t1ClaimNotesBox.innerHTML = `<strong>Keluhan / Alasan Retur Pelanggan:</strong> ${escapeHtml(row.claim_notes || '-')} · <strong>DO Asal:</strong> ${escapeHtml(row.do_number)}`;
+      t1ClaimNotesBox.innerHTML = `<strong>${escapeHtml(t('claimPrefix', 'Keluhan / Alasan Retur Pelanggan:'))}</strong> ${escapeHtml(row.claim_notes || '-')} · <strong>${escapeHtml(t('originDo', 'DO Asal:'))}</strong> ${escapeHtml(row.do_number)}`;
     }
 
     if (t1ParamsGrid) {
       const params = hist && Array.isArray(hist.parameters) ? hist.parameters : [];
       if (params.length === 0) {
-        t1ParamsGrid.innerHTML = '<div class="col-12 text-muted small">Tidak ada rincian parameter IR historis yang tertaut.</div>';
+        t1ParamsGrid.innerHTML = `<div class="col-12 text-muted small">${escapeHtml(t('noHistParams', 'Tidak ada rincian parameter IR historis yang tertaut.'))}</div>`;
       } else {
         t1ParamsGrid.innerHTML = params
           .map((p) => {
             const cls = p.is_passed ? 'text-success' : 'text-danger';
-            const pName = p.param_name || p.parameter_name || p.param_code || 'Parameter';
+            const pName = p.param_name || p.parameter_name || p.param_code || t('paramFallback', 'Parameter');
             const valPart = p.measured_value ? `${escapeHtml(p.measured_value)} ${escapeHtml(p.unit_label || '')} ` : '';
             return `
               <div class="col-md-4">
@@ -488,19 +502,23 @@
     if (!row) return;
     const notes = t1Notes ? t1Notes.value.trim() : '';
     if (!notes) {
-      showToast('Catatan verifikasi QC wajib diisi (VAL-107).', 'warning');
+      showToast(t('toastS1NoteReq', 'Catatan verifikasi QC wajib diisi.'), 'warning');
       if (t1Notes) t1Notes.focus();
       return;
     }
 
     const label = decision === 'APPROVE'
-      ? 'Setujui Penarikan Barang (Verified Defect)'
-      : 'Tolak Klaim Retur (Cancelled)';
+      ? t('s1ApproveLabel', 'Setujui Penarikan Barang (Verified Defect)')
+      : t('s1RejectLabel', 'Tolak Klaim Retur (Cancelled)');
 
     openConfirmModal(
-      'Konfirmasi Verifikasi Tahap 1',
-      `<p class="mb-2">Anda akan menetapkan keputusan <strong>${label}</strong> untuk <strong>${escapeHtml(row.return_number)}</strong> (${escapeHtml(row.customer_name)}).</p>
-       <div class="small text-muted">Catatan: ${escapeHtml(notes)}</div>`,
+      t('s1ConfirmTitle', 'Konfirmasi Verifikasi Tahap 1'),
+      `<p class="mb-2">${escapeHtml(t('s1ConfirmIntro', 'Anda akan menetapkan keputusan {decision} untuk {ret} ({cust}).', {
+        decision: label,
+        ret: row.return_number,
+        cust: row.customer_name,
+      }))}</p>
+       <div class="small text-muted">${escapeHtml(t('notePrefix', 'Catatan:'))} ${escapeHtml(notes)}</div>`,
       async () => {
         const url = (state.urls.verifyStage1 || '').replace('__ID__', String(row.sales_return_id));
         try {
@@ -519,9 +537,9 @@
           renderKpis();
           renderListTable();
           switchTab('list');
-          showToast(res.message || 'Verifikasi Tahap 1 berhasil disimpan.', 'success');
+          showToast(res.message || t('s1Saved', 'Verifikasi Tahap 1 berhasil disimpan.'), 'success');
         } catch (err) {
-          showToast(err.message || 'Gagal menyimpan verifikasi Tahap 1.', 'danger');
+          showToast(err.message || t('s1Failed', 'Gagal menyimpan verifikasi Tahap 1.'), 'danger');
         }
       }
     );
@@ -553,7 +571,7 @@
 
   function populateStage2Form() {
     if (state.rows.length === 0) {
-      setStage2ReadOnly(true, '<strong>Belum ada dokumen retur.</strong> Form Tahap 2 dalam mode baca saja.');
+      setStage2ReadOnly(true, escapeHtml(t('s2EmptyLock', 'Belum ada dokumen retur. Form Tahap 2 dalam mode baca saja.')));
       return;
     }
 
@@ -574,21 +592,21 @@
     const disp = row.reject_disposition;
     const rrFirstItem = rr && Array.isArray(rr.items) && rr.items[0] ? rr.items[0] : null;
 
-    if (t2IrrNumber) t2IrrNumber.value = irr ? irr.ir_return_number : 'Otomatis (IRR-YYYYMM-XXXX)';
-    if (t2RrNumber) t2RrNumber.value = rr ? rr.rr_number : 'Belum ada Return Receipt';
+    if (t2IrrNumber) t2IrrNumber.value = irr ? irr.ir_return_number : t('irrNoAuto', 'Otomatis (IRR-YYYYMM-XXXX)');
+    if (t2RrNumber) t2RrNumber.value = rr ? rr.rr_number : t('noRr', 'Belum ada Return Receipt');
     if (t2SkuSummary) {
       const qtyTxt = rrFirstItem ? formatNumber(rrFirstItem.qty_received, 0) : formatNumber(row.qty_return_total, 0);
       t2SkuSummary.textContent = `${row.item_code} · ${row.item_name} (${qtyTxt} ${row.unit_code})`;
     }
     if (t2RrStatusBadge) {
       if (irr) {
-        t2RrStatusBadge.textContent = 'IRR Sudah Terbit';
+        t2RrStatusBadge.textContent = t('rrChipIssued', 'IRR Sudah Terbit');
         t2RrStatusBadge.className = 'jfn-chip-success';
       } else if (rr) {
-        t2RrStatusBadge.textContent = 'Diterima WH-DEFECT';
+        t2RrStatusBadge.textContent = t('rrChipReceived', 'Diterima WH-DEFECT');
         t2RrStatusBadge.className = 'jfn-chip-success';
       } else {
-        t2RrStatusBadge.textContent = 'Belum Diterima Gudang';
+        t2RrStatusBadge.textContent = t('rrChipWaiting', 'Belum Diterima Gudang');
         t2RrStatusBadge.className = 'jfn-chip-warning';
       }
     }
@@ -629,22 +647,22 @@
     if (!row.stage1_completed) {
       setStage2ReadOnly(
         true,
-        '<strong>Mode Baca Saja (Read-Only):</strong> Tahap 1 (Verifikasi IR Historis) belum dilakukan untuk dokumen retur ini. Selesaikan Tahap 1 terlebih dahulu.'
+        escapeHtml(t('s2LockNoS1', 'Mode Baca Saja (Read-Only): Tahap 1 (Verifikasi IR Historis) belum dilakukan untuk dokumen retur ini. Selesaikan Tahap 1 terlebih dahulu.'))
       );
     } else if (row.status === 'Cancelled') {
       setStage2ReadOnly(
         true,
-        '<strong>Mode Baca Saja (Read-Only):</strong> Klaim retur telah ditolak pada Tahap 1 (Status: Cancelled).'
+        escapeHtml(t('s2LockCancelled', 'Mode Baca Saja (Read-Only): Klaim retur telah ditolak pada Tahap 1 (Status: Cancelled).'))
       );
     } else if (irr) {
       setStage2ReadOnly(
         true,
-        `<strong>Mode Baca Saja (Read-Only):</strong> Dokumen IRR <strong>${escapeHtml(irr.ir_return_number)}</strong> sudah diterbitkan.`
+        escapeHtml(t('s2LockIssued', 'Mode Baca Saja (Read-Only): Dokumen IRR {irr} sudah diterbitkan.', { irr: irr.ir_return_number }))
       );
     } else if (!rr) {
       setStage2ReadOnly(
         true,
-        '<strong>Mode Baca Saja (Read-Only · VAL-108):</strong> Barang fisik retur belum diterima oleh Gudang Cacat (Return Receipt belum diposting).'
+        escapeHtml(t('s2LockNoRr', 'Mode Baca Saja (Read-Only): Barang fisik retur belum diterima oleh Gudang Cacat (Return Receipt belum diposting).'))
       );
     } else {
       setStage2ReadOnly(false, '');
@@ -666,8 +684,8 @@
     const minStr = inp.getAttribute('data-min');
     const maxStr = inp.getAttribute('data-max');
     const unit = inp.getAttribute('data-unit') || '';
-    const passLabel = inp.getAttribute('data-pass-label') || 'Memenuhi Standar';
-    const failLabel = inp.getAttribute('data-fail-label') || 'Di Bawah Standar';
+    const passLabel = inp.getAttribute('data-pass-label') || t('stdPass', 'Memenuhi Standar');
+    const failLabel = inp.getAttribute('data-fail-label') || t('stdFail', 'Di Bawah Standar');
     const val = Number(inp.value);
 
     let passed = !Number.isNaN(val) && val > 0;
@@ -721,21 +739,21 @@
       const qtyDisp = t2QtyDisposed ? Number(t2QtyDisposed.value || 0) : 0;
 
       if (!defectClass || !physNotes) {
-        showToast('Klasifikasi kerusakan dan catatan kondisi fisik wajib diisi (VAL-107).', 'warning');
+        showToast(t('toastS2Req', 'Klasifikasi kerusakan dan catatan kondisi fisik wajib diisi.'), 'warning');
         if (t2PhysNotes) t2PhysNotes.focus();
         return;
       }
 
       const dispLabel = dispAction === 'DIJUAL_KEMBALI'
-        ? `Layak Jual Reject (DIJUAL_KEMBALI · ${formatNumber(qtyDisp, 0)} ${row.unit_code})`
-        : 'Tidak Layak Jual / Tanpa Disposisi Jual';
+        ? t('dispResellSummary', 'Layak Jual Reject (DIJUAL_KEMBALI · {qty} {unit})', { qty: formatNumber(qtyDisp, 0), unit: row.unit_code })
+        : t('dispNoneSummary', 'Tidak Layak Jual / Tanpa Disposisi Jual');
 
       openConfirmModal(
-        'Konfirmasi Simpan Inspeksi Retur (IRR)',
-        `<p class="mb-2">Anda akan menerbitkan IRR untuk <strong>${escapeHtml(row.return_number)}</strong> (${escapeHtml(rr.rr_number)}):</p>
+        t('s2ConfirmTitle', 'Konfirmasi Simpan Inspeksi Retur (IRR)'),
+        `<p class="mb-2">${escapeHtml(t('s2ConfirmIntro', 'Anda akan menerbitkan IRR untuk {ret} ({rr}):', { ret: row.return_number, rr: rr.rr_number }))}</p>
          <ul class="mb-2 ps-3">
-           <li>Klasifikasi: <strong>${escapeHtml(defectClass)}</strong></li>
-           <li>Disposisi: <strong>${escapeHtml(dispLabel)}</strong></li>
+           <li>${escapeHtml(t('s2ConfirmClass', 'Klasifikasi:'))} <strong>${escapeHtml(defectClass)}</strong></li>
+           <li>${escapeHtml(t('s2ConfirmDisp', 'Disposisi:'))} <strong>${escapeHtml(dispLabel)}</strong></li>
          </ul>`,
         async () => {
           try {
@@ -760,9 +778,9 @@
             renderKpis();
             renderListTable();
             switchTab('list');
-            showToast(res.message || 'Inspeksi Retur (IRR) berhasil disimpan.', 'success');
+            showToast(res.message || t('s2Saved', 'Inspeksi Retur (IRR) berhasil disimpan.'), 'success');
           } catch (err) {
-            showToast(err.message || 'Gagal menyimpan Inspeksi Retur.', 'danger');
+            showToast(err.message || t('s2Failed', 'Gagal menyimpan Inspeksi Retur.'), 'danger');
           }
         }
       );
@@ -776,7 +794,7 @@
     const rr = row.return_receipt;
     const disp = row.reject_disposition;
 
-    detailModalTitle.textContent = irr ? `Detail ${irr.ir_return_number}` : `Detail ${row.return_number}`;
+    detailModalTitle.textContent = t('detailTitle', 'Detail {doc}', { doc: irr ? irr.ir_return_number : row.return_number });
     if (detailPrintBtn && state.urls.printBase) {
       detailPrintBtn.href = state.urls.printBase.replace('__ID__', String(salesReturnId));
     }
@@ -784,14 +802,14 @@
       <div class="row g-3 mb-3">
         <div class="col-md-6">
           <div class="p-3 border rounded-3">
-            <div class="small text-muted">Dokumen Retur</div>
+            <div class="small text-muted">${escapeHtml(t('detailReturnDoc', 'Dokumen Retur'))}</div>
             <div class="fw-bold font-monospace">${escapeHtml(row.return_number)}</div>
             <div class="small">${escapeHtml(row.customer_name)} · ${escapeHtml(row.item_name)}</div>
           </div>
         </div>
         <div class="col-md-6">
           <div class="p-3 border rounded-3">
-            <div class="small text-muted">Tanda Terima &amp; Status</div>
+            <div class="small text-muted">${escapeHtml(t('detailRrStatus', 'Tanda Terima & Status'))}</div>
             <div class="fw-bold font-monospace">${escapeHtml(rr ? rr.rr_number : '-')}</div>
             <div class="mt-1">${renderStatusChip(row.status)}</div>
           </div>
@@ -799,17 +817,17 @@
       </div>
       ${irr ? `
         <div class="p-3 border rounded-3 mb-3">
-          <div class="small text-muted">Klasifikasi Kerusakan</div>
+          <div class="small text-muted">${escapeHtml(t('detailDefectClass', 'Klasifikasi Kerusakan'))}</div>
           <div class="fw-bold text-dark mb-2">${escapeHtml(irr.defect_classification)}</div>
-          <div class="small text-muted">Catatan Kondisi Fisik &amp; Parameter FINAL_IR</div>
+          <div class="small text-muted">${escapeHtml(t('detailPhysNotes', 'Catatan Kondisi Fisik & Parameter FINAL_IR'))}</div>
           <div class="small text-dark">${escapeHtml(irr.physical_condition_notes)}</div>
-          <div class="small text-muted mt-2">Inspektur: ${escapeHtml(irr.inspector_name || '-')} · ${escapeHtml(formatDateTime(irr.inspected_at))}</div>
+          <div class="small text-muted mt-2">${escapeHtml(t('detailInspector', 'Inspektur:'))} ${escapeHtml(irr.inspector_name || '-')} · ${escapeHtml(formatDateTime(irr.inspected_at))}</div>
         </div>
       ` : ''}
       <div class="p-3 border rounded-3">
-        <div class="small text-muted">Disposisi Gudang Cacat (WH-DEFECT)</div>
+        <div class="small text-muted">${escapeHtml(t('detailDisposition', 'Disposisi Gudang Cacat (WH-DEFECT)'))}</div>
         <div class="fw-bold">${escapeHtml(row.disposition_label)}</div>
-        ${disp ? `<div class="small text-muted mt-1">Batch: <span class="font-monospace">${escapeHtml(disp.batch_number || '-')}</span> · Qty: <strong>${formatNumber(disp.qty_disposed, 0)} ${escapeHtml(row.unit_code)}</strong> · ${escapeHtml(disp.disposition_notes || '')}</div>` : ''}
+        ${disp ? `<div class="small text-muted mt-1">${escapeHtml(t('detailBatch', 'Batch:'))} <span class="font-monospace">${escapeHtml(disp.batch_number || '-')}</span> · ${escapeHtml(t('detailQty', 'Qty:'))} <strong>${formatNumber(disp.qty_disposed, 0)} ${escapeHtml(row.unit_code)}</strong> · ${escapeHtml(disp.disposition_notes || '')}</div>` : ''}
       </div>
     `;
 

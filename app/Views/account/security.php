@@ -81,6 +81,12 @@ $activeLocaleLabel       = lang('Common.language.option_' . $activeLocale . '_ti
     padding: 24px 28px;
     min-width: 0;
   }
+  .jfn-settings-pane {
+    display: none;
+  }
+  .jfn-settings-pane.is-active {
+    display: block;
+  }
   .jfn-settings-section {
     border: 1px solid var(--border-color, #cbd5e1);
     border-radius: 14px;
@@ -266,8 +272,9 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
 
     <!-- Konten Utama Pengaturan -->
     <div class="jfn-settings-content">
-        <!-- Section 0: Tampilan & Tema Antarmuka -->
-        <section class="jfn-settings-section mb-4" id="tampilan-tema" aria-labelledby="themeSettingsHeading">
+        <!-- Tab Pane 1: Tampilan & Tema Antarmuka -->
+        <div class="jfn-settings-pane is-active" data-settings-pane="theme" role="tabpanel">
+        <section class="jfn-settings-section" id="tampilan-tema" aria-labelledby="themeSettingsHeading">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div>
                     <h2 class="jfn-h2 mb-1" id="themeSettingsHeading"><?= ui_locale() === 'default' ? 'Tampilan &amp; Tema Antarmuka' : esc(lang('Common.settings.theme_heading')) ?></h2>
@@ -426,9 +433,11 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                 </button>
             </div>
         </section>
+        </div>
 
-        <!-- Section 0B: Bahasa Antarmuka -->
-        <section class="jfn-settings-section mb-4" id="bahasa-antarmuka" aria-labelledby="languageSettingsHeading">
+        <!-- Tab Pane 2: Bahasa Antarmuka -->
+        <div class="jfn-settings-pane" data-settings-pane="language" role="tabpanel">
+        <section class="jfn-settings-section" id="bahasa-antarmuka" aria-labelledby="languageSettingsHeading">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div>
                     <h2 class="jfn-h2 mb-1" id="languageSettingsHeading"><?= esc(lang('Common.language.heading')) ?></h2>
@@ -521,8 +530,11 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                 </div>
             </form>
         </section>
+        </div>
 
-        <div class="mb-4 pt-2" id="keamanan-akun">
+        <!-- Tab Pane 3: Keamanan Akun -->
+        <div class="jfn-settings-pane" data-settings-pane="security" role="tabpanel">
+        <div class="mb-4" id="keamanan-akun">
             <h2 class="jfn-h2 mb-1"><?= esc(lang('Common.settings.security_heading')) ?></h2>
             <p class="jfn-caption mb-0"><?= esc(lang('Common.settings.security_subtitle')) ?></p>
         </div>
@@ -801,6 +813,7 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                 </div>
             </section>
         <?php endif; ?>
+        </div>
     </div>
 </div>
 
@@ -1010,14 +1023,50 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    settingsTabLinks.forEach(function (tabLink) {
-        tabLink.addEventListener('click', function () {
-            settingsTabLinks.forEach(function (item) {
-                const isThis = item === tabLink;
-                item.classList.toggle('is-active', isThis);
-                item.setAttribute('aria-selected', isThis ? 'true' : 'false');
-            });
+    const settingsPanes = Array.from(document.querySelectorAll('[data-settings-pane]'));
+    const tabHashMap = {
+        '#tampilan-tema': 'theme',
+        '#bahasa-antarmuka': 'language',
+        '#keamanan-akun': 'security',
+    };
+    const keyToHash = {
+        theme: '#tampilan-tema',
+        language: '#bahasa-antarmuka',
+        security: '#keamanan-akun',
+    };
+    const activateSettingsTab = function (tabKey, updateHash) {
+        const resolved = keyToHash[tabKey] ? tabKey : 'theme';
+        settingsTabLinks.forEach(function (item) {
+            const isThis = item.getAttribute('data-settings-tab') === resolved;
+            item.classList.toggle('is-active', isThis);
+            item.setAttribute('aria-selected', isThis ? 'true' : 'false');
         });
+        settingsPanes.forEach(function (pane) {
+            const isThis = pane.getAttribute('data-settings-pane') === resolved;
+            pane.classList.toggle('is-active', isThis);
+        });
+        if (updateHash && window.history && typeof window.history.replaceState === 'function') {
+            window.history.replaceState(null, '', keyToHash[resolved]);
+        }
+    };
+
+    const forceSecurityTab = <?= ($enrollment !== null || $newRecoveryCodes !== [] || $isOnboarding) ? 'true' : 'false' ?>;
+    const initialTab = tabHashMap[window.location.hash] || (forceSecurityTab ? 'security' : 'theme');
+    activateSettingsTab(initialTab, false);
+
+    settingsTabLinks.forEach(function (tabLink) {
+        tabLink.addEventListener('click', function (e) {
+            e.preventDefault();
+            const key = tabLink.getAttribute('data-settings-tab') || 'theme';
+            activateSettingsTab(key, true);
+        });
+    });
+
+    window.addEventListener('hashchange', function () {
+        const nextTab = tabHashMap[window.location.hash];
+        if (nextTab) {
+            activateSettingsTab(nextTab, false);
+        }
     });
 
     const codeInput = document.getElementById('confirmTotpCode');

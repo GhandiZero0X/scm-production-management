@@ -24,15 +24,15 @@ $statusChipClass = $result === 'TIDAK_LULUS'
 <div class="do-preview-header">
   <div class="do-preview-header-left">
     <a href="<?= site_url('qc/line-inspections') ?>" class="do-preview-back-btn">
-      &larr; Kembali ke Daftar
+      &larr; <?= esc(lang('QualityLogistics.line_inspections.print_back')) ?>
     </a>
     <div>
       <div class="do-preview-title-row">
-        <h1 class="do-preview-title">Cetak Hasil Inspeksi Per Lini WO</h1>
-        <span class="<?= esc($statusChipClass) ?>"><?= esc($result) ?> &bull; Siap Cetak</span>
+        <h1 class="do-preview-title"><?= esc(lang('QualityLogistics.line_inspections.print_title')) ?></h1>
+        <span class="<?= esc($statusChipClass) ?>"><?= esc(lang('QualityLogistics.line_inspections.print_ready_chip', ['result' => $result])) ?></span>
       </div>
       <p class="do-preview-subtitle">
-        Pratinjau dokumen resmi pemeriksaan QC Lini WO <strong class="do-print-mono"><?= esc((string) ($record['inspection_number'] ?? '-')) ?></strong>.
+        <?= esc(lang('QualityLogistics.line_inspections.print_preview_sub', ['qci' => (string) ($record['inspection_number'] ?? '-')])) ?>
       </p>
     </div>
   </div>
@@ -42,7 +42,7 @@ $statusChipClass = $result === 'TIDAK_LULUS'
       <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
       <rect x="6" y="14" width="12" height="8"/>
     </svg>
-    <span>Cetak Hasil Inspeksi</span>
+    <span><?= esc(lang('QualityLogistics.line_inspections.btn_print_result')) ?></span>
   </a>
 </div>
 
@@ -55,51 +55,51 @@ $statusChipClass = $result === 'TIDAK_LULUS'
       <div>
         <h2 class="do-print-company">PT JATIM FOOD NUSANTARA</h2>
         <p class="do-print-company-sub">
-          Divisi Quality Control &amp; Jaminan Mutu<br>
-          Kawasan Industri Rungkut, Surabaya &mdash; Jawa Timur
+          <?= esc(lang('QualityLogistics.line_inspections.print_division')) ?><br>
+          <?= esc(lang('QualityLogistics.line_inspections.print_address')) ?>
         </p>
       </div>
     </div>
 
     <div class="do-print-meta-right">
-      <div class="do-print-official-badge">DOKUMEN MUTU RESMI</div>
-      <div class="do-print-doctype">INSPEKSI QC LINI WO</div>
+      <div class="do-print-official-badge"><?= esc(lang('QualityLogistics.line_inspections.print_badge')) ?></div>
+      <div class="do-print-doctype"><?= esc(lang('QualityLogistics.line_inspections.print_doctype')) ?></div>
       <div class="do-print-doc-meta">
         <span>No. QCI: <strong class="do-print-mono"><?= esc((string) ($record['inspection_number'] ?? '-')) ?></strong></span>
-        <span>Tanggal Inspeksi: <strong class="do-print-mono"><?= esc($inspDateFormatted) ?></strong></span>
+        <span><?= esc(lang('QualityLogistics.line_inspections.print_date_label')) ?> <strong class="do-print-mono"><?= esc($inspDateFormatted) ?></strong></span>
       </div>
     </div>
   </div>
 
   <div class="do-print-grid-2">
     <div class="do-print-box">
-      <div class="do-print-box-title">Informasi Work Order</div>
+      <div class="do-print-box-title"><?= esc(lang('QualityLogistics.line_inspections.print_wo_info')) ?></div>
       <div class="do-print-kv">
-        <span class="do-print-k">Nomor WO</span>
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.line_inspections.col_wo_no')) ?></span>
         <span class="do-print-v do-print-mono"><?= esc((string) ($record['wo_number'] ?? '-')) ?></span>
       </div>
       <div class="do-print-kv">
-        <span class="do-print-k">Tahap / Lini</span>
-        <span class="do-print-v"><?= esc((string) ($record['wo_type'] ?? '-')) ?> (Pengecekan ke-<?= (int) ($record['check_sequence'] ?? 1) ?>)</span>
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.line_inspections.print_stage_line')) ?></span>
+        <span class="do-print-v"><?= esc((string) ($record['wo_type'] ?? '-')) ?> (<?= esc(lang('QualityLogistics.line_inspections.print_check_seq', ['seq' => (string) (int) ($record['check_sequence'] ?? 1)])) ?>)</span>
       </div>
       <div class="do-print-kv">
-        <span class="do-print-k">Nomor PRO</span>
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.line_inspections.col_pro_no')) ?></span>
         <span class="do-print-v do-print-mono"><?= esc((string) ($record['pro_number'] ?? '-')) ?></span>
       </div>
     </div>
 
     <div class="do-print-box">
-      <div class="do-print-box-title">Status &amp; Pemeriksa</div>
+      <div class="do-print-box-title"><?= esc(lang('QualityLogistics.line_inspections.print_status_inspector')) ?></div>
       <div class="do-print-kv">
-        <span class="do-print-k">Keputusan QC</span>
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.line_inspections.col_result')) ?></span>
         <span class="do-print-v"><?= esc($result) ?></span>
       </div>
       <div class="do-print-kv">
-        <span class="do-print-k">Inspektur QC</span>
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.line_inspections.print_inspector')) ?></span>
         <span class="do-print-v"><?= esc((string) ($record['inspector_name'] ?? $printedBy)) ?></span>
       </div>
       <div class="do-print-kv">
-        <span class="do-print-k">Waktu Inspeksi</span>
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.line_inspections.print_time')) ?></span>
         <span class="do-print-v do-print-mono"><?= esc($inspDateFormatted) ?></span>
       </div>
     </div>
@@ -109,15 +109,15 @@ $statusChipClass = $result === 'TIDAK_LULUS'
     <thead>
       <tr>
         <th style="width:40px; text-align:center;">No</th>
-        <th>Parameter Mutu</th>
-        <th>Hasil Ukur</th>
-        <th style="width:110px; text-align:center;">Status</th>
-        <th>Catatan</th>
+        <th><?= esc(lang('QualityLogistics.line_inspections.modal_detail_col_param')) ?></th>
+        <th><?= esc(lang('QualityLogistics.line_inspections.modal_detail_col_measured')) ?></th>
+        <th style="width:110px; text-align:center;"><?= esc(lang('QualityLogistics.line_inspections.col_status')) ?></th>
+        <th><?= esc(lang('QualityLogistics.line_inspections.modal_detail_col_notes')) ?></th>
       </tr>
     </thead>
     <tbody>
       <?php if ($details === []): ?>
-        <tr><td colspan="5" style="text-align:center; color:#64748b;">Detail parameter tidak tersedia.</td></tr>
+        <tr><td colspan="5" style="text-align:center; color:#64748b;"><?= esc(lang('QualityLogistics.line_inspections.print_detail_empty')) ?></td></tr>
       <?php else: ?>
         <?php foreach ($details as $idx => $d): ?>
           <?php
@@ -129,7 +129,7 @@ $statusChipClass = $result === 'TIDAK_LULUS'
             <td style="text-align:center;"><?= $idx + 1 ?></td>
             <td><strong class="do-print-mono"><?= esc((string) ($d['param_code'] ?? '')) ?></strong> <?= esc((string) ($d['param_name'] ?? '')) ?></td>
             <td class="do-print-mono"><?= esc($valText) ?></td>
-            <td style="text-align:center; font-weight:700; color:<?= ! empty($d['is_passed']) ? '#166534' : '#991b1b' ?>;"><?= ! empty($d['is_passed']) ? 'LULUS' : 'GAGAL' ?></td>
+            <td style="text-align:center; font-weight:700; color:<?= ! empty($d['is_passed']) ? '#166534' : '#991b1b' ?>;"><?= esc(! empty($d['is_passed']) ? lang('QualityLogistics.line_inspections.status_pass') : lang('QualityLogistics.line_inspections.status_fail_short')) ?></td>
             <td><?= esc((string) ($d['notes'] ?? '-')) ?></td>
           </tr>
         <?php endforeach; ?>
@@ -138,15 +138,15 @@ $statusChipClass = $result === 'TIDAK_LULUS'
   </table>
 
   <div class="do-print-notes">
-    <strong>Catatan Temuan QC:</strong>
-    <?= esc(! empty($record['notes']) ? (string) $record['notes'] : 'Tidak ada catatan temuan.') ?>
+    <strong><?= esc(lang('QualityLogistics.line_inspections.modal_detail_findings')) ?>:</strong>
+    <?= esc(! empty($record['notes']) ? (string) $record['notes'] : lang('QualityLogistics.line_inspections.empty_notes')) ?>
   </div>
 
   <div class="do-print-signatures" style="grid-template-columns: repeat(2, 1fr);">
     <div class="do-print-sig-box">
       <div>
-        <div class="do-print-sig-title">Diperiksa Oleh,</div>
-        <div class="do-print-sig-role">Inspektur Quality Control</div>
+        <div class="do-print-sig-title"><?= esc(lang('QualityLogistics.line_inspections.print_sig_checked')) ?></div>
+        <div class="do-print-sig-role"><?= esc(lang('QualityLogistics.line_inspections.print_sig_inspector_role')) ?></div>
       </div>
       <?= \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
           'wo_qc_inspections',
@@ -162,10 +162,10 @@ $statusChipClass = $result === 'TIDAK_LULUS'
     </div>
     <div class="do-print-sig-box">
       <div>
-        <div class="do-print-sig-title">Mengetahui,</div>
-        <div class="do-print-sig-role">Supervisor Produksi / PPIC</div>
+        <div class="do-print-sig-title"><?= esc(lang('QualityLogistics.line_inspections.print_sig_ack')) ?></div>
+        <div class="do-print-sig-role"><?= esc(lang('QualityLogistics.line_inspections.print_sig_spv_role')) ?></div>
       </div>
-      <div class="do-print-sig-line">Nama &amp; Tanda Tangan</div>
+      <div class="do-print-sig-line"><?= esc(lang('QualityLogistics.line_inspections.print_sig_placeholder')) ?></div>
     </div>
   </div>
 </div>

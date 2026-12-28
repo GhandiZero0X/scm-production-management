@@ -86,7 +86,7 @@ class InspectionReportController extends BaseController
             return $this->response->setStatusCode(403)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'AUTH-003',
-                'message'    => 'Akses ditolak. Hanya QC Inspector yang dapat memposting Laporan Inspeksi.',
+                'message'    => lang('QualityLogistics.inspection_reports.flash_store_denied'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -102,7 +102,7 @@ class InspectionReportController extends BaseController
 
             return $this->response->setStatusCode(201)->setJSON([
                 'status'            => 'ok',
-                'message'           => 'Laporan Inspeksi ' . ($created['ir_number'] ?? '') . ' berhasil diposting.',
+                'message'           => lang('QualityLogistics.inspection_reports.flash_store_ok', ['ir' => (string) ($created['ir_number'] ?? '')]),
                 'data'              => $created,
                 'kpis'              => $this->irService->getDashboardKpis(),
                 'irList'            => $this->irService->getIrList(),
@@ -129,7 +129,7 @@ class InspectionReportController extends BaseController
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => 'Terjadi kesalahan saat memposting Laporan Inspeksi: ' . $e->getMessage(),
+                'message'    => lang('QualityLogistics.inspection_reports.flash_store_err', ['msg' => $e->getMessage()]),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -145,7 +145,7 @@ class InspectionReportController extends BaseController
             return $this->response->setStatusCode(403)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'AUTH-003',
-                'message'    => 'Akses ditolak. Hanya QC Inspector yang dapat menyelesaikan status Hold.',
+                'message'    => lang('QualityLogistics.inspection_reports.flash_hold_denied'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -161,7 +161,7 @@ class InspectionReportController extends BaseController
 
             return $this->response->setStatusCode(200)->setJSON([
                 'status'         => 'ok',
-                'message'        => 'Penyelesaian Hold untuk ' . ($updated['ir_number'] ?? '') . ' berhasil disimpan.',
+                'message'        => lang('QualityLogistics.inspection_reports.flash_hold_ok', ['ir' => (string) ($updated['ir_number'] ?? '')]),
                 'data'           => $updated,
                 'kpis'           => $this->irService->getDashboardKpis(),
                 'irList'         => $this->irService->getIrList(),
@@ -187,7 +187,7 @@ class InspectionReportController extends BaseController
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => 'Terjadi kesalahan saat menyimpan penyelesaian Hold: ' . $e->getMessage(),
+                'message'    => lang('QualityLogistics.inspection_reports.flash_hold_err', ['msg' => $e->getMessage()]),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -215,20 +215,20 @@ class InspectionReportController extends BaseController
         ]);
 
         $headers = [
-            'Nomor IR',
-            'Nomor PRO',
-            'Kode Produk',
-            'Nama Produk',
-            'Kuantitas Diinspeksi',
-            'Kuantitas Accepted',
-            'Kuantitas Hold Awal',
-            'Sisa Hold',
-            'Kuantitas Rejected',
-            'Parameter QC (FINAL_IR)',
-            'Status IR',
-            'Inspektur',
-            'Waktu Inspeksi',
-            'Catatan Hold',
+            lang('QualityLogistics.inspection_reports.excel_h_ir_no'),
+            lang('QualityLogistics.inspection_reports.excel_h_pro_no'),
+            lang('QualityLogistics.inspection_reports.excel_h_item_code'),
+            lang('QualityLogistics.inspection_reports.excel_h_item_name'),
+            lang('QualityLogistics.inspection_reports.excel_h_qty_insp'),
+            lang('QualityLogistics.inspection_reports.excel_h_qty_acc'),
+            lang('QualityLogistics.inspection_reports.excel_h_qty_hold_init'),
+            lang('QualityLogistics.inspection_reports.excel_h_qty_hold_rem'),
+            lang('QualityLogistics.inspection_reports.excel_h_qty_rej'),
+            lang('QualityLogistics.inspection_reports.excel_h_params'),
+            lang('QualityLogistics.inspection_reports.excel_h_status'),
+            lang('QualityLogistics.inspection_reports.excel_h_inspector'),
+            lang('QualityLogistics.inspection_reports.excel_h_insp_time'),
+            lang('QualityLogistics.inspection_reports.excel_h_hold_notes'),
         ];
 
         $dataRows = [];
@@ -257,7 +257,7 @@ class InspectionReportController extends BaseController
         }
 
         $excel    = new ExcelExportService();
-        $content  = $excel->generate('Laporan Inspeksi IR', $headers, $dataRows, [4, 5, 6, 7, 8]);
+        $content  = $excel->generate(lang('QualityLogistics.inspection_reports.excel_sheet_name'), $headers, $dataRows, [4, 5, 6, 7, 8]);
         $filename = 'laporan_inspeksi_ir_' . \App\Libraries\AppClock::fileTimestampWib() . '.xlsx';
 
         return $this->response
@@ -298,7 +298,7 @@ class InspectionReportController extends BaseController
 
         $nowWib = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
         $html   = view('qc/inspection_reports/pdf', [
-            'title'       => 'Cetak Laporan Inspeksi (IR) — Snack Kentang ERP',
+            'title'       => lang('QualityLogistics.inspection_reports.pdf_list_title'),
             'rows'        => $rows,
             'kpis'        => $kpis,
             'filters'     => $filters,
@@ -321,7 +321,7 @@ class InspectionReportController extends BaseController
             $ir = $this->irService->getIrDetail($irId);
         } catch (Throwable) {
             return redirect()->to(site_url('qc/inspection-reports'))
-                ->with('error', 'Dokumen Laporan Inspeksi (IR) tidak ditemukan.');
+                ->with('error', lang('QualityLogistics.inspection_reports.flash_not_found'));
         }
 
         $actor  = $this->resolveActor();
@@ -329,7 +329,7 @@ class InspectionReportController extends BaseController
 
         if ((string) ($this->request->getGet('format') ?? '') === 'pdf') {
             $html = view('qc/inspection_reports/pdf_detail', [
-                'title'       => 'Inspeksi Barang Jadi · ' . ($ir['ir_number'] ?? ''),
+                'title'       => lang('QualityLogistics.inspection_reports.pdf_detail_title', ['ir' => (string) ($ir['ir_number'] ?? '')]),
                 'ir'          => $ir,
                 'printedBy'   => $actor['full_name'],
                 'printedAt'   => $nowWib,
@@ -342,15 +342,15 @@ class InspectionReportController extends BaseController
         }
 
         return view('qc/inspection_reports/print', [
-            'title'       => 'Cetak Inspeksi Barang Jadi · ' . ($ir['ir_number'] ?? '') . ' — Snack Kentang ERP',
+            'title'       => lang('QualityLogistics.inspection_reports.print_page_title', ['ir' => (string) ($ir['ir_number'] ?? '')]),
             'domainCode'  => 'D4',
             'activeMenu'  => 'qc_ir',
             'roleCode'    => $actor['role_code'],
             'userName'    => $actor['full_name'],
             'breadcrumbs' => [
-                ['label' => 'Quality Control', 'url' => null],
-                ['label' => 'Inspeksi Barang Jadi', 'url' => site_url('qc/inspection-reports')],
-                ['label' => 'Cetak Inspeksi Barang Jadi', 'url' => null],
+                ['label' => lang('QualityLogistics.inspection_reports.breadcrumb_qc'), 'url' => null],
+                ['label' => lang('QualityLogistics.inspection_reports.index_title'), 'url' => site_url('qc/inspection-reports')],
+                ['label' => lang('QualityLogistics.inspection_reports.breadcrumb_print'), 'url' => null],
             ],
             'ir'          => $ir,
             'printedBy'   => $actor['full_name'],
@@ -369,7 +369,7 @@ class InspectionReportController extends BaseController
         $holdCheckParams   = $this->irService->getHoldCheckParameters();
 
         return view('qc/inspection_reports/index', [
-            'title'             => 'Inspeksi Barang Jadi — Snack Kentang ERP',
+            'title'             => lang('QualityLogistics.inspection_reports.page_title'),
             'domainCode'        => 'D4',
             'activeMenu'        => 'qc_ir',
             'roleCode'          => $actor['role_code'],
@@ -380,8 +380,8 @@ class InspectionReportController extends BaseController
                 'pending_ir' => count($pendingProResults) + count($holdPendingIrs),
             ],
             'breadcrumbs'       => [
-                ['label' => 'D4 · Quality & Logistics', 'url' => null],
-                ['label' => 'Inspeksi Barang Jadi', 'url' => null],
+                ['label' => lang('QualityLogistics.inspection_reports.breadcrumb_domain'), 'url' => null],
+                ['label' => lang('QualityLogistics.inspection_reports.index_title'), 'url' => null],
             ],
             'activeTab'         => $activeTab,
             'selectedHoldIrId'  => $selectedHoldIrId,

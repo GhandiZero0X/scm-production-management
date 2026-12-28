@@ -9,7 +9,7 @@ $logoDataUri = $logoDataUri ?? '';
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Laporan Daftar Inspeksi Barang Retur (IRR) — PT Jatim Food Nusantara</title>
+  <title><?= esc(lang('QualityLogistics.return_inspections.pdf_list_title')) ?></title>
   <?php
   $pageSize     = 'A4 landscape';
   $pageMargin   = '10mm 10mm 14mm 10mm';
@@ -32,39 +32,39 @@ $logoDataUri = $logoDataUri ?? '';
 </head>
 <body>
   <?php
-  $divisionName = 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI QUALITY CONTROL';
-  $docTitle     = 'LAPORAN INSPEKSI RETUR (IRR)';
+  $divisionName = lang('QualityLogistics.return_inspections.pdf_division');
+  $docTitle     = lang('QualityLogistics.return_inspections.pdf_doc_title');
   $docNumber    = '';
-  $docSubtitle  = 'Daftar & Status Pemeriksaan Retur Pelanggan';
+  $docSubtitle  = lang('QualityLogistics.return_inspections.pdf_doc_subtitle');
   require $__sharedDir . '_official_letterhead.php';
   ?>
   <div class="jfn-filter-strip">
-    <strong>Dicetak oleh:</strong> <?= esc($actorName) ?> &bull; <strong>Waktu Cetak:</strong> <?= esc($generatedAt) ?> WIB
+    <strong><?= esc(lang('QualityLogistics.return_inspections.pdf_printed_by')) ?></strong> <?= esc($actorName) ?> &bull; <strong><?= esc(lang('QualityLogistics.return_inspections.pdf_printed_at')) ?></strong> <?= esc($generatedAt) ?> WIB
   </div>
 
   <table class="kpi-table">
     <tr>
-      <td class="kpi-cell"><div class="kpi-label">Total Retur</div><div class="kpi-val"><?= (int) ($kpis['total_returns'] ?? 0) ?></div></td>
-      <td class="kpi-cell"><div class="kpi-label">Menunggu Tahap 1</div><div class="kpi-val"><?= (int) ($kpis['pending_stage1'] ?? 0) ?></div></td>
-      <td class="kpi-cell"><div class="kpi-label">Siap Tahap 2 (IRR)</div><div class="kpi-val"><?= (int) ($kpis['ready_stage2'] ?? 0) ?></div></td>
-      <td class="kpi-cell"><div class="kpi-label">IRR Selesai</div><div class="kpi-val"><?= (int) ($kpis['completed_irr'] ?? 0) ?></div></td>
+      <td class="kpi-cell"><div class="kpi-label"><?= esc(lang('QualityLogistics.return_inspections.pdf_kpi_total')) ?></div><div class="kpi-val"><?= (int) ($kpis['total_returns'] ?? 0) ?></div></td>
+      <td class="kpi-cell"><div class="kpi-label"><?= esc(lang('QualityLogistics.return_inspections.pdf_kpi_stage1')) ?></div><div class="kpi-val"><?= (int) ($kpis['pending_stage1'] ?? 0) ?></div></td>
+      <td class="kpi-cell"><div class="kpi-label"><?= esc(lang('QualityLogistics.return_inspections.pdf_kpi_stage2')) ?></div><div class="kpi-val"><?= (int) ($kpis['ready_stage2'] ?? 0) ?></div></td>
+      <td class="kpi-cell"><div class="kpi-label"><?= esc(lang('QualityLogistics.return_inspections.pdf_kpi_completed')) ?></div><div class="kpi-val"><?= (int) ($kpis['completed_irr'] ?? 0) ?></div></td>
     </tr>
   </table>
 
   <table class="data-table">
     <thead>
       <tr>
-        <th style="width: 15%;">No. Retur / IRR</th>
-        <th style="width: 24%;">Pelanggan &amp; Produk</th>
-        <th style="width: 13%;">Tanda Terima (RR)</th>
-        <th style="width: 22%;">Klasifikasi &amp; Catatan Fisik</th>
-        <th style="width: 15%;">Disposisi</th>
-        <th style="width: 11%;">Status</th>
+        <th style="width: 15%;"><?= esc(lang('QualityLogistics.return_inspections.pdf_col_ret_irr')) ?></th>
+        <th style="width: 24%;"><?= esc(lang('QualityLogistics.return_inspections.pdf_col_cust_prod')) ?></th>
+        <th style="width: 13%;"><?= esc(lang('QualityLogistics.return_inspections.pdf_col_rr')) ?></th>
+        <th style="width: 22%;"><?= esc(lang('QualityLogistics.return_inspections.pdf_col_defect_notes')) ?></th>
+        <th style="width: 15%;"><?= esc(lang('QualityLogistics.return_inspections.col_disposition')) ?></th>
+        <th style="width: 11%;"><?= esc(lang('QualityLogistics.return_inspections.col_status')) ?></th>
       </tr>
     </thead>
     <tbody>
       <?php if ($rows === []) : ?>
-        <tr><td colspan="6" class="text-center" style="padding: 16px; color: #6b7280;">Belum ada data retur.</td></tr>
+        <tr><td colspan="6" class="text-center" style="padding: 16px; color: #6b7280;"><?= esc(lang('QualityLogistics.return_inspections.pdf_empty')) ?></td></tr>
       <?php else : ?>
         <?php foreach ($rows as $r) : ?>
           <?php
@@ -74,13 +74,13 @@ $logoDataUri = $logoDataUri ?? '';
           <tr>
             <td class="mono">
               <strong><?= esc((string) ($r['return_number'] ?? '')) ?></strong><br>
-              <span class="muted"><?= $irr ? esc((string) ($irr['ir_return_number'] ?? '')) : 'IRR: Belum terbit' ?></span>
+              <span class="muted"><?= $irr ? esc((string) ($irr['ir_return_number'] ?? '')) : esc(lang('QualityLogistics.return_inspections.pdf_irr_not_issued')) ?></span>
             </td>
             <td>
               <strong><?= esc((string) ($r['customer_name'] ?? '-')) ?></strong><br>
               <span class="muted"><?= esc((string) ($r['item_code'] ?? '')) ?> &bull; <?= esc((string) ($r['item_name'] ?? '')) ?> (<?= number_format((float) ($r['qty_return_total'] ?? 0), 0, ',', '.') ?> <?= esc((string) ($r['unit_code'] ?? 'PCS')) ?>)</span>
             </td>
-            <td class="mono"><?= $rr ? esc((string) ($rr['rr_number'] ?? '-')) : 'Belum tiba di gudang' ?></td>
+            <td class="mono"><?= $rr ? esc((string) ($rr['rr_number'] ?? '-')) : esc(lang('QualityLogistics.return_inspections.pdf_not_arrived')) ?></td>
             <td>
               <?php if ($irr) : ?>
                 <strong><?= esc((string) ($irr['defect_classification'] ?? '-')) ?></strong><br>
@@ -89,7 +89,7 @@ $logoDataUri = $logoDataUri ?? '';
                 -
               <?php endif; ?>
             </td>
-            <td><?= esc((string) ($r['disposition_label'] ?? 'Belum Ada Disposisi')) ?></td>
+            <td><?= esc((string) ($r['disposition_label'] ?? lang('QualityLogistics.return_inspections.pdf_no_disposition'))) ?></td>
             <td><?= esc((string) ($r['status'] ?? '-')) ?></td>
           </tr>
         <?php endforeach; ?>
@@ -100,7 +100,7 @@ $logoDataUri = $logoDataUri ?? '';
     <tr>
       <td style="width:70%;"></td>
       <td style="width:30%;text-align:center;font-size:8px;vertical-align:top;">
-        <div><strong>Diverifikasi Oleh (QC Inspector)</strong></div>
+        <div><strong><?= esc(lang('QualityLogistics.return_inspections.pdf_verified_by')) ?></strong></div>
         <?php
         $firstRet = is_array($rows ?? null) && $rows !== [] ? $rows[0] : [];
         if (! empty($firstRet['id']) && ! empty($firstRet['inspector_id'])):

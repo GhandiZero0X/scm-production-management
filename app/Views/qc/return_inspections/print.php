@@ -23,15 +23,15 @@ if ($inspAt !== '-') {
 <div class="do-preview-header">
   <div class="do-preview-header-left">
     <a href="<?= site_url('qc/return-inspections') ?>" class="do-preview-back-btn">
-      &larr; Kembali ke Daftar
+      &larr; <?= esc(lang('QualityLogistics.return_inspections.back_to_list')) ?>
     </a>
     <div>
       <div class="do-preview-title-row">
-        <h1 class="do-preview-title">Cetak Inspeksi Barang Retur (IRR)</h1>
-        <span class="do-preview-status-chip"><?= esc($status) ?> &bull; Siap Cetak</span>
+        <h1 class="do-preview-title"><?= esc(lang('QualityLogistics.return_inspections.print_title')) ?></h1>
+        <span class="do-preview-status-chip"><?= esc(lang('QualityLogistics.return_inspections.print_ready_chip', ['status' => $status])) ?></span>
       </div>
       <p class="do-preview-subtitle">
-        Pratinjau dokumen resmi pemeriksaan retur <strong class="do-print-mono"><?= esc($docNum) ?></strong>.
+        <?= esc(lang('QualityLogistics.return_inspections.print_subtitle', ['doc' => $docNum])) ?>
       </p>
     </div>
   </div>
@@ -41,7 +41,7 @@ if ($inspAt !== '-') {
       <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
       <rect x="6" y="14" width="12" height="8"/>
     </svg>
-    <span>Cetak Inspeksi Barang Retur</span>
+    <span><?= esc(lang('QualityLogistics.return_inspections.print_btn')) ?></span>
   </a>
 </div>
 
@@ -54,60 +54,60 @@ if ($inspAt !== '-') {
       <div>
         <h2 class="do-print-company">PT JATIM FOOD NUSANTARA</h2>
         <p class="do-print-company-sub">
-          Divisi Quality Control &amp; Jaminan Mutu<br>
-          Kawasan Industri Rungkut, Surabaya &mdash; Jawa Timur
+          <?= esc(lang('QualityLogistics.return_inspections.print_division')) ?><br>
+          <?= esc(lang('QualityLogistics.return_inspections.print_address')) ?>
         </p>
       </div>
     </div>
 
     <div class="do-print-meta-right">
-      <div class="do-print-official-badge">DOKUMEN RETUR RESMI</div>
-      <div class="do-print-doctype">INSPEKSI RETUR (IRR)</div>
+      <div class="do-print-official-badge"><?= esc(lang('QualityLogistics.return_inspections.print_badge')) ?></div>
+      <div class="do-print-doctype"><?= esc(lang('QualityLogistics.return_inspections.print_doctype')) ?></div>
       <div class="do-print-doc-meta">
-        <span>No. Dokumen: <strong class="do-print-mono"><?= esc($docNum) ?></strong></span>
-        <span>Waktu Inspeksi: <strong class="do-print-mono"><?= esc($inspAt) ?></strong></span>
+        <span><?= esc(lang('QualityLogistics.return_inspections.print_doc_no_label')) ?> <strong class="do-print-mono"><?= esc($docNum) ?></strong></span>
+        <span><?= esc(lang('QualityLogistics.return_inspections.print_time_label')) ?> <strong class="do-print-mono"><?= esc($inspAt) ?></strong></span>
       </div>
     </div>
   </div>
 
   <div class="do-print-grid-2">
     <div class="do-print-box">
-      <div class="do-print-box-title">Informasi Retur &amp; Pelanggan</div>
+      <div class="do-print-box-title"><?= esc(lang('QualityLogistics.return_inspections.print_info_box')) ?></div>
       <div class="do-print-kv">
-        <span class="do-print-k">Nomor Retur</span>
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.return_inspections.print_ret_no')) ?></span>
         <span class="do-print-v do-print-mono"><?= esc((string) ($row['return_number'] ?? '-')) ?></span>
       </div>
       <div class="do-print-kv">
-        <span class="do-print-k">Pelanggan</span>
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.return_inspections.print_customer')) ?></span>
         <span class="do-print-v"><?= esc((string) ($row['customer_name'] ?? '-')) ?></span>
       </div>
       <div class="do-print-kv">
-        <span class="do-print-k">Produk</span>
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.return_inspections.print_product')) ?></span>
         <span class="do-print-v"><?= esc((string) ($row['item_name'] ?? '-')) ?></span>
       </div>
       <div class="do-print-kv">
-        <span class="do-print-k">Kuantitas Retur</span>
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.return_inspections.print_qty_return')) ?></span>
         <span class="do-print-v do-print-mono"><?= number_format((float) ($row['qty_return'] ?? $row['qty_return_base'] ?? 0), 0, ',', '.') ?> <?= esc((string) ($row['unit_code'] ?? 'PCS')) ?></span>
       </div>
     </div>
 
     <div class="do-print-box">
-      <div class="do-print-box-title">Tanda Terima &amp; Pemeriksa</div>
+      <div class="do-print-box-title"><?= esc(lang('QualityLogistics.return_inspections.print_rr_box')) ?></div>
       <div class="do-print-kv">
-        <span class="do-print-k">No. Return Receipt</span>
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.return_inspections.print_rr_no')) ?></span>
         <span class="do-print-v do-print-mono"><?= esc((string) ($rr['rr_number'] ?? '-')) ?></span>
       </div>
       <div class="do-print-kv">
-        <span class="do-print-k">Status Retur</span>
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.return_inspections.print_status')) ?></span>
         <span class="do-print-v"><?= esc($status) ?></span>
       </div>
       <div class="do-print-kv">
-        <span class="do-print-k">Inspektur QC</span>
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.return_inspections.print_inspector')) ?></span>
         <span class="do-print-v"><?= esc((string) ($irr['inspector_name'] ?? $printedBy)) ?></span>
       </div>
       <?php if ($disp !== null): ?>
         <div class="do-print-kv">
-          <span class="do-print-k">Disposisi Reject</span>
+          <span class="do-print-k"><?= esc(lang('QualityLogistics.return_inspections.print_disp_reject')) ?></span>
           <span class="do-print-v"><?= esc((string) ($disp['disposition_type'] ?? '-')) ?></span>
         </div>
       <?php endif; ?>
@@ -115,10 +115,10 @@ if ($inspAt !== '-') {
   </div>
 
   <div class="do-print-box" style="margin-bottom: 16px;">
-    <div class="do-print-box-title">Klasifikasi Kerusakan &amp; Kondisi Fisik</div>
+    <div class="do-print-box-title"><?= esc(lang('QualityLogistics.return_inspections.print_defect_box')) ?></div>
     <div class="do-print-kv">
-      <span class="do-print-k">Klasifikasi</span>
-      <span class="do-print-v"><strong><?= esc((string) ($irr['defect_classification'] ?? 'Belum ada data IRR Tahap 2')) ?></strong></span>
+      <span class="do-print-k"><?= esc(lang('QualityLogistics.return_inspections.print_class_label')) ?></span>
+      <span class="do-print-v"><strong><?= esc((string) ($irr['defect_classification'] ?? lang('QualityLogistics.return_inspections.print_no_stage2'))) ?></strong></span>
     </div>
     <div style="font-size: 13px; margin-top: 8px;">
       <?= esc((string) ($irr['physical_condition_notes'] ?? $row['qc_verification_notes'] ?? $row['claim_notes'] ?? '-')) ?>
@@ -127,7 +127,7 @@ if ($inspAt !== '-') {
 
   <?php if (! empty($row['claim_notes'])): ?>
     <div class="do-print-notes">
-      <strong>Keluhan Customer:</strong> <?= esc((string) $row['claim_notes']) ?>
+      <strong><?= esc(lang('QualityLogistics.return_inspections.print_complaint')) ?></strong> <?= esc((string) $row['claim_notes']) ?>
     </div>
   <?php endif; ?>
 
@@ -160,18 +160,18 @@ if ($inspAt !== '-') {
   <div class="do-print-signatures" style="grid-template-columns: repeat(2, 1fr);">
     <div class="do-print-sig-box">
       <div>
-        <div class="do-print-sig-title">Diperiksa Oleh,</div>
-        <div class="do-print-sig-role">Inspektur Quality Control</div>
+        <div class="do-print-sig-title"><?= esc(lang('QualityLogistics.return_inspections.print_sig_checked')) ?></div>
+        <div class="do-print-sig-role"><?= esc(lang('QualityLogistics.return_inspections.print_sig_inspector_role')) ?></div>
       </div>
       <?= $qrIrr ?>
       <div class="do-print-sig-line"><?= esc((string) ($irr['inspector_name'] ?? $printedBy)) ?></div>
     </div>
     <div class="do-print-sig-box">
       <div>
-        <div class="do-print-sig-title">Mengetahui,</div>
-        <div class="do-print-sig-role">Manager SO / Gudang</div>
+        <div class="do-print-sig-title"><?= esc(lang('QualityLogistics.return_inspections.print_sig_ack')) ?></div>
+        <div class="do-print-sig-role"><?= esc(lang('QualityLogistics.return_inspections.print_sig_mgr_role')) ?></div>
       </div>
-      <div class="do-print-sig-line">Nama &amp; Tanda Tangan</div>
+      <div class="do-print-sig-line"><?= esc(lang('QualityLogistics.return_inspections.print_sig_placeholder')) ?></div>
     </div>
   </div>
 </div>

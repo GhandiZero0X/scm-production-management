@@ -6,14 +6,14 @@ $logoDataUri = $logoDataUri ?? '';
 $doType      = strtoupper((string) ($do['do_type'] ?? 'REGULER'));
 
 $whOrigin = $doType === 'REJECT'
-    ? 'Gudang Cacat (WH-DEFECT)'
-    : 'Gudang Barang Jadi (FG)';
+    ? lang('QualityLogistics.do.print_wh_defect')
+    : lang('QualityLogistics.do.print_wh_fg');
 
 $doTypeLabel = match ($doType) {
-    'REGULER'     => 'REGULER (Gudang Barang Jadi)',
-    'REJECT'      => 'REJECT (Gudang Cacat)',
-    'PENGGANTI'   => 'PENGGANTI (Retur Disetujui)',
-    'REPLACEMENT' => 'PENGGANTI (Retur Disetujui)',
+    'REGULER'     => lang('QualityLogistics.do.print_type_reguler'),
+    'REJECT'      => lang('QualityLogistics.do.print_type_reject'),
+    'PENGGANTI'   => lang('QualityLogistics.do.print_type_pengganti'),
+    'REPLACEMENT' => lang('QualityLogistics.do.print_type_pengganti'),
     default       => $doType,
 };
 
@@ -47,7 +47,7 @@ foreach ($items as $it) {
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title><?= esc($title ?? 'Surat Jalan (Delivery Order)') ?></title>
+  <title><?= esc($title ?? lang('QualityLogistics.do.index_title')) ?></title>
   <?php
   $pageSize     = 'A4 portrait';
   $pageMargin   = '10mm 10mm 14mm 10mm';
@@ -81,50 +81,50 @@ foreach ($items as $it) {
 </head>
 <body>
   <?php
-  $divisionName = 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI GUDANG BARANG JADI & LOGISTIK';
-  $docTitle     = 'SURAT JALAN (DELIVERY ORDER)';
+  $divisionName = lang('QualityLogistics.do.pdf_division');
+  $docTitle     = lang('QualityLogistics.do.print_doctype');
   $docNumber    = (string) ($do['do_number'] ?? '');
-  $docSubtitle  = 'Tanggal Terbit: ' . $issuedDateFormatted;
+  $docSubtitle  = lang('QualityLogistics.do.print_issued_label') . ' ' . $issuedDateFormatted;
   require $__sharedDir . '_official_letterhead.php';
   ?>
 
   <table class="info-grid">
     <tr>
       <td class="info-cell">
-        <div class="box-title">Tujuan Pengiriman</div>
+        <div class="box-title"><?= esc(lang('QualityLogistics.do.print_dest_box')) ?></div>
         <table class="kv-table">
           <tr>
-            <td class="kv-k">Pelanggan</td>
+            <td class="kv-k"><?= esc(lang('QualityLogistics.do.col_customer')) ?></td>
             <td><strong><?= esc($do['customer_name'] ?? '-') ?></strong></td>
           </tr>
           <tr>
-            <td class="kv-k">PIC / Kontak</td>
+            <td class="kv-k"><?= esc(lang('QualityLogistics.do.print_pic_label')) ?></td>
             <td><?= esc(! empty($do['customer_contact']) ? $do['customer_contact'] : '-') ?></td>
           </tr>
           <tr>
-            <td class="kv-k">Alamat</td>
+            <td class="kv-k"><?= esc(lang('QualityLogistics.do.print_addr_label')) ?></td>
             <td><?= esc($do['shipping_address'] ?? '-') ?></td>
           </tr>
         </table>
       </td>
       <td class="info-gap"></td>
       <td class="info-cell">
-        <div class="box-title">Detail Dokumen &amp; Gudang</div>
+        <div class="box-title"><?= esc(lang('QualityLogistics.do.print_doc_box')) ?></div>
         <table class="kv-table">
           <tr>
-            <td class="kv-k">Tipe DO</td>
+            <td class="kv-k"><?= esc(lang('QualityLogistics.do.label_do_type')) ?></td>
             <td><strong><?= esc($doTypeLabel) ?></strong></td>
           </tr>
           <tr>
-            <td class="kv-k">Referensi SO</td>
+            <td class="kv-k"><?= esc(lang('QualityLogistics.do.print_ref_so')) ?></td>
             <td class="mono"><?= esc($do['so_number'] ?? '-') ?></td>
           </tr>
           <tr>
-            <td class="kv-k">Gudang Asal</td>
+            <td class="kv-k"><?= esc(lang('QualityLogistics.do.print_origin_wh')) ?></td>
             <td><?= esc($whOrigin) ?></td>
           </tr>
           <tr>
-            <td class="kv-k">Waktu Kirim</td>
+            <td class="kv-k"><?= esc(lang('QualityLogistics.do.col_dispatched_at')) ?></td>
             <td class="mono"><?= esc($dispatchedText) ?></td>
           </tr>
         </table>
@@ -135,17 +135,17 @@ foreach ($items as $it) {
   <table class="items-table">
     <thead>
       <tr>
-        <th class="text-center" style="width: 6%;">No</th>
-        <th style="width: 16%;">Kode Barang</th>
-        <th style="width: 30%;">Nama Barang</th>
-        <th class="text-right" style="width: 14%;">Jumlah Kirim</th>
-        <th style="width: 10%;">Satuan</th>
-        <th style="width: 24%;">Keterangan</th>
+        <th class="text-center" style="width: 6%;"><?= esc(lang('QualityLogistics.do.col_no')) ?></th>
+        <th style="width: 16%;"><?= esc(lang('QualityLogistics.do.show_col_item_code')) ?></th>
+        <th style="width: 30%;"><?= esc(lang('QualityLogistics.do.show_col_item_name')) ?></th>
+        <th class="text-right" style="width: 14%;"><?= esc(lang('QualityLogistics.do.col_qty_deliver')) ?></th>
+        <th style="width: 10%;"><?= esc(lang('QualityLogistics.do.col_unit')) ?></th>
+        <th style="width: 24%;"><?= esc(lang('QualityLogistics.do.print_col_notes')) ?></th>
       </tr>
     </thead>
     <tbody>
       <?php if (empty($items)) : ?>
-        <tr><td colspan="6" class="text-center" style="color: #6b7280; padding: 14px;">Tidak ada item pengiriman.</td></tr>
+        <tr><td colspan="6" class="text-center" style="color: #6b7280; padding: 14px;"><?= esc(lang('QualityLogistics.do.show_items_empty')) ?></td></tr>
       <?php else : ?>
         <?php foreach ($items as $idx => $it) : ?>
           <tr>
@@ -154,23 +154,23 @@ foreach ($items as $it) {
             <td><?= esc($it['item_name'] ?? '-') ?></td>
             <td class="text-right mono"><?= number_format((float) ($it['qty_delivered'] ?? 0), 2, ',', '.') ?></td>
             <td><?= esc($it['unit_code'] ?? 'PCS') ?></td>
-            <td>Sesuai Batch &amp; Segel QC</td>
+            <td><?= esc(lang('QualityLogistics.do.print_item_note_default')) ?></td>
           </tr>
         <?php endforeach; ?>
       <?php endif; ?>
     </tbody>
     <tfoot>
       <tr>
-        <td colspan="3" class="text-right">Total Kuantitas Pengiriman:</td>
+        <td colspan="3" class="text-right"><?= esc(lang('QualityLogistics.do.print_total_qty')) ?></td>
         <td class="text-right mono"><?= number_format($totalQty, 2, ',', '.') ?></td>
-        <td colspan="2">PCS (<?= count($items) ?> Baris Item)</td>
+        <td colspan="2"><?= esc(lang('QualityLogistics.do.print_total_suffix', ['count' => count($items)])) ?></td>
       </tr>
     </tfoot>
   </table>
 
   <div class="notes-box">
-    <strong>Catatan Pengiriman &amp; Ekspedisi:</strong>
-    <?= esc(! empty($do['delivery_notes']) ? $do['delivery_notes'] : 'Pastikan barang diterima dalam kondisi baik dan tersegel.') ?>
+    <strong><?= esc(lang('QualityLogistics.do.print_notes_label')) ?></strong>
+    <?= esc(! empty($do['delivery_notes']) ? $do['delivery_notes'] : lang('QualityLogistics.do.print_notes_default')) ?>
   </div>
 
   <?php
@@ -201,22 +201,22 @@ foreach ($items as $it) {
   <table class="sig-table">
     <tr>
       <td class="sig-box">
-        <div class="sig-title">Pengirim,</div>
-        <div class="sig-role">Admin Gudang / Logistik</div>
+        <div class="sig-title"><?= esc(lang('QualityLogistics.do.print_sig_sender')) ?></div>
+        <div class="sig-role"><?= esc(lang('QualityLogistics.do.print_sig_sender_role')) ?></div>
         <?= $qrSender ?>
         <div class="sig-line"><?= esc((string) ($do['dispatched_by_name'] ?? $do['created_by_name'] ?? $printedBy)) ?></div>
       </td>
       <td class="sig-box">
-        <div class="sig-title">Pengemudi / Ekspedisi,</div>
-        <div class="sig-role">Armada Pengiriman</div>
+        <div class="sig-title"><?= esc(lang('QualityLogistics.do.print_sig_driver')) ?></div>
+        <div class="sig-role"><?= esc(lang('QualityLogistics.do.print_sig_driver_role')) ?></div>
         <div class="sig-space"></div>
-        <div class="sig-line">Nama &amp; Tanda Tangan</div>
+        <div class="sig-line"><?= esc(lang('QualityLogistics.do.print_sig_driver_line')) ?></div>
       </td>
       <td class="sig-box">
-        <div class="sig-title">Diterima Oleh,</div>
-        <div class="sig-role">Pelanggan / Konfirmasi Sistem</div>
+        <div class="sig-title"><?= esc(lang('QualityLogistics.do.print_sig_receiver')) ?></div>
+        <div class="sig-role"><?= esc(lang('QualityLogistics.do.print_sig_receiver_pdf_role')) ?></div>
         <?= $qrReceived ?>
-        <div class="sig-line"><?= esc((string) ($do['received_confirmed_by_name'] ?? 'Nama, Cap & Tanda Tangan')) ?></div>
+        <div class="sig-line"><?= esc((string) ($do['received_confirmed_by_name'] ?? lang('QualityLogistics.do.print_sig_receiver_line'))) ?></div>
       </td>
     </tr>
   </table>
