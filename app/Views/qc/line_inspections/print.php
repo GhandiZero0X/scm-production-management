@@ -199,7 +199,21 @@ $statusChipClass = $result === 'TIDAK_LULUS'
         <div class="do-print-sig-title"><?= esc(lang('QualityLogistics.line_inspections.print_sig_ack')) ?></div>
         <div class="do-print-sig-role"><?= esc(lang('QualityLogistics.line_inspections.print_sig_spv_role')) ?></div>
       </div>
-      <div class="do-print-sig-line"><?= esc(lang('QualityLogistics.line_inspections.print_sig_placeholder')) ?></div>
+      <?php
+      $prodSig = \App\Modules\D4\Services\D4PdfService::resolveProductionSignature(
+          'wo_qc_inspections',
+          (int) ($record['id'] ?? 0),
+          (string) ($record['inspection_number'] ?? ''),
+          '',
+          72
+      );
+      ?>
+      <?php if ($prodSig !== null): ?>
+        <?= $prodSig['html'] ?>
+        <div class="do-print-sig-line"><?= esc($prodSig['name']) ?></div>
+      <?php else: ?>
+        <div class="do-print-sig-line"><?= esc(lang('QualityLogistics.line_inspections.print_sig_placeholder')) ?></div>
+      <?php endif; ?>
     </div>
   </div>
 </div>

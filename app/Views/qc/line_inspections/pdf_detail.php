@@ -152,8 +152,22 @@ $inspAtText  = formatDisplayWib((string) ($record['inspected_at'] ?? ''), 'd/m/Y
       </td>
       <td>
         <div><?= esc(lang('QualityLogistics.line_inspections.print_sig_ack')) ?></div>
-        <div class="sign-space"></div>
-        <div class="sign-name">( _____________________ )</div>
+        <?php
+        $prodSig = \App\Modules\D4\Services\D4PdfService::resolveProductionSignature(
+            'wo_qc_inspections',
+            (int) ($record['id'] ?? 0),
+            (string) ($record['inspection_number'] ?? ''),
+            '',
+            60
+        );
+        ?>
+        <?php if ($prodSig !== null): ?>
+          <?= $prodSig['html'] ?>
+          <div class="sign-name"><?= esc($prodSig['name']) ?></div>
+        <?php else: ?>
+          <div class="sign-space"></div>
+          <div class="sign-name">( _____________________ )</div>
+        <?php endif; ?>
         <div style="font-size:7pt; color:#475569; margin-top:2px;"><?= esc(lang('QualityLogistics.line_inspections.print_sig_spv_role')) ?></div>
       </td>
     </tr>
