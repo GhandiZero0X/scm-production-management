@@ -53,12 +53,12 @@ class SalesOrderController extends BaseController
         }
 
         return view('D1/sales_orders/index', [
-            'pageTitle'        => 'Daftar Sales Order',
+            'pageTitle'        => lang('Sales.so.index_title'),
             'roleCode'         => $role,
             'activeMenu'       => $role === 'manager_sales' ? 'mso_so_list' : 'sales_so',
             'breadcrumbs'      => [
-                ['label' => $role === 'manager_sales' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_sales' ? 'dashboard/manager-so' : 'dashboard/sales')],
-                ['label' => 'Daftar SO'],
+                ['label' => $role === 'manager_sales' ? lang('Nav.roles.manager_sales') : lang('Nav.groups.sales'), 'url' => site_url($role === 'manager_sales' ? 'dashboard/manager-so' : 'dashboard/sales')],
+                ['label' => lang('Nav.items.sales_so')],
             ],
             'stats'            => $this->repo->getKpiStats(),
             'orders'           => $orders,
@@ -71,7 +71,7 @@ class SalesOrderController extends BaseController
     public function create()
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/orders'))->with('error', 'Hanya Sales Staff yang dapat membuat Sales Order.');
+            return redirect()->to(site_url('sales/orders'))->with('error', lang('Sales.so.err_sales_only_create'));
         }
 
         $catalog = $this->repo->getFormCatalog();
@@ -85,15 +85,15 @@ class SalesOrderController extends BaseController
         }
 
         return view('D1/sales_orders/form', [
-            'pageTitle'         => 'Buat Sales Order Reguler',
+            'pageTitle'         => lang('Sales.so.create_title'),
             'roleCode'          => 'sales',
             'activeMenu'        => 'sales_so',
             'mode'              => 'create',
             'order'             => null,
             'breadcrumbs'       => [
-                ['label' => 'Sales', 'url' => site_url('dashboard/sales')],
-                ['label' => 'Daftar SO', 'url' => site_url('sales/orders')],
-                ['label' => 'Buat SO Reguler'],
+                ['label' => lang('Nav.groups.sales'), 'url' => site_url('dashboard/sales')],
+                ['label' => lang('Nav.items.sales_so'), 'url' => site_url('sales/orders')],
+                ['label' => lang('Sales.so.add_regular_btn')],
             ],
             'catalog'           => $catalog,
             'customerCreditMap' => $customerCreditMap,
@@ -103,15 +103,21 @@ class SalesOrderController extends BaseController
     public function store()
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/orders'))->with('error', 'Anda tidak memiliki hak akses untuk aksi ini.');
+            return redirect()->to(site_url('sales/orders'))->with('error', lang('Sales.so.err_forbidden'));
         }
 
         try {
             $actorId = (int) (session()->get('user_id') ?? 0);
             $created = $this->service->createReguler($this->request->getPost(), $actorId);
             $msg     = ! empty($created['held_as_draft'])
-                ? "SO {$created['so_number']} disimpan sebagai Draft karena melebihi limit kredit (kurang Rp " . number_format((float) $created['shortage_amount'], 0, ',', '.') . "). Selesaikan pelunasan atau konfirmasi DP lalu tekan Submit."
-                : "Sales Order {$created['so_number']} berhasil disimpan ({$created['status']}).";
+                ? lang('Sales.so.flash_saved_hold', [
+                    'number' => (string) $created['so_number'],
+                    'short'  => number_format((float) $created['shortage_amount'], 0, ',', '.'),
+                ])
+                : lang('Sales.so.flash_saved', [
+                    'number' => (string) $created['so_number'],
+                    'status' => (string) $created['status'],
+                ]);
 
             return redirect()->to(site_url('sales/orders/' . $created['id']))
                 ->with('success', $msg);
@@ -125,7 +131,7 @@ class SalesOrderController extends BaseController
         $role = (string) (session()->get('role_code') ?? 'sales');
         $order = $this->repo->findDetailById($id);
         if ($order === null) {
-            return redirect()->to(site_url('sales/orders'))->with('error', 'Data Sales Order tidak ditemukan.');
+            return redirect()->to(site_url('sales/orders'))->with('error', lang('Sales.so.err_not_found'));
         }
 
         $listUrl = $role === 'manager_sales' ? site_url('manager-so/sales-orders') : site_url('sales/orders');
@@ -142,8 +148,8 @@ class SalesOrderController extends BaseController
             'roleCode'          => $role,
             'activeMenu'        => $role === 'manager_sales' ? 'mso_so_list' : 'sales_so',
             'breadcrumbs'       => [
-                ['label' => $role === 'manager_sales' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_sales' ? 'dashboard/manager-so' : 'dashboard/sales')],
-                ['label' => 'Daftar SO', 'url' => $listUrl],
+                ['label' => $role === 'manager_sales' ? lang('Nav.roles.manager_sales') : lang('Nav.groups.sales'), 'url' => site_url($role === 'manager_sales' ? 'dashboard/manager-so' : 'dashboard/sales')],
+                ['label' => lang('Nav.items.sales_so'), 'url' => $listUrl],
                 ['label' => $order['so_number']],
             ],
             'order'             => $order,
@@ -157,16 +163,16 @@ class SalesOrderController extends BaseController
     public function edit(int $id)
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'Hanya Sales Staff yang dapat mengubah Draft SO.');
+            return redirect()->to(site_url('sales/orders/' . $id))->with('error', lang('Sales.so.err_sales_only_edit'));
         }
 
         $order = $this->repo->findDetailById($id);
         if ($order === null) {
-            return redirect()->to(site_url('sales/orders'))->with('error', 'Data Sales Order tidak ditemukan.');
+            return redirect()->to(site_url('sales/orders'))->with('error', lang('Sales.so.err_not_found'));
         }
 
         if (! in_array((string) $order['status'], ['Draft', 'Draft - Perlu Revisi'], true)) {
-            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'Sales Order yang sudah diajukan atau disetujui tidak dapat diubah.');
+            return redirect()->to(site_url('sales/orders/' . $id))->with('error', lang('Sales.so.err_locked_edit'));
         }
 
         $catalog = $this->repo->getFormCatalog();
@@ -180,15 +186,15 @@ class SalesOrderController extends BaseController
         }
 
         return view('D1/sales_orders/form', [
-            'pageTitle'         => 'Ubah Sales Order Draft — ' . $order['so_number'],
+            'pageTitle'         => lang('Sales.so.edit_page_title', ['number' => (string) $order['so_number']]),
             'roleCode'          => 'sales',
             'activeMenu'        => 'sales_so',
             'mode'              => 'edit',
             'order'             => $order,
             'breadcrumbs'       => [
-                ['label' => 'Sales', 'url' => site_url('dashboard/sales')],
-                ['label' => 'Daftar SO', 'url' => site_url('sales/orders')],
-                ['label' => 'Ubah ' . $order['so_number']],
+                ['label' => lang('Nav.groups.sales'), 'url' => site_url('dashboard/sales')],
+                ['label' => lang('Nav.items.sales_so'), 'url' => site_url('sales/orders')],
+                ['label' => $order['so_number']],
             ],
             'catalog'           => $catalog,
             'customerCreditMap' => $customerCreditMap,
@@ -198,15 +204,21 @@ class SalesOrderController extends BaseController
     public function update(int $id)
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'Anda tidak memiliki hak akses.');
+            return redirect()->to(site_url('sales/orders/' . $id))->with('error', lang('Sales.so.err_forbidden'));
         }
 
         try {
             $actorId = (int) (session()->get('user_id') ?? 0);
             $updated = $this->service->updateDraftReguler($id, $this->request->getPost(), $actorId);
             $msg     = ! empty($updated['held_as_draft'])
-                ? "SO {$updated['so_number']} tetap berstatus Draft karena melebihi limit kredit (kurang Rp " . number_format((float) $updated['shortage_amount'], 0, ',', '.') . ")."
-                : "Perubahan Sales Order {$updated['so_number']} berhasil disimpan ({$updated['status']}).";
+                ? lang('Sales.so.flash_updated_hold', [
+                    'number' => (string) $updated['so_number'],
+                    'short'  => number_format((float) $updated['shortage_amount'], 0, ',', '.'),
+                ])
+                : lang('Sales.so.flash_updated', [
+                    'number' => (string) $updated['so_number'],
+                    'status' => (string) $updated['status'],
+                ]);
 
             return redirect()->to(site_url('sales/orders/' . $updated['id']))
                 ->with('success', $msg);
@@ -218,7 +230,7 @@ class SalesOrderController extends BaseController
     public function submit(int $id)
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'Hanya Sales Staff yang dapat mengajukan SO.');
+            return redirect()->to(site_url('sales/orders/' . $id))->with('error', lang('Sales.so.err_sales_only_submit'));
         }
 
         try {
@@ -226,7 +238,11 @@ class SalesOrderController extends BaseController
             $res     = $this->service->submitDraft($id, $actorId);
 
             return redirect()->to(site_url('sales/orders/' . $id))
-                ->with('success', "Sales Order {$res['so_number']} berhasil diajukan ({$res['status']}) ke approval {$res['approval_level']}.");
+                ->with('success', lang('Sales.so.flash_submitted', [
+                    'number' => (string) $res['so_number'],
+                    'status' => (string) $res['status'],
+                    'level'  => (string) $res['approval_level'],
+                ]));
         } catch (\Throwable $e) {
             return redirect()->to(site_url('sales/orders/' . $id))->with('error', $e->getMessage());
         }

@@ -57,7 +57,7 @@ class SalesOrderApprovalService
             $approvalLevel = strtoupper(trim((string) ($so['approval_level'] ?? 'MANAGER_SO')));
             $role = strtolower(trim($actorRole !== '' ? $actorRole : (string) (session()->get('role_code') ?? '')));
 
-            // Sinkronisasi guard permission d1.so.approve_direksi (Direksi) vs d1.so.approve (Manager SO)
+            // Sinkronisasi guard permission d1.so.approve_direksi (Direksi) vs d1.so.approve (Manager Sales)
             if ($approvalLevel === 'DIREKSI' && $role !== 'manajemen') {
                 throw DomainValidationException::forbidden(
                     'VAL-029',

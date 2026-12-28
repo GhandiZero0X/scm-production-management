@@ -176,7 +176,7 @@ class SalesOrderApiController extends BaseController
     }
 
     /**
-     * API Tambahan: antrean approval Manager SO.
+     * API Tambahan: antrean approval Manager Sales.
      *
      * Isi sama dengan SoApprovalController::index() web, yaitu SO
      * berstatus Submitted dan Pending Approval. Query opsional: q,
@@ -304,7 +304,7 @@ class SalesOrderApiController extends BaseController
     }
 
     /**
-     * API Antrean Approval Retur Manager SO.
+     * API Antrean Approval Retur Manager Sales.
      *
      * Isi sama dengan SalesReturnController::approvalQueue() web,
      * yaitu retur berstatus Verified Defect.
@@ -324,7 +324,7 @@ class SalesOrderApiController extends BaseController
     }
 
     /**
-     * API Approve Retur Verified Defect oleh Manager SO.
+     * API Approve Retur Verified Defect oleh Manager Sales.
      *
      * Memakai SalesReturnService yang sama dengan web. Header
      * Idempotency-Key wajib, actor dari session.
@@ -407,7 +407,7 @@ class SalesOrderApiController extends BaseController
         if ($decision === 'REVISE' && $notes === '') {
             throw DomainValidationException::unprocessable(
                 'VAL-045',
-                'Catatan revisi Manager SO wajib diisi saat mengembalikan pesanan ke Draft.',
+                'Catatan revisi Manager Sales wajib diisi saat mengembalikan pesanan ke Draft.',
                 ['notes' => ['Catatan revisi wajib diisi.']]
             );
         }

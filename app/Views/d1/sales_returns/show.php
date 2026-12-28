@@ -1,7 +1,7 @@
 <?php
-$ret   = $ret ?? [];
-$items = $items ?? [];
-$st    = (string) ($ret['status'] ?? 'Pending QC');
+$ret       = $ret ?? [];
+$items     = $items ?? [];
+$st        = (string) ($ret['status'] ?? 'Pending QC');
 $chipClass = match ($st) {
     'Approved', 'Completed' => 'jfn-chip-green',
     'Cancelled'             => 'jfn-chip-red',
@@ -17,11 +17,14 @@ if ($rcvSnap !== '' && $subAt !== '') {
     $rcvDt = \App\Libraries\AppClock::parseWib($rcvSnap);
     $subDt = \App\Libraries\AppClock::parseWib($subAt);
     if ($rcvDt !== null && $subDt !== null && $subDt->getTimestamp() >= $rcvDt->getTimestamp()) {
-        $totalMins = (int) floor(($subDt->getTimestamp() - $rcvDt->getTimestamp()) / 60);
-        $days = intdiv($totalMins, 1440);
-        $hrs  = intdiv($totalMins % 1440, 60);
-        $mins = $totalMins % 60;
-        $elapsedText = ($days > 0 ? "{$days} hari " : '') . "{$hrs} jam {$mins} menit";
+        $totalMins   = (int) floor(($subDt->getTimestamp() - $rcvDt->getTimestamp()) / 60);
+        $days        = intdiv($totalMins, 1440);
+        $hrs         = intdiv($totalMins % 1440, 60);
+        $mins        = $totalMins % 60;
+        $unitDays    = lang('Sales.returns.unit_days');
+        $unitHours   = lang('Sales.returns.unit_hours');
+        $unitMinutes = lang('Sales.returns.unit_minutes');
+        $elapsedText = ($days > 0 ? "{$days} {$unitDays} " : '') . "{$hrs} {$unitHours} {$mins} {$unitMinutes}";
     }
 }
 ?>
@@ -41,7 +44,7 @@ if ($rcvSnap !== '' && $subAt !== '') {
         </a>
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <span class="jfn-doc-pill jfn-doc-ret jfn-mono" style="font-size: 1.35rem; font-weight: 700; padding: 6px 14px; border-radius: 4px;"><?= esc((string) ($ret['return_number'] ?? '-')) ?></span>
-            <span class="jfn-chip <?= $chipClass ?>"><?= esc($st) ?></span>
+            <span class="jfn-chip <?= $chipClass ?>"><?= esc(ui_status_label($st)) ?></span>
         </div>
     </div>
     <div class="jfn-page-actions">

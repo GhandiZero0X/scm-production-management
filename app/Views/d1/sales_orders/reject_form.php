@@ -1,8 +1,12 @@
 <?php
-$customers   = $customers ?? [];
-$conversions = $conversions ?? [];
-$rejectItems = $rejectItems ?? [];
+$customers    = $customers ?? [];
+$conversions  = $conversions ?? [];
+$rejectItems  = $rejectItems ?? [];
 $selectedCust = (string) old('customer_id', '');
+$rejectI18n   = [
+    'totalBaseTpl' => lang('Sales.so.total_base_reject', ['qty' => '{qty}']),
+    'deleteTitle'  => lang('Sales.so.delete_row_title'),
+];
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
@@ -21,7 +25,7 @@ $selectedCust = (string) old('customer_id', '');
                 <h1 class="jfn-h1"><?= esc(lang('Sales.so.reject_title')) ?></h1>
                 <span class="jfn-chip jfn-chip-amber">SO-REJ</span>
             </div>
-            <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Admin.pricing.reject_subtitle')) ?></p>
+            <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Sales.so.reject_subtitle')) ?></p>
         </div>
     </div>
 
@@ -32,36 +36,36 @@ $selectedCust = (string) old('customer_id', '');
             <div class="jfn-card-header">
                 <h2 class="jfn-section-title">
                     <span class="jfn-step-num" aria-hidden="true">1</span>
-                    <span>Informasi Header SO Reject</span>
+                    <span><?= esc(lang('Sales.so.sec1_reject_header')) ?></span>
                 </h2>
             </div>
 
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label jfn-label">No. Dokumen</label>
+                    <label class="form-label jfn-label"><?= esc(lang('Sales.so.col_doc_number')) ?></label>
                     <div class="jfn-so-lock-field">
                         <span class="jfn-doc-pill jfn-doc-so">SO-REJ-<?= currentPeriodYmWib() ?>-00xx</span>
-                        <span class="jfn-caption">Otomatis</span>
+                        <span class="jfn-caption"><?= esc(lang('Sales.so.auto_label')) ?></span>
                     </div>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label jfn-label jfn-required">Tanggal SO</label>
+                    <label class="form-label jfn-label jfn-required"><?= esc(lang('Sales.so.col_date')) ?></label>
                     <input type="date" name="so_date" class="form-control" value="<?= esc((string) old('so_date', todayWib())) ?>" required>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label jfn-label">Tipe SO</label>
+                    <label class="form-label jfn-label"><?= esc(lang('Sales.so.col_type')) ?></label>
                     <div class="jfn-so-lock-field">
-                        <span class="jfn-chip jfn-chip-amber">REJECT (WH-DEFECT)</span>
+                        <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Sales.so.type_reject_badge')) ?></span>
                     </div>
                 </div>
 
                 <div class="col-md-4">
                     <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label class="form-label jfn-label jfn-required mb-0">Customer</label>
+                        <label class="form-label jfn-label jfn-required mb-0"><?= esc(lang('Sales.so.col_customer')) ?></label>
                         <span id="rejCustCodePill" class="jfn-doc-pill jfn-doc-code">CUST</span>
                     </div>
                     <select name="customer_id" id="rejCustomerSelect" class="form-select" required>
-                        <option value="">Pilih Customer...</option>
+                        <option value=""><?= esc(lang('Sales.so.select_customer')) ?></option>
                         <?php foreach ($customers as $c): ?>
                             <option
                                 value="<?= esc((string) $c['id']) ?>"
@@ -75,12 +79,12 @@ $selectedCust = (string) old('customer_id', '');
                     </select>
                 </div>
                 <div class="col-md-5">
-                    <label class="form-label jfn-label">Alamat Pengiriman</label>
-                    <input type="text" id="rejShippingAddress" class="form-control" readonly placeholder="Otomatis mengikuti customer">
+                    <label class="form-label jfn-label"><?= esc(lang('Sales.so.shipping_address')) ?></label>
+                    <input type="text" id="rejShippingAddress" class="form-control" readonly placeholder="<?= esc(lang('Sales.so.shipping_address_auto'), 'attr') ?>">
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label jfn-label">Kontak</label>
-                    <input type="text" id="rejCustomerContact" class="form-control" readonly placeholder="Kontak customer">
+                    <label class="form-label jfn-label"><?= esc(lang('Sales.so.contact_label')) ?></label>
+                    <input type="text" id="rejCustomerContact" class="form-control" readonly placeholder="<?= esc(lang('Sales.so.contact_ph'), 'attr') ?>">
                 </div>
             </div>
         </div>
@@ -90,12 +94,12 @@ $selectedCust = (string) old('customer_id', '');
                 <div>
                     <h2 class="jfn-section-title">
                         <span class="jfn-step-num" aria-hidden="true">2</span>
-                        <span>Detail Item Barang Reject</span>
+                        <span><?= esc(lang('Sales.so.sec2_reject_items')) ?></span>
                     </h2>
-                    <p class="jfn-caption mb-0">Qty pesanan dalam PCS tidak boleh melebihi saldo <code>WH-DEFECT</code> Siap Jual Reject.</p>
+                    <p class="jfn-caption mb-0"><?= esc(lang('Sales.so.sec2_reject_help')) ?></p>
                 </div>
                 <button type="button" id="btnAddRejRow" class="btn-jfn-secondary btn-jfn-sm">
-                    <i class="bi bi-plus-lg"></i> Tambah Item
+                    <i class="bi bi-plus-lg"></i> <?= esc(lang('Sales.so.add_item_btn')) ?>
                 </button>
             </div>
 
@@ -103,13 +107,13 @@ $selectedCust = (string) old('customer_id', '');
                 <table class="jfn-table">
                     <thead>
                         <tr>
-                            <th>Item FG Reject *</th>
-                            <th>Satuan Jual *</th>
-                            <th class="jfn-num">Stok WH-DEFECT</th>
-                            <th class="jfn-num">Qty *</th>
-                            <th class="jfn-num">Harga Reject / Unit</th>
-                            <th class="jfn-num">Subtotal</th>
-                            <th class="text-center">Hapus</th>
+                            <th><?= esc(lang('Sales.so.th_item_reject')) ?></th>
+                            <th><?= esc(lang('Sales.so.th_unit_sales')) ?></th>
+                            <th class="jfn-num"><?= esc(lang('Sales.so.th_stock_defect')) ?></th>
+                            <th class="jfn-num"><?= esc(lang('Sales.so.th_qty')) ?></th>
+                            <th class="jfn-num"><?= esc(lang('Sales.so.th_reject_price_unit')) ?></th>
+                            <th class="jfn-num"><?= esc(lang('Sales.so.th_subtotal')) ?></th>
+                            <th class="text-center"><?= esc(lang('Sales.so.th_delete')) ?></th>
                         </tr>
                     </thead>
                     <tbody id="rejItemsBody"></tbody>
@@ -118,12 +122,12 @@ $selectedCust = (string) old('customer_id', '');
 
             <div class="row g-3 mt-2 align-items-center">
                 <div class="col-md-7">
-                    <span id="rejTotalBasePill" class="jfn-so-unit-pill">Total Ekuivalen Dasar: 0 PCS (WH-DEFECT)</span>
+                    <span id="rejTotalBasePill" class="jfn-so-unit-pill"><?= esc(lang('Sales.so.total_base_reject', ['qty' => '0'])) ?></span>
                 </div>
                 <div class="col-md-5">
                     <div class="jfn-so-totals-box">
                         <div class="jfn-so-totals-row is-grand">
-                            <span>Total Tagihan SO-REJ</span>
+                            <span><?= esc(lang('Sales.so.grand_total_reject')) ?></span>
                             <span id="rejGrandTotal" class="jfn-mono fs-5">Rp 0</span>
                         </div>
                     </div>
@@ -131,9 +135,9 @@ $selectedCust = (string) old('customer_id', '');
             </div>
 
             <div class="jfn-card-footer">
-                <a href="<?= site_url('sales/orders') ?>" class="btn-jfn-ghost">Batal</a>
-                <button type="submit" name="submit_action" value="draft" class="btn-jfn-secondary">Simpan Draft</button>
-                <button type="submit" id="btnSubmitRej" name="submit_action" value="submit" class="btn-jfn-primary">Simpan &amp; Ajukan SO-REJ</button>
+                <a href="<?= site_url('sales/orders') ?>" class="btn-jfn-ghost"><?= esc(lang('Sales.so.cancel_btn')) ?></a>
+                <button type="submit" name="submit_action" value="draft" class="btn-jfn-secondary"><?= esc(lang('Sales.so.save_draft_btn')) ?></button>
+                <button type="submit" id="btnSubmitRej" name="submit_action" value="submit" class="btn-jfn-primary"><?= esc(lang('Sales.so.save_submit_reject_btn')) ?></button>
             </div>
         </div>
     </form>
@@ -143,6 +147,7 @@ $selectedCust = (string) old('customer_id', '');
 <?php $this->section('scripts'); ?>
 <script>
     (function() {
+        const I18N = <?= json_encode($rejectI18n, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
         const root = document.getElementById('soRejectFormRoot');
         if (!root) return;
 
@@ -199,7 +204,7 @@ $selectedCust = (string) old('customer_id', '');
                 grandBase += qtyBase;
             });
 
-            document.getElementById('rejTotalBasePill').textContent = `Total Ekuivalen Dasar: ${formatQty(grandBase)} PCS (WH-DEFECT)`;
+            document.getElementById('rejTotalBasePill').textContent = I18N.totalBaseTpl.replace('{qty}', formatQty(grandBase));
             document.getElementById('rejGrandTotal').textContent = formatRp(grandTotal);
             document.getElementById('btnSubmitRej').disabled = hasOverStock;
         };
@@ -226,7 +231,7 @@ $selectedCust = (string) old('customer_id', '');
             <td class="jfn-num jfn-mono js-rej-price">Rp 0</td>
             <td class="jfn-num fw-bold jfn-mono js-rej-subtotal">Rp 0</td>
             <td class="text-center">
-                <button type="button" class="btn-jfn-ghost btn-jfn-sm text-danger js-rej-del"><i class="bi bi-trash"></i></button>
+                <button type="button" class="btn-jfn-ghost btn-jfn-sm text-danger js-rej-del" title="${I18N.deleteTitle}"><i class="bi bi-trash"></i></button>
             </td>
         `;
             tbody.appendChild(tr);

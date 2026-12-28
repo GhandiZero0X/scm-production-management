@@ -302,7 +302,7 @@ $fmtRp              = static fn(float $v): string => 'Rp ' . number_format($v, 0
 
                         <div>
                             <label class="form-label jfn-label"><?= esc(lang('Admin.customers.change_type_label')) ?> <span class="text-danger">*</span></label>
-                            <div class="btn-group w-100" role="group" aria-label="<?= esc(lang('Admin.customers.aria_limit_type'), 'attr') ?>">
+                            <div class="btn-group w-100 jfn-mode-toggle" role="group" aria-label="<?= esc(lang('Admin.customers.aria_limit_type'), 'attr') ?>">
                                 <input type="radio" class="btn-check" name="limit_mode" id="modePermanen" value="permanen"
                                        <?= $defaultType === 'permanen' ? 'checked' : '' ?>
                                        <?= $canEditCredit ? '' : 'disabled' ?>>
@@ -321,9 +321,9 @@ $fmtRp              = static fn(float $v): string => 'Rp ' . number_format($v, 0
                         <div id="fieldsPermanen" class="<?= $defaultType === 'permanen' ? '' : 'd-none' ?> d-flex flex-column gap-3">
                             <div>
                                 <label for="cl_credit_limit" class="form-label jfn-label"><?= esc(lang('Admin.customers.new_normal_limit_label')) ?> <span class="text-danger">*</span></label>
-                                <input type="number" step="0.01" min="0" id="cl_credit_limit" name="credit_limit" class="form-control jfn-num"
+                                <input type="text" inputmode="numeric" id="cl_credit_limit" name="credit_limit" class="form-control jfn-num js-rupiah-input"
                                        data-orig-required="1"
-                                       value="<?= esc((string) old('credit_limit', number_format($normalCreditLimit, 2, '.', ''))) ?>"
+                                       value="<?= esc((string) old('credit_limit', number_format($normalCreditLimit, 0, ',', '.'))) ?>"
                                        <?= $defaultType === 'permanen' ? 'required' : 'disabled' ?>>
                             </div>
                             <div>
@@ -348,9 +348,9 @@ $fmtRp              = static fn(float $v): string => 'Rp ' . number_format($v, 0
                             <?php endif; ?>
                             <div>
                                 <label for="tmp_credit_limit" class="form-label jfn-label"><?= esc(lang('Admin.customers.temp_amount_label')) ?> <span class="text-danger">*</span></label>
-                                <input type="number" step="0.01" min="0" id="tmp_credit_limit" name="temp_credit_limit" class="form-control jfn-num"
+                                <input type="text" inputmode="numeric" id="tmp_credit_limit" name="temp_credit_limit" class="form-control jfn-num js-rupiah-input"
                                        data-orig-required="1"
-                                       value="<?= esc((string) old('temp_credit_limit', $tempCreditLimit !== null ? number_format($tempCreditLimit, 2, '.', '') : '')) ?>"
+                                       value="<?= esc((string) old('temp_credit_limit', $tempCreditLimit !== null ? number_format($tempCreditLimit, 0, ',', '.') : '')) ?>"
                                        placeholder="<?= esc(lang('Admin.customers.ph_temp_amount', ['amount' => $fmtRp($normalCreditLimit)]), 'attr') ?>"
                                        <?= $defaultType === 'sementara' ? 'required' : 'disabled' ?>>
                             </div>
@@ -417,6 +417,49 @@ $fmtRp              = static fn(float $v): string => 'Rp ' . number_format($v, 0
             container.querySelectorAll('input, textarea, select').forEach((el) => {
                 el.disabled = !enabled;
                 el.required = enabled && el.dataset.origRequired === '1';
+            });
+        }
+
+        // Auto-format nominal Rupiah dengan titik pemisah ribuan saat mengetik
+        function formatRupiahDots(raw) {
+            const digits = String(raw || '').replace(/\D+/g, '').replace(/^0+(?=\d)/, '');
+            if (digits === '') return '';
+            return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        document.querySelectorAll('.js-rupiah-input').forEach((input) => {
+            const initial = formatRupiahDots(input.value);
+            input.value = initial === '' ? '0' : initial;
+            input.addEventListener('focus', () => {
+                if (input.value === '0') {
+                    input.value = '';
+                }
+            });
+            input.addEventListener('input', () => {
+                const start = input.selectionStart || 0;
+                const oldLen = input.value.length;
+                input.value = formatRupiahDots(input.value);
+                const diff = input.value.length - oldLen;
+                const pos = Math.max(0, start + diff);
+                try {
+                    input.setSelectionRange(pos, pos);
+                } catch (_) {}
+            });
+            input.addEventListener('blur', () => {
+                if (String(input.value || '').trim() === '') {
+                    input.value = '0';
+                }
+            });
+        });
+
+        if (form) {
+            form.addEventListener('submit', () => {
+                form.querySelectorAll('.js-rupiah-input').forEach((input) => {
+                    if (!input.disabled) {
+                        const clean = String(input.value || '').replace(/\D+/g, '').replace(/^0+(?=\d)/, '');
+                        input.value = clean === '' ? '0' : clean;
+                    }
+                });
             });
         }
 

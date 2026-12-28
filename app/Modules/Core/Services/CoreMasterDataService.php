@@ -277,7 +277,7 @@ class CoreMasterDataService
     }
 
     /**
-     * Ubah batas kredit (credit_limit) customer — khusus Manager SO dan Direksi/Pimpinan.
+     * Ubah batas kredit (credit_limit) customer — khusus Manager Sales dan Direksi/Pimpinan.
      *
      * @param array<string, mixed>      $input
      * @param array<string, mixed>|null $actor
@@ -286,8 +286,7 @@ class CoreMasterDataService
     {
         $roleCode = strtolower(trim((string) ($actor['role_code'] ?? session()->get('role_code') ?? '')));
         if (! in_array($roleCode, ['manajemen'], true)) {
-            throw \Modules\Core\Exceptions\UnauthorizedActionException::forbidden(
-                'VAL-029',
+            throw new \Modules\Core\Exceptions\UnauthorizedActionException(
                 'Hanya Direksi/Manajemen Pimpinan yang berhak mengubah batas kredit customer.'
             );
         }
@@ -297,7 +296,13 @@ class CoreMasterDataService
             throw DomainValidationException::notFound('VAL-004', 'Data customer tidak ditemukan.');
         }
 
-        $rawLimit = str_replace([',', ' '], ['.', ''], trim((string) ($input['credit_limit'] ?? '')));
+        $rawLimit = str_replace(' ', '', trim((string) ($input['credit_limit'] ?? '')));
+        if (str_contains($rawLimit, ',')) {
+            $rawLimit = str_replace('.', '', $rawLimit);
+            $rawLimit = str_replace(',', '.', $rawLimit);
+        } elseif (preg_match('/^\d{1,3}(\.\d{3})+$/', $rawLimit) === 1) {
+            $rawLimit = str_replace('.', '', $rawLimit);
+        }
         if ($rawLimit === '' || ! is_numeric($rawLimit) || bccomp($rawLimit, '0.00', 2) < 0) {
             throw DomainValidationException::unprocessable('VAL-002', 'Batas kredit harus berupa angka >= 0.');
         }

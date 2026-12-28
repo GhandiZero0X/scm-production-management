@@ -142,7 +142,7 @@ class NotificationService
             }
             $soWait = $countQuery("SELECT COUNT(*) AS cnt FROM sales_orders WHERE status IN ('Submitted', 'Pending Approval')");
             if ($soWait > 0) {
-                $add('SO Menunggu Persetujuan', "{$soWait} Sales Order menunggu persetujuan Manager SO.", 'amber', 'reports/so-status');
+                $add('SO Menunggu Persetujuan', "{$soWait} Sales Order menunggu persetujuan Manager Sales.", 'amber', 'reports/so-status');
             }
         }
 
