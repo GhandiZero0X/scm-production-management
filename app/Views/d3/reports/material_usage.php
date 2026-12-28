@@ -52,7 +52,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
   </div>
 </div>
 
-<div class="d3-kpi-grid">
+<div class="d3-kpi-grid<?= ! empty($canViewFinancials) ? ' d3-kpi-grid--5' : '' ?>">
   <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => lang('Production.reports.mat_kpi_rows'), 'value' => lang('Production.reports.mat_kpi_rows_val', ['count' => ($kpis['total_rows'] ?? 0)]), 'caption' => '', 'tone' => 'blue']) ?></div>
   <?php if (! empty($canViewFinancials)): ?><div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => lang('Production.reports.mat_kpi_rm'), 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_rm_cost'] ?? 0), 'caption' => lang('Production.reports.mat_kpi_rm_cap'), 'tone' => 'gold']) ?></div>
   <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => lang('Production.reports.mat_kpi_qc'), 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_qc_cost'] ?? 0), 'caption' => lang('Production.reports.mat_kpi_qc_cap'), 'tone' => 'blue']) ?></div>
