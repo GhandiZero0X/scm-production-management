@@ -51,7 +51,7 @@ class D3DashboardController extends BaseController
         $dashboard = FinancialVisibility::sanitize(Services::d3Dashboard()->getProductionDashboardData($period, $soLimit));
 
         return view('dashboard/production', [
-            'title'       => 'Dashboard - PT Jatim Food Nusantara',
+            'title'       => lang('Production.dashboard.crumb_dashboard') . ' - PT Jatim Food Nusantara',
             'userName'    => session()->get('full_name') ?? 'Budi Produksi',
             'roleCode'    => (string) (session()->get('role_code') ?? 'production'),
             'userRole'    => session()->get('role_name') ?: 'Production Staff',
@@ -69,8 +69,8 @@ class D3DashboardController extends BaseController
             'canViewFinancials' => FinancialVisibility::canViewCurrent(),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
-                ['label' => 'Utama', 'url' => site_url('dashboard/production')],
-                ['label' => 'Dashboard', 'url' => null],
+                ['label' => lang('Production.dashboard.crumb_main'), 'url' => site_url('dashboard/production')],
+                ['label' => lang('Production.dashboard.crumb_dashboard'), 'url' => null],
             ],
         ]);
     }

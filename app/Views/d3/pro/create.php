@@ -279,6 +279,41 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
+<script>
+window.D3_PRO_I18N = <?= json_encode([
+    'pick_fg_for_bom'  => lang('Production.pro.js_pick_fg_for_bom'),
+    'no_bom_for_fg'    => lang('Production.pro.js_no_bom_for_fg'),
+    'bom_active_sfx'   => lang('Production.pro.js_bom_active_sfx'),
+    'bom_inact_sfx'    => lang('Production.pro.js_bom_inact_sfx'),
+    'bom_exc_tpl'      => lang('Production.pro.js_bom_exc_tpl'),
+    'bom_exc_def'      => lang('Production.pro.js_bom_exc_def'),
+    'bom_exc_nodef'    => lang('Production.pro.js_bom_exc_nodef'),
+    'so_hint_consol'   => lang('Production.pro.js_so_hint_consol'),
+    'so_hint_single'   => lang('Production.pro.js_so_hint_single'),
+    'bom_unavailable'  => lang('Production.pro.js_bom_unavailable'),
+    'pick_one_ret'     => lang('Production.pro.js_pick_one_ret'),
+    'single_one_so'    => lang('Production.pro.js_single_one_so'),
+    'consol_min_two'   => lang('Production.pro.js_consol_min_two'),
+    'dup_prio'         => lang('Production.pro.js_dup_prio'),
+    'confirm_part_t'   => lang('Production.pro.js_confirm_part_t'),
+    'confirm_part_m'   => lang('Production.pro.js_confirm_part_m'),
+    'confirm_part_ok'  => lang('Production.pro.js_confirm_part_ok'),
+    'confirm_new_t'    => lang('Production.pro.js_confirm_new_t'),
+    'confirm_new_m'    => lang('Production.pro.js_confirm_new_m'),
+    'confirm_new_ok'   => lang('Production.pro.js_confirm_new_ok'),
+    'part_item'        => lang('Production.pro.js_part_item'),
+    'doc_fallback'     => lang('Production.pro.js_doc_fallback'),
+    'not_selected'     => lang('Production.pro.js_not_selected'),
+    'fg_not_picked'    => lang('Production.pro.js_fg_not_picked'),
+    'docs_not_picked'  => lang('Production.pro.js_docs_not_picked'),
+    'part_warn_pfx'    => lang('Production.pro.js_part_warn_pfx'),
+    'inact_reason_req' => lang('Production.pro.js_inact_reason_req'),
+    'type_tunggal'     => lang('Production.pro.js_type_tunggal'),
+    'type_konsolidasi' => lang('Production.pro.js_type_konsolidasi'),
+    'type_retur'       => lang('Production.pro.js_type_retur'),
+    'part_short'       => lang('Production.pro.js_part_short'),
+], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+</script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-format.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-forms.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-pro-create.js') ?>"></script>

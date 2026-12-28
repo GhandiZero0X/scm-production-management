@@ -35,8 +35,13 @@
     }
     function refreshProSummary() {
       if (!summary) return;
+      var proI18n = window.D3_PRO_I18N || {};
       var typeInput = document.getElementById('proTypeInput');
-      var typeLabels = { TUNGGAL: 'PRO Tunggal', KONSOLIDASI: 'PRO Konsolidasi', TAMBAHAN_RETUR: 'PRO Tambahan Retur' };
+      var typeLabels = {
+        TUNGGAL: proI18n.type_tunggal || 'PRO Tunggal',
+        KONSOLIDASI: proI18n.type_konsolidasi || 'PRO Konsolidasi',
+        TAMBAHAN_RETUR: proI18n.type_retur || 'PRO Tambahan Retur'
+      };
       var fg = document.getElementById('item_fg_id');
       var fgLabel = fg && fg.selectedIndex >= 0 ? fg.options[fg.selectedIndex].textContent.trim() : '-';
       var versionSelect = document.getElementById('bom_header_id');
@@ -53,28 +58,31 @@
         var row = box.closest('tr');
         if (!row) return;
         var pill = row.querySelector('.jfn-doc-pill');
-        var docLabel = pill ? pill.textContent.trim() : 'Dokumen';
+        var docLabel = pill ? pill.textContent.trim() : (proI18n.doc_fallback || 'Dokumen');
         var qty = row.querySelector('.so-qty, .ret-qty');
         var val = qty ? parseFloat(qty.value || '0') : 0;
         var rem = qty ? parseFloat(qty.dataset.qtyRemaining || '0') : 0;
         checked.push(docLabel + ' (' + (qty ? qty.value : '0') + ' pcs)');
         if (rem > 0 && Number.isFinite(val) && val > 0 && val < rem) {
-          partialMsgs.push(docLabel + ' hanya ' + val.toLocaleString('id-ID') + ' dari ' + rem.toLocaleString('id-ID') + ' pcs');
+          partialMsgs.push((proI18n.part_short || '{doc} hanya {qty} dari {rem} pcs')
+            .replace('{doc}', docLabel)
+            .replace('{qty}', val.toLocaleString('id-ID'))
+            .replace('{rem}', rem.toLocaleString('id-ID')));
         }
       });
       summary.querySelector('[data-presave="type"]').textContent = typeLabels[typeInput ? typeInput.value : ''] || '-';
       summary.querySelector('[data-presave="product"]').textContent = fgLabel || '-';
       summary.querySelector('[data-presave="version"]').textContent = versionLabel || '-';
-      summary.querySelector('[data-presave="docs"]').textContent = checked.length ? checked.join(', ') : 'Belum dipilih';
+      summary.querySelector('[data-presave="docs"]').textContent = checked.length ? checked.join(', ') : (proI18n.not_selected || 'Belum dipilih');
       summary.querySelector('[data-presave="target"]').textContent = text('totalTargetLabel');
       var warning = summary.querySelector('[data-presave="warning"]');
       var messages = [];
-      if (!fg || !fg.value) messages.push('Produk Jadi belum dipilih.');
-      if (!checked.length) messages.push('Dokumen SO atau Retur belum dipilih.');
-      if (partialMsgs.length) messages.push('Periksa qty target (lebih kecil dari sisa): ' + partialMsgs.join(', ') + '.');
+      if (!fg || !fg.value) messages.push(proI18n.fg_not_picked || 'Produk Jadi belum dipilih.');
+      if (!checked.length) messages.push(proI18n.docs_not_picked || 'Dokumen SO atau Retur belum dipilih.');
+      if (partialMsgs.length) messages.push((proI18n.part_warn_pfx || 'Periksa qty target (lebih kecil dari sisa): {items}.').replace('{items}', partialMsgs.join(', ')));
       var exceptionBox = document.getElementById('bomExceptionBox');
       if (exceptionBox && !exceptionBox.classList.contains('d-none')) {
-        messages.push('Versi BOM Nonaktif dipakai khusus PRO ini, alasan wajib diisi.');
+        messages.push(proI18n.inact_reason_req || 'Versi BOM Nonaktif dipakai khusus PRO ini, alasan wajib diisi.');
       }
       warning.textContent = messages.join(' ');
       warning.hidden = messages.length === 0;

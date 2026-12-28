@@ -5,6 +5,7 @@
   const tbody = document.getElementById('rmItemsBody');
   const oldWoId = parseInt(document.getElementById('spbbLjtForm')?.dataset.oldWoId || '0', 10);
   const oldQtyByItem = JSON.parse(document.getElementById('spbbOldItems')?.textContent || '{}');
+  const spbbI18n = window.D3_SPBB_I18N || {};
 
   const recalc = () => {
     tbody.querySelectorAll('tr').forEach(tr => {
@@ -30,17 +31,17 @@
     if (!opt || !opt.value) {
       parentIdInp.value = '';
       parentDisp.value = '-';
-      emptyRow('Pilih WO dulu.');
+      emptyRow(spbbI18n.pick_wo || 'Pilih WO dulu.');
       recalc();
       return;
     }
     parentIdInp.value = opt.dataset.parentId || '';
-    parentDisp.value = opt.dataset.parentNo || 'Belum ada SPBB Awal';
+    parentDisp.value = opt.dataset.parentNo || (spbbI18n.no_parent || 'Belum ada SPBB Awal');
 
     let items = [];
     try { items = JSON.parse(opt.dataset.items || '[]'); } catch (e) {}
     if (!Array.isArray(items) || !items.length) {
-      emptyRow('Tidak ada bahan baku atau Perlengkapan QC pada BOM WO ini.');
+      emptyRow(spbbI18n.no_bom_items || 'Tidak ada bahan baku atau Perlengkapan QC pada BOM WO ini.');
       recalc();
       return;
     }
@@ -60,14 +61,18 @@
       caption.className = 'jfn-caption';
       const fmtQty = (v) => Number(v || 0).toLocaleString('id-ID', { maximumFractionDigits: 4 });
       caption.textContent = isQc
-        ? 'Standar ' + fmtQty(it.qty_standard ?? it.qty_recipe) + ' ' + String(it.usage_basis_label || '') + ', cadangan sisa ' + fmtQty(it.qty_reserve_remaining) + ', sisa alokasi ' + fmtQty(it.qty_allocation_remaining)
-        : 'Cadangan sisa ' + fmtQty(it.qty_reserve_remaining);
+        ? (spbbI18n.std_prefix || 'Standar {qty} {basis}, cadangan sisa {res}, sisa alokasi {alloc}')
+            .replace('{qty}', fmtQty(it.qty_standard ?? it.qty_recipe))
+            .replace('{basis}', String(it.usage_basis_label || ''))
+            .replace('{res}', fmtQty(it.qty_reserve_remaining))
+            .replace('{alloc}', fmtQty(it.qty_allocation_remaining))
+        : (spbbI18n.res_left || 'Cadangan sisa {res}').replace('{res}', fmtQty(it.qty_reserve_remaining));
       itemTd.appendChild(caption);
 
       const typeTd = document.createElement('td');
       const typeChip = document.createElement('span');
       typeChip.className = 'jfn-chip ' + (isQc ? 'jfn-chip-indigo' : 'jfn-chip-amber');
-      typeChip.textContent = isQc ? 'Perlengkapan QC' : 'Bahan Baku';
+      typeChip.textContent = isQc ? (spbbI18n.qc_type || 'Perlengkapan QC') : (spbbI18n.rm_type || 'Bahan Baku');
       typeTd.appendChild(typeChip);
 
       const unitTd = document.createElement('td');
@@ -88,10 +93,10 @@
       }
       qty.className = 'form-control form-control-sm text-end rm-qty';
       qty.name = 'items[' + idx + '][qty_required]';
-      qty.setAttribute('aria-label', 'Qty tambahan ' + String(it.item_name || ''));
+      qty.setAttribute('aria-label', (spbbI18n.qty_extra_aria || 'Qty tambahan {item}').replace('{item}', String(it.item_name || '')));
       const canRequest = it.can_request_spbb_lanjutan !== false && it.can_request_spbb_lanjutan !== 0 && it.can_request_spbb_lanjutan !== '0';
       qty.disabled = !canRequest;
-      qty.title = canRequest ? '' : 'Cadangan item ini masih tersisa.';
+      qty.title = canRequest ? '' : (spbbI18n.res_remain_ttl || 'Cadangan item ini masih tersisa.');
       qty.value = canRequest && String(opt.value) === String(oldWoId) ? (oldQtyByItem[String(it.item_id || '')] ?? '0') : '0';
       qty.addEventListener('input', recalc);
       qtyTd.appendChild(qty);

@@ -3,7 +3,7 @@ $charts = is_array($charts ?? null) ? $charts : [];
 $trend = $charts['production_trend'] ?? ['rows' => [], 'max' => '0', 'total_target' => '0', 'total_result' => '0'];
 $hppRows = $charts['hpp_by_product'] ?? [];
 $bomStatus = $charts['bom_status'] ?? ['segments' => [], 'total' => 0];
-$period = $charts['period'] ?? ['key' => 'month', 'label' => 'Bulan Ini', 'range_label' => ''];
+$period = $charts['period'] ?? ['key' => 'month', 'label' => lang('Production.dashboard.period_month'), 'range_label' => ''];
 $fmtRp = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 0, ',', '.');
 $maxHpp = 1.0;
 foreach ($hppRows as $row) {

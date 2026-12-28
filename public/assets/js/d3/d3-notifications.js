@@ -147,13 +147,14 @@
   }
 
   function toastBadge(event) {
-    if (event.type === 'so_approved') return 'SO Baru';
-    if (event.type === 'spbb_posted') return 'SPBB Diserahkan';
-    if (event.type === 'qc_pass') return 'QC Lulus';
-    if (event.type === 'qc_fail') return 'QC Tidak Lulus';
-    if (event.type === 'pending_material') return 'Menunggu Bahan';
-    if (event.type === 'spbb_lanjutan') return 'SPBB Lanjutan';
-    return 'Notifikasi';
+    var d3t = getNotifI18n().d3_toast || {};
+    if (event.type === 'so_approved') return d3t.so_approved || 'SO Baru';
+    if (event.type === 'spbb_posted') return d3t.spbb_posted || 'SPBB Diserahkan';
+    if (event.type === 'qc_pass') return d3t.qc_pass || 'QC Lulus';
+    if (event.type === 'qc_fail') return d3t.qc_fail || 'QC Tidak Lulus';
+    if (event.type === 'pending_material') return d3t.pending_material || 'Menunggu Bahan';
+    if (event.type === 'spbb_lanjutan') return d3t.spbb_lanjutan || 'SPBB Lanjutan';
+    return d3t.default || 'Notifikasi';
   }
 
   function injectStyles() {

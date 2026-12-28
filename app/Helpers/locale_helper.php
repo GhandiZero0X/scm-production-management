@@ -178,6 +178,15 @@ if (! function_exists('ui_js_i18n')) {
                 'manual_close'       => lang('Common.notifications.manual_close'),
                 'sec_short'          => lang('Common.time.sec_short'),
                 'new_queue'          => lang('Common.notifications.new_queue'),
+                'd3_toast'           => [
+                    'so_approved'      => lang('Production.notifications.toast_so_approved'),
+                    'spbb_posted'      => lang('Production.notifications.toast_spbb_posted'),
+                    'qc_pass'          => lang('Production.notifications.toast_qc_pass'),
+                    'qc_fail'          => lang('Production.notifications.toast_qc_fail'),
+                    'pending_material' => lang('Production.notifications.toast_pending_mat'),
+                    'spbb_lanjutan'    => lang('Production.notifications.toast_spbb_lanjutan'),
+                    'default'          => lang('Production.notifications.toast_default'),
+                ],
             ],
             'theme'                     => [
                 'active_prefix'  => lang('Common.settings.active_prefix'),
