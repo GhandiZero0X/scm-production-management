@@ -2,6 +2,12 @@
 
 <?= $this->section('content') ?>
 <?php
+/**
+ * @var array<string, mixed> $kpi
+ * @var array<string, mixed> $summary
+ * @var list<array<string, mixed>> $urgentSos
+ * @var list<array<string, mixed>> $pendingReturns
+ */
 $fmtRp = static fn(float|int $n): string => 'Rp ' . number_format((float) $n, 0, ',', '.');
 
 $kpi              = $kpi ?? [];
