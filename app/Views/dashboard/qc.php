@@ -4,19 +4,30 @@
  * Lokasi: app/Views/dashboard/qc.php
  */
 
+$isEn = ui_locale() === 'en';
+$decSep = $isEn ? '.' : ',';
+$thoSep = $isEn ? ',' : '.';
+$defaultPeriod = lang('QualityLogistics.dashboard.qc_months.12') . ' 2026';
+
 $kpis = array_merge([
-    'wo_line_today'    => '18 Dokumen',
-    'wo_line_sub'      => 'WO L1, L2 & L3 Aktif',
-    'fpy_rate'         => '91,4%',
-    'fpy_sub'          => '16.450 / 18.000 PCS Lolos',
-    'hold_recheck'     => '4 Dokumen',
-    'hold_recheck_sub' => '2 Hold IR • 2 Cek Ulang WO',
-    'reject_qty'       => '840 PCS',
-    'reject_sub'       => '600 Siap Jual Reject • 240 Disposisi',
+    'wo_line_today'    => lang('QualityLogistics.dashboard.qc_kpi_wo_today_val', ['count' => '18']),
+    'wo_line_sub'      => lang('QualityLogistics.dashboard.qc_kpi_wo_today_sub', ['count' => '3']),
+    'fpy_rate'         => number_format(91.4, 1, $decSep, $thoSep) . '%',
+    'fpy_sub'          => lang('QualityLogistics.dashboard.qc_kpi_fpy_sub_ir', [
+        'acc'  => number_format(16450, 0, $decSep, $thoSep),
+        'insp' => number_format(18000, 0, $decSep, $thoSep),
+    ]),
+    'hold_recheck'     => lang('QualityLogistics.dashboard.qc_kpi_hold_recheck_val', ['count' => '4']),
+    'hold_recheck_sub' => lang('QualityLogistics.dashboard.qc_kpi_hold_recheck_sub', ['hold' => '2', 'recheck' => '2']),
+    'reject_qty'       => number_format(840, 0, $decSep, $thoSep) . ' PCS',
+    'reject_sub'       => lang('QualityLogistics.dashboard.qc_kpi_reject_sub', [
+        'ready'   => number_format(600, 0, $decSep, $thoSep),
+        'pending' => number_format(240, 0, $decSep, $thoSep),
+    ]),
 ], is_array($kpis ?? null) ? $kpis : []);
 
 $donut = array_merge([
-    'period_label' => 'Desember 2026',
+    'period_label' => $defaultPeriod,
     'total_docs'   => 106,
     'passed_docs'  => 89,
     'passed_pct'   => 84,
@@ -29,31 +40,31 @@ $donut = array_merge([
 $defects = array_merge([
     'total_cases' => 17,
     'items'       => [
-        ['label' => 'Kadar Air >2%', 'pct' => 44, 'color' => '#B91C1C'],
-        ['label' => 'Berat <100g',   'pct' => 31, 'color' => '#E07A15'],
-        ['label' => 'Segel / Label', 'pct' => 25, 'color' => '#334155'],
+        ['label' => lang('QualityLogistics.dashboard.qc_defect_moisture'), 'pct' => 44, 'color' => '#B91C1C'],
+        ['label' => lang('QualityLogistics.dashboard.qc_defect_weight'),   'pct' => 31, 'color' => '#E07A15'],
+        ['label' => lang('QualityLogistics.dashboard.qc_defect_seal'),     'pct' => 25, 'color' => '#334155'],
     ],
 ], is_array($defects ?? null) ? $defects : []);
 
 $queues = $queues ?? [
-    ['label' => '2 Work Order Perlu Inspeksi Ulang (Cek ke-2)', 'url' => site_url('qc/line-inspections?tab=recheck-qci')],
-    ['label' => '2 Dokumen IR Menunggu Penyelesaian Hold', 'url' => site_url('qc/inspection-reports/hold')],
-    ['label' => '3 Retur Pelanggan Menunggu Inspeksi IRR', 'url' => site_url('qc/return-inspections')],
+    ['label' => lang('QualityLogistics.dashboard.qc_queue_recheck', ['count' => '2']), 'url' => site_url('qc/line-inspections?tab=recheck-qci')],
+    ['label' => lang('QualityLogistics.dashboard.qc_queue_hold_ir', ['count' => '2']), 'url' => site_url('qc/inspection-reports/hold')],
+    ['label' => lang('QualityLogistics.dashboard.qc_queue_return_irr', ['count' => '3']), 'url' => site_url('qc/return-inspections')],
 ];
 
 $linePassRates = $linePassRates ?? [
-    ['code' => 'WO L1',  'desc' => 'Penggorengan (Kadar Air & Warna)',              'pct' => 88.0, 'color' => '#F9B115'],
-    ['code' => 'WO L2',  'desc' => 'Pembumbuan (Kerataan & Organoleptik)',          'pct' => 96.0, 'color' => '#15803D'],
-    ['code' => 'WO L3',  'desc' => 'Pengemasan (Segel, Berat & Visual)',            'pct' => 92.5, 'color' => '#15803D'],
-    ['code' => 'IR PRO', 'desc' => 'Produk Jadi (Label & Metal Detector)',          'pct' => 95.0, 'color' => '#15803D'],
-    ['code' => 'IRR',    'desc' => 'Inspeksi Retur Pelanggan (Layak Stok Ulang)',   'pct' => 78.0, 'color' => '#E07A15'],
+    ['code' => 'WO L1',  'desc' => lang('QualityLogistics.dashboard.qc_line_desc_l1'),  'pct' => 88.0, 'color' => '#F9B115'],
+    ['code' => 'WO L2',  'desc' => lang('QualityLogistics.dashboard.qc_line_desc_l2'),  'pct' => 96.0, 'color' => '#15803D'],
+    ['code' => 'WO L3',  'desc' => lang('QualityLogistics.dashboard.qc_line_desc_l3'),  'pct' => 92.5, 'color' => '#15803D'],
+    ['code' => 'IR PRO', 'desc' => lang('QualityLogistics.dashboard.qc_line_desc_ir'),  'pct' => 95.0, 'color' => '#15803D'],
+    ['code' => 'IRR',    'desc' => lang('QualityLogistics.dashboard.qc_line_desc_irr'), 'pct' => 78.0, 'color' => '#E07A15'],
 ];
 
 $summaryStrip = array_merge([
-    'qci'  => '18 Dok',
-    'ir'   => '12 Dok',
-    'irr'  => '5 Dok',
-    'hold' => '4 Dok',
+    'qci'  => lang('QualityLogistics.dashboard.qc_strip_doc_val', ['count' => '18']),
+    'ir'   => lang('QualityLogistics.dashboard.qc_strip_doc_val', ['count' => '12']),
+    'irr'  => lang('QualityLogistics.dashboard.qc_strip_doc_val', ['count' => '5']),
+    'hold' => lang('QualityLogistics.dashboard.qc_strip_doc_val', ['count' => '4']),
 ], is_array($summaryStrip ?? null) ? $summaryStrip : []);
 
 $bootPayload = [
@@ -279,7 +290,7 @@ $failOffset    = -($passDash + $holdDash);
                 <strong class="font-monospace text-dark"><?= esc($lp['code']) ?></strong>
                 <span class="text-muted">• <?= esc($lp['desc']) ?></span>
               </span>
-              <span class="fw-bold text-dark text-nowrap"><?= number_format((float) $lp['pct'], 1, ',', '.') ?>%</span>
+              <span class="fw-bold text-dark text-nowrap"><?= number_format((float) $lp['pct'], 1, $decSep, $thoSep) ?>%</span>
             </div>
             <div class="qcd-progress-track">
               <div class="qcd-progress-fill" style="width: <?= (float) $lp['pct'] ?>%; background: <?= esc($lp['color']) ?>;"></div>
@@ -306,8 +317,10 @@ $failOffset    = -($passDash + $holdDash);
 <?= $this->section('scripts') ?>
 <script>
 window.QC_DASH_I18N = <?= json_encode([
-    'doc_short' => lang('QualityLogistics.dashboard.qc_doc_short'),
-], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+    'doc_short'         => lang('QualityLogistics.dashboard.qc_doc_short'),
+    'trend_wo_subtitle' => lang('QualityLogistics.dashboard.qc_trend_wo_subtitle'),
+    'trend_ir_subtitle' => lang('QualityLogistics.dashboard.qc_trend_ir_subtitle'),
+], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
 </script>
 <script src="<?= base_url('assets/js/qc-dashboard.js') ?>"></script>
 <?= $this->endSection() ?>

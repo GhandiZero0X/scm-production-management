@@ -152,6 +152,22 @@ if (! function_exists('ui_location_name')) {
     }
 }
 
+if (! function_exists('ui_qc_parameter_name')) {
+    function ui_qc_parameter_name(?string $code, ?string $fallback = null): string
+    {
+        $paramCode = strtoupper(trim((string) $code));
+        if ($paramCode !== '') {
+            $key        = 'QualityLogistics.parameters.names.' . $paramCode;
+            $translated = (string) lang($key);
+            if ($translated !== $key) {
+                return $translated;
+            }
+        }
+
+        return (string) ($fallback ?? $paramCode);
+    }
+}
+
 if (! function_exists('ui_js_i18n')) {
     /**
      * @return array<string, mixed>

@@ -160,18 +160,21 @@ class Dashboard extends BaseController
     {
         $db = \Config\Database::connect();
 
-        $nowWib     = \App\Libraries\AppClock::nowWib();
-        $todayDate  = $nowWib->format('Y-m-d');
-        $monthStart = $nowWib->format('Y-m-01');
-        $monthNames = [
-            '01' => 'Januari', '02' => 'Februari', '03' => 'Maret', '04' => 'April',
-            '05' => 'Mei', '06' => 'Juni', '07' => 'Juli', '08' => 'Agustus',
-            '09' => 'September', '10' => 'Oktober', '11' => 'November', '12' => 'Desember',
-        ];
-        $periodLabel = ($monthNames[$nowWib->format('m')] ?? $nowWib->format('M')) . ' ' . $nowWib->format('Y');
+        $nowWib      = \App\Libraries\AppClock::nowWib();
+        $todayDate   = $nowWib->format('Y-m-d');
+        $monthStart  = $nowWib->format('Y-m-01');
+        $monthKey    = 'QualityLogistics.dashboard.qc_months.' . $nowWib->format('m');
+        $monthLabel  = lang($monthKey);
+        if ($monthLabel === $monthKey) {
+            $monthLabel = $nowWib->format('F');
+        }
+        $periodLabel = $monthLabel . ' ' . $nowWib->format('Y');
 
-        $fmtInt = static fn (float|int $v): string => number_format((float) $v, 0, ',', '.');
-        $fmtPct = static fn (float $v): string => number_format($v, 1, ',', '.') . '%';
+        $isEn   = ui_locale() === 'en';
+        $decSep = $isEn ? '.' : ',';
+        $thoSep = $isEn ? ',' : '.';
+        $fmtInt = static fn (float|int $v): string => number_format((float) $v, 0, $decSep, $thoSep);
+        $fmtPct = static fn (float $v): string => number_format($v, 1, $decSep, $thoSep) . '%';
 
         // 1. KPIs
         $qciToday = (int) ($db->query(
@@ -196,7 +199,10 @@ class Dashboard extends BaseController
 
         if ($qtyInsp > 0) {
             $fpyPct = round(($qtyAcc / $qtyInsp) * 100, 1);
-            $fpySub = $fmtInt($qtyAcc) . ' / ' . $fmtInt($qtyInsp) . ' PCS Lolos (IR)';
+            $fpySub = lang('QualityLogistics.dashboard.qc_kpi_fpy_sub_ir', [
+                'acc'  => $fmtInt($qtyAcc),
+                'insp' => $fmtInt($qtyInsp),
+            ]);
         } else {
             $qciAll = $db->query(
                 "SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN result_status = 'LULUS' THEN 1 ELSE 0 END), 0) AS passed FROM wo_qc_inspections"
@@ -204,7 +210,12 @@ class Dashboard extends BaseController
             $qTotal = (int) ($qciAll['total'] ?? 0);
             $qPass  = (int) ($qciAll['passed'] ?? 0);
             $fpyPct = $qTotal > 0 ? round(($qPass / $qTotal) * 100, 1) : 0.0;
-            $fpySub = $qTotal > 0 ? "{$qPass} / {$qTotal} Dok Lulus (QCI)" : 'Belum ada data inspeksi';
+            $fpySub = $qTotal > 0
+                ? lang('QualityLogistics.dashboard.qc_kpi_fpy_sub_qci', [
+                    'pass'  => (string) $qPass,
+                    'total' => (string) $qTotal,
+                ])
+                : lang('QualityLogistics.dashboard.qc_kpi_fpy_sub_empty');
         }
 
         $recheckCount = (int) ($db->query(
@@ -226,14 +237,20 @@ class Dashboard extends BaseController
         $rejectPending = (float) ($defectStock['pending_qty'] ?? 0);
 
         $kpis = [
-            'wo_line_today'    => $qciToday . ' Dokumen',
-            'wo_line_sub'      => $woActiveCount . ' WO L1–L3 Aktif',
+            'wo_line_today'    => lang('QualityLogistics.dashboard.qc_kpi_wo_today_val', ['count' => (string) $qciToday]),
+            'wo_line_sub'      => lang('QualityLogistics.dashboard.qc_kpi_wo_today_sub', ['count' => (string) $woActiveCount]),
             'fpy_rate'         => $fmtPct($fpyPct),
             'fpy_sub'          => $fpySub,
-            'hold_recheck'     => ($holdActive + $recheckCount) . ' Dokumen',
-            'hold_recheck_sub' => $holdActive . ' Hold IR • ' . $recheckCount . ' Cek Ulang WO',
+            'hold_recheck'     => lang('QualityLogistics.dashboard.qc_kpi_hold_recheck_val', ['count' => (string) ($holdActive + $recheckCount)]),
+            'hold_recheck_sub' => lang('QualityLogistics.dashboard.qc_kpi_hold_recheck_sub', [
+                'hold'    => (string) $holdActive,
+                'recheck' => (string) $recheckCount,
+            ]),
             'reject_qty'       => $fmtInt($rejectTotal) . ' PCS',
-            'reject_sub'       => $fmtInt($rejectReady) . ' Siap Jual Reject • ' . $fmtInt($rejectPending) . ' Menunggu Disposisi',
+            'reject_sub'       => lang('QualityLogistics.dashboard.qc_kpi_reject_sub', [
+                'ready'   => $fmtInt($rejectReady),
+                'pending' => $fmtInt($rejectPending),
+            ]),
         ];
 
         // 2. Donut Chart (Bulan Berjalan)
@@ -272,14 +289,14 @@ class Dashboard extends BaseController
 
         // 3. Top Defect Causes (wo_qc_inspection_details + ir_parameter_results)
         $defectRows = $db->query(
-            "SELECT qp.name AS label, COUNT(*) AS cnt
+            "SELECT qp.code AS code, qp.name AS label, COUNT(*) AS cnt
              FROM (
                  SELECT qc_parameter_id FROM wo_qc_inspection_details WHERE is_passed IS FALSE
                  UNION ALL
                  SELECT qc_parameter_id FROM ir_parameter_results WHERE is_passed IS FALSE
              ) f
              INNER JOIN qc_parameters qp ON qp.id = f.qc_parameter_id
-             GROUP BY qp.name
+             GROUP BY qp.code, qp.name
              ORDER BY cnt DESC, qp.name ASC
              LIMIT 3"
         )->getResultArray();
@@ -289,11 +306,13 @@ class Dashboard extends BaseController
         foreach ($defectRows as $dr) {
             $totalDefectCases += (int) ($dr['cnt'] ?? 0);
         }
+        $defectFallback = lang('QualityLogistics.dashboard.qc_defect_fallback');
         $defectItems = [];
         foreach ($defectRows as $idx => $dr) {
             $cnt = (int) ($dr['cnt'] ?? 0);
             $defectItems[] = [
-                'label' => (string) ($dr['label'] ?? 'Temuan'),
+                'code'  => (string) ($dr['code'] ?? ''),
+                'label' => ui_qc_parameter_name((string) ($dr['code'] ?? ''), (string) ($dr['label'] ?? $defectFallback)),
                 'pct'   => $totalDefectCases > 0 ? (int) round(($cnt / $totalDefectCases) * 100) : 0,
                 'color' => $defectColors[$idx] ?? '#64748B',
             ];
@@ -309,9 +328,9 @@ class Dashboard extends BaseController
         )->getRowArray()['cnt'] ?? 0);
 
         $queues = [
-            ['label' => $recheckCount . ' Work Order Perlu Inspeksi Ulang (Cek ke-2)', 'url' => site_url('qc/line-inspections?tab=recheck-qci')],
-            ['label' => $holdActive . ' Dokumen IR Menunggu Penyelesaian Hold', 'url' => site_url('qc/inspection-reports/hold')],
-            ['label' => $pendingReturnQc . ' Retur Pelanggan Menunggu Inspeksi IRR', 'url' => site_url('qc/return-inspections')],
+            ['label' => lang('QualityLogistics.dashboard.qc_queue_recheck', ['count' => (string) $recheckCount]), 'url' => site_url('qc/line-inspections?tab=recheck-qci')],
+            ['label' => lang('QualityLogistics.dashboard.qc_queue_hold_ir', ['count' => (string) $holdActive]), 'url' => site_url('qc/inspection-reports/hold')],
+            ['label' => lang('QualityLogistics.dashboard.qc_queue_return_irr', ['count' => (string) $pendingReturnQc]), 'url' => site_url('qc/return-inspections')],
         ];
 
         // 5. Line Pass Rates
@@ -336,20 +355,20 @@ class Dashboard extends BaseController
         $rateColor = static fn (float $pct): string => $pct >= 90.0 ? '#15803D' : ($pct >= 75.0 ? '#F9B115' : '#E07A15');
 
         $linePassRates = [
-            ['code' => 'WO L1',  'desc' => 'Penggorengan (Kadar Air & Warna)',            'pct' => $woRateMap['L1'] ?? 0.0, 'color' => $rateColor($woRateMap['L1'] ?? 0.0)],
-            ['code' => 'WO L2',  'desc' => 'Pembumbuan (Kerataan & Organoleptik)',        'pct' => $woRateMap['L2'] ?? 0.0, 'color' => $rateColor($woRateMap['L2'] ?? 0.0)],
-            ['code' => 'WO L3',  'desc' => 'Pengemasan (Segel, Berat & Visual)',          'pct' => $woRateMap['L3'] ?? 0.0, 'color' => $rateColor($woRateMap['L3'] ?? 0.0)],
-            ['code' => 'IR PRO', 'desc' => 'Produk Jadi (Label & Metal Detector)',        'pct' => $irPassPct,              'color' => $rateColor($irPassPct)],
-            ['code' => 'IRR',    'desc' => 'Progres Inspeksi Retur Pelanggan',            'pct' => $irrPct,                 'color' => $rateColor($irrPct)],
+            ['code' => 'WO L1',  'desc' => lang('QualityLogistics.dashboard.qc_line_desc_l1'),  'pct' => $woRateMap['L1'] ?? 0.0, 'color' => $rateColor($woRateMap['L1'] ?? 0.0)],
+            ['code' => 'WO L2',  'desc' => lang('QualityLogistics.dashboard.qc_line_desc_l2'),  'pct' => $woRateMap['L2'] ?? 0.0, 'color' => $rateColor($woRateMap['L2'] ?? 0.0)],
+            ['code' => 'WO L3',  'desc' => lang('QualityLogistics.dashboard.qc_line_desc_l3'),  'pct' => $woRateMap['L3'] ?? 0.0, 'color' => $rateColor($woRateMap['L3'] ?? 0.0)],
+            ['code' => 'IR PRO', 'desc' => lang('QualityLogistics.dashboard.qc_line_desc_ir'),  'pct' => $irPassPct,              'color' => $rateColor($irPassPct)],
+            ['code' => 'IRR',    'desc' => lang('QualityLogistics.dashboard.qc_line_desc_irr'), 'pct' => $irrPct,                 'color' => $rateColor($irrPct)],
         ];
 
         // 6. Summary Strip
         $qciTotalCount = (int) ($db->query('SELECT COUNT(*) AS cnt FROM wo_qc_inspections')->getRowArray()['cnt'] ?? 0);
         $summaryStrip  = [
-            'qci'  => $qciTotalCount . ' Dok',
-            'ir'   => ((int) ($irTotals['doc_cnt'] ?? 0)) . ' Dok',
-            'irr'  => $irrCount . ' Dok',
-            'hold' => $holdActive . ' Dok',
+            'qci'  => lang('QualityLogistics.dashboard.qc_strip_doc_val', ['count' => (string) $qciTotalCount]),
+            'ir'   => lang('QualityLogistics.dashboard.qc_strip_doc_val', ['count' => (string) (int) ($irTotals['doc_cnt'] ?? 0)]),
+            'irr'  => lang('QualityLogistics.dashboard.qc_strip_doc_val', ['count' => (string) $irrCount]),
+            'hold' => lang('QualityLogistics.dashboard.qc_strip_doc_val', ['count' => (string) $holdActive]),
         ];
 
         // 7. 7-Day Trend (WIB)
@@ -406,20 +425,30 @@ class Dashboard extends BaseController
 
         $trend = [
             'wo' => [
-                'subtitle' => "Perbandingan hasil Lulus (Disetujui) dan Gagal/Hold — Total: Lulus {$woPassSum} • Gagal/Hold {$woFailSum}",
-                'days'     => $woDays,
+                'pass_total' => $woPassSum,
+                'fail_total' => $woFailSum,
+                'subtitle'   => lang('QualityLogistics.dashboard.qc_trend_wo_subtitle', [
+                    'passed' => (string) $woPassSum,
+                    'failed' => (string) $woFailSum,
+                ]),
+                'days'       => $woDays,
             ],
             'ir' => [
-                'subtitle' => "Perbandingan hasil IR Produk Jadi Lolos dan Hold/Tolak — Total: Lolos {$irPassSum} • Hold/Tolak {$irFailSum}",
-                'days'     => $irDays,
+                'pass_total' => $irPassSum,
+                'fail_total' => $irFailSum,
+                'subtitle'   => lang('QualityLogistics.dashboard.qc_trend_ir_subtitle', [
+                    'passed' => (string) $irPassSum,
+                    'failed' => (string) $irFailSum,
+                ]),
+                'days'       => $irDays,
             ],
         ];
 
         return view('dashboard/qc', [
-            'title'         => 'Dashboard QC — Snack Kentang ERP',
+            'title'         => lang('QualityLogistics.dashboard.qc_page_title'),
             'userName'      => session()->get('full_name') ?: 'Rina QC',
             'roleCode'      => 'qc_inspector',
-            'userRole'      => session()->get('role_name') ?: 'QC Inspector',
+            'userRole'      => session()->get('role_name') ?: lang('Nav.roles.qc_inspector'),
             'domainCode'    => 'D4',
             'activeMenu'    => 'dash_qc',
             'kpis'          => $kpis,
@@ -430,8 +459,8 @@ class Dashboard extends BaseController
             'summaryStrip'  => $summaryStrip,
             'trend'         => $trend,
             'breadcrumbs'   => [
-                ['label' => 'Utama', 'url' => site_url('dashboard/qc')],
-                ['label' => 'Dashboard QC', 'url' => null],
+                ['label' => lang('QualityLogistics.dashboard.qc_breadcrumb_home'), 'url' => site_url('dashboard/qc')],
+                ['label' => lang('QualityLogistics.dashboard.qc_title'), 'url' => null],
             ],
         ]);
     }
