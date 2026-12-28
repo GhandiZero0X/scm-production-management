@@ -120,8 +120,37 @@ $inspAt      = formatDisplayWib((string) ($irr['inspected_at'] ?? $row['qc_verif
       </td>
       <td>
         <div><?= esc(lang('QualityLogistics.return_inspections.print_sig_ack')) ?></div>
-        <div class="sign-space"></div>
-        <div class="sign-name">( _____________________ )</div>
+        <?php
+        $prodSig = \App\Modules\D4\Services\D4PdfService::resolveProductionSignature(
+            'return_inspections',
+            (int) ($irr['id'] ?? 0),
+            (string) ($irr['ir_return_number'] ?? ''),
+            '',
+            60
+        );
+        if ($prodSig === null && ! empty($row['approved_by']) && $srId > 0) {
+            $prodSig = [
+                'html' => \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+                    'sales_returns',
+                    $srId,
+                    'APPROVED',
+                    (int) $row['approved_by'],
+                    isset($row['approved_at']) ? (string) $row['approved_at'] : null,
+                    (string) ($row['return_number'] ?? ''),
+                    $status,
+                    60
+                ),
+                'name' => (string) ($row['approved_by_name'] ?? 'Manager Sales'),
+            ];
+        }
+        ?>
+        <?php if ($prodSig !== null): ?>
+          <?= $prodSig['html'] ?>
+          <div class="sign-name"><?= esc($prodSig['name']) ?></div>
+        <?php else: ?>
+          <div class="sign-space"></div>
+          <div class="sign-name">( _____________________ )</div>
+        <?php endif; ?>
         <div style="font-size:7pt; color:#475569; margin-top:2px;"><?= esc(lang('QualityLogistics.return_inspections.print_sig_mgr_role')) ?></div>
       </td>
     </tr>

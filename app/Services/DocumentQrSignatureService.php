@@ -73,9 +73,10 @@ final class DocumentQrSignatureService
         'inspection_reports' => [
             'table'   => 'inspection_reports',
             'doc_col' => 'ir_number',
-            'label'   => 'Inspection Report Akhir (IR)',
+            'label'   => 'Inspeksi Barang Jadi (IR)',
             'roles'   => [
-                'INSPECTOR' => ['user_col' => 'inspector_id', 'time_col' => 'inspected_at', 'title' => 'QC Inspector (Pemeriksa)'],
+                'INSPECTOR'  => ['user_col' => 'inspector_id', 'time_col' => 'inspected_at', 'title' => 'QC Inspector (Pemeriksa)'],
+                'PRODUCTION' => ['user_col' => '', 'time_col' => '', 'resolver' => 'linked_production', 'title' => 'Production (Mengetahui)'],
             ],
         ],
         'wo_qc_inspections' => [
@@ -83,15 +84,17 @@ final class DocumentQrSignatureService
             'doc_col' => 'inspection_number',
             'label'   => 'Inspeksi QC Lini WO',
             'roles'   => [
-                'INSPECTOR' => ['user_col' => 'inspector_id', 'time_col' => 'inspected_at', 'title' => 'QC Inspector (Pemeriksa)'],
+                'INSPECTOR'  => ['user_col' => 'inspector_id', 'time_col' => 'inspected_at', 'title' => 'QC Inspector (Pemeriksa)'],
+                'PRODUCTION' => ['user_col' => '', 'time_col' => '', 'resolver' => 'linked_production', 'title' => 'Production (Mengetahui)'],
             ],
         ],
         'return_inspections' => [
             'table'   => 'return_inspections',
             'doc_col' => 'ir_return_number',
-            'label'   => 'Inspeksi Retur (QC)',
+            'label'   => 'Inspeksi Barang Retur (IRR)',
             'roles'   => [
-                'INSPECTOR' => ['user_col' => 'inspector_id', 'time_col' => 'inspected_at', 'title' => 'QC Inspector (Pemeriksa)'],
+                'INSPECTOR'  => ['user_col' => 'inspector_id', 'time_col' => 'inspected_at', 'title' => 'QC Inspector (Pemeriksa)'],
+                'PRODUCTION' => ['user_col' => '', 'time_col' => '', 'resolver' => 'linked_production', 'title' => 'Manager Sales (Penyetuju)'],
             ],
         ],
     ];
@@ -161,6 +164,100 @@ final class DocumentQrSignatureService
     }
 
     /**
+     * Resolusi penanda tangan Production (requested_by dari SPBB terkait) untuk dokumen QC (IR/QCI/IRR),
+     * namun tetap mempertahankan identitas dokumen asli saat QR diverifikasi.
+     *
+     * @return array{signer_user_id: int, signed_at: ?string, signer_name: string, signer_role_name: string}|null
+     */
+    public static function findLinkedProductionSigner(BaseConnection $conn, string $entityType, int $entityId): ?array
+    {
+        $proId = 0;
+        $woId  = 0;
+
+        if ($entityType === 'wo_qc_inspections') {
+            $src = $conn->query('SELECT pro_id, work_order_id FROM wo_qc_inspections WHERE id = ? LIMIT 1', [$entityId])->getRowArray();
+            $proId = (int) ($src['pro_id'] ?? 0);
+            $woId  = (int) ($src['work_order_id'] ?? 0);
+        } elseif ($entityType === 'inspection_reports') {
+            $src = $conn->query(
+                'SELECT pr.pro_id
+                 FROM inspection_reports ir
+                 INNER JOIN pro_results pr ON pr.id = ir.pro_result_id
+                 WHERE ir.id = ?
+                 LIMIT 1',
+                [$entityId]
+            )->getRowArray();
+            $proId = (int) ($src['pro_id'] ?? 0);
+        } elseif ($entityType === 'return_inspections') {
+            $src = $conn->query(
+                'SELECT sr.approved_by, sr.approved_at
+                 FROM return_inspections ri
+                 INNER JOIN sales_returns sr ON sr.id = ri.sales_return_id
+                 WHERE ri.id = ?
+                 LIMIT 1',
+                [$entityId]
+            )->getRowArray();
+            if (! is_array($src) || empty($src['approved_by'])) {
+                return null;
+            }
+            $mgr = $conn->query(
+                'SELECT u.id, u.full_name AS signer_name, r.name AS signer_role_name
+                 FROM users u
+                 LEFT JOIN roles r ON r.id = u.role_id
+                 WHERE u.id = ?
+                 LIMIT 1',
+                [(int) $src['approved_by']]
+            )->getRowArray();
+            if (is_array($mgr) && ! empty($mgr['id'])) {
+                return [
+                    'signer_user_id'   => (int) $mgr['id'],
+                    'signed_at'        => isset($src['approved_at']) ? (string) $src['approved_at'] : null,
+                    'signer_name'      => (string) ($mgr['signer_name'] ?? 'Manager Sales'),
+                    'signer_role_name' => (string) ($mgr['signer_role_name'] ?? 'Manager Sales'),
+                ];
+            }
+            return null;
+        }
+
+        $spbb = null;
+        if ($woId > 0) {
+            $spbb = $conn->query(
+                'SELECT sd.requested_by, sd.created_at, u.full_name AS signer_name, r.name AS signer_role_name
+                 FROM spbb_documents sd
+                 INNER JOIN users u ON u.id = sd.requested_by
+                 LEFT JOIN roles r ON r.id = u.role_id
+                 WHERE sd.wo_id = ?
+                 ORDER BY sd.id ASC
+                 LIMIT 1',
+                [$woId]
+            )->getRowArray();
+        }
+        if ($spbb === null && $proId > 0) {
+            $spbb = $conn->query(
+                'SELECT sd.requested_by, sd.created_at, u.full_name AS signer_name, r.name AS signer_role_name
+                 FROM spbb_documents sd
+                 INNER JOIN users u ON u.id = sd.requested_by
+                 LEFT JOIN roles r ON r.id = u.role_id
+                 WHERE sd.pro_id = ?
+                 ORDER BY sd.id ASC
+                 LIMIT 1',
+                [$proId]
+            )->getRowArray();
+        }
+
+        if (! is_array($spbb) || empty($spbb['requested_by'])) {
+            return null;
+        }
+
+        return [
+            'signer_user_id'   => (int) $spbb['requested_by'],
+            'signed_at'        => isset($spbb['created_at']) ? (string) $spbb['created_at'] : null,
+            'signer_name'      => (string) ($spbb['signer_name'] ?? 'Production Staff'),
+            'signer_role_name' => (string) ($spbb['signer_role_name'] ?? 'Production Staff'),
+        ];
+    }
+
+    /**
      * Respons standar saat verifikasi QR tidak valid (tanpa membocorkan data dokumen apapun).
      *
      * @return array{valid: bool, status_label: string, reason: string}
@@ -202,20 +299,44 @@ final class DocumentQrSignatureService
         $roleMeta = $meta['roles'][$normRole];
         $table    = $meta['table'];
         $docCol   = $meta['doc_col'];
-        $userCol  = $roleMeta['user_col'];
-        $timeCol  = $roleMeta['time_col'];
 
-        $row = $conn->query(
-            "SELECT d.id, d.{$docCol} AS doc_number, d.{$userCol} AS signer_user_id, d.{$timeCol} AS signed_at, "
-            . (self::hasStatusColumn($conn, $table) ? "d.status AS doc_status, " : "NULL AS doc_status, ")
-            . "u.full_name AS signer_name, r.name AS signer_role_name
-             FROM {$table} d
-             LEFT JOIN users u ON u.id = d.{$userCol}
-             LEFT JOIN roles r ON r.id = u.role_id
-             WHERE d.id = ?
-             LIMIT 1",
-            [$entityId]
-        )->getRowArray();
+        if (($roleMeta['resolver'] ?? '') === 'linked_production') {
+            $row = $conn->query(
+                "SELECT d.id, d.{$docCol} AS doc_number, "
+                . (self::hasStatusColumn($conn, $table) ? "d.status AS doc_status " : "NULL AS doc_status ")
+                . "FROM {$table} d WHERE d.id = ? LIMIT 1",
+                [$entityId]
+            )->getRowArray();
+
+            if (! is_array($row)) {
+                return self::invalidQrResult();
+            }
+
+            $prodSigner = self::findLinkedProductionSigner($conn, $normEntity, $entityId);
+            if ($prodSigner === null) {
+                return self::invalidQrResult();
+            }
+
+            $row['signer_user_id']   = $prodSigner['signer_user_id'];
+            $row['signed_at']        = $prodSigner['signed_at'];
+            $row['signer_name']      = $prodSigner['signer_name'];
+            $row['signer_role_name'] = $prodSigner['signer_role_name'];
+        } else {
+            $userCol = $roleMeta['user_col'];
+            $timeCol = $roleMeta['time_col'];
+
+            $row = $conn->query(
+                "SELECT d.id, d.{$docCol} AS doc_number, d.{$userCol} AS signer_user_id, d.{$timeCol} AS signed_at, "
+                . (self::hasStatusColumn($conn, $table) ? "d.status AS doc_status, " : "NULL AS doc_status, ")
+                . "u.full_name AS signer_name, r.name AS signer_role_name
+                 FROM {$table} d
+                 LEFT JOIN users u ON u.id = d.{$userCol}
+                 LEFT JOIN roles r ON r.id = u.role_id
+                 WHERE d.id = ?
+                 LIMIT 1",
+                [$entityId]
+            )->getRowArray();
+        }
 
         if (! is_array($row)) {
             return self::invalidQrResult();

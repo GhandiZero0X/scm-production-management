@@ -30,6 +30,9 @@
     const gridEl = document.getElementById('parameter-cards-grid');
     const notesEl = document.getElementById('input-qc-notes');
     const postBtnEl = document.getElementById('btn-post-qci');
+    const sampleMinEl = document.getElementById('input-sample-min');
+    const sampleAvgEl = document.getElementById('input-sample-avg');
+    const sampleHintEl = document.getElementById('sample-weight-hint');
     const qcInputs = Array.from(document.querySelectorAll('[data-qc-consumable-input]'));
 
     function qcConsumableEntries() {
@@ -88,7 +91,8 @@
     function initParamDrafts() {
       paramDrafts = {};
       if (!selectedWo) return;
-      const lastDetails = (selectedWo.qc_status === 'TIDAK_LULUS' && selectedWo.last_details)
+      const isRecheck = Number(selectedWo.next_seq || 1) > 1;
+      const lastDetails = (isRecheck && selectedWo.last_details)
         ? selectedWo.last_details
         : {};
 
@@ -245,7 +249,37 @@
         }
       });
 
-      const allPass = params.length > 0 && mandatoryPass === mandatoryTotal && allFilled;
+      // L3 Sample Weight evaluation (live)
+      let sampleValid = true;
+      let samplePass = true;
+      if (sampleMinEl && sampleAvgEl) {
+        const stdWeight = Number(sampleMinEl.dataset.netWeight || 100) || 100;
+        const minRaw = sampleMinEl.value.trim();
+        const avgRaw = sampleAvgEl.value.trim();
+        const minVal = minRaw === '' ? NaN : Number(minRaw);
+        const avgVal = avgRaw === '' ? NaN : Number(avgRaw);
+
+        const minFormatOk = Number.isFinite(minVal) && minVal > 0;
+        const avgFormatOk = Number.isFinite(avgVal) && avgVal > 0 && (!minFormatOk || avgVal >= minVal);
+        sampleValid = minFormatOk && avgFormatOk;
+        sampleMinEl.classList.toggle('is-invalid', minRaw !== '' && !minFormatOk);
+        sampleAvgEl.classList.toggle('is-invalid', avgRaw !== '' && !avgFormatOk);
+
+        if (minFormatOk && minVal < stdWeight) {
+          samplePass = false;
+          if (sampleHintEl) {
+            sampleHintEl.className = 'small text-danger fw-semibold mb-3';
+            sampleHintEl.textContent = (I18N.sample_below_tpl || 'Berat sampel minimum __MIN__ g di bawah standar __STD__ g.')
+              .replace('__MIN__', JfnERP.formatNumber(minVal, 2))
+              .replace('__STD__', JfnERP.formatNumber(stdWeight, 2));
+          }
+        } else if (sampleHintEl) {
+          sampleHintEl.className = sampleValid ? 'jfn-caption mb-3' : 'small text-danger mb-3';
+          sampleHintEl.textContent = I18N.sample_req_hint || 'Berat sampel minimum dan rata-rata wajib diisi (> 0 g), serta rata-rata harus ≥ minimum.';
+        }
+      }
+
+      const allPass = params.length > 0 && mandatoryPass === mandatoryTotal && allFilled && samplePass;
       const qcValid = validateQcConsumables(false);
       const notesVal = notesEl.value.trim();
 
@@ -262,7 +296,7 @@
         notesEl.classList.remove('is-invalid');
         statusChip.className = 'jfn-chip jfn-chip-green';
         statusChip.textContent = (I18N.eval_status_tpl || 'Status Otomatis: __STATUS__').replace('__STATUS__', I18N.status_pass || 'LULUS');
-        postBtnEl.disabled = !CAN_INSPECT || !allFilled || !qcValid;
+        postBtnEl.disabled = !CAN_INSPECT || !allFilled || !sampleValid || !qcValid;
       } else {
         failBanner.removeAttribute('hidden');
         star.removeAttribute('hidden');
@@ -280,10 +314,10 @@
           hint.classList.add('d-none');
           notesEl.classList.remove('is-invalid');
         }
-        postBtnEl.disabled = !CAN_INSPECT || !allFilled || needsNotes || !qcValid;
+        postBtnEl.disabled = !CAN_INSPECT || !allFilled || !sampleValid || needsNotes || !qcValid;
       }
 
-      return { allPass, qcValid, passCount: mandatoryPass, totalMandatory: mandatoryTotal };
+      return { allPass, sampleValid, samplePass, qcValid, passCount: mandatoryPass, totalMandatory: mandatoryTotal };
     }
 
     // Event Delegation: Parameter Inputs
@@ -326,11 +360,15 @@
     });
 
     notesEl.addEventListener('input', evaluateInspection);
+    if (sampleMinEl) sampleMinEl.addEventListener('input', evaluateInspection);
+    if (sampleAvgEl) sampleAvgEl.addEventListener('input', evaluateInspection);
     qcInputs.forEach((input) => input.addEventListener('input', evaluateInspection));
 
     document.getElementById('btn-reset-form').addEventListener('click', () => {
       initParamDrafts();
       notesEl.value = '';
+      if (sampleMinEl) sampleMinEl.value = '';
+      if (sampleAvgEl) sampleAvgEl.value = '';
       qcInputs.forEach((input) => { input.value = input.dataset.defaultValue || '0'; });
       renderParameterCards();
       evaluateInspection();
@@ -372,6 +410,19 @@
             <span class="jfn-mono fw-semibold ${colorCls}">${JfnERP.escapeHtml(valDisplay)} (${JfnERP.escapeHtml(res.pass ? (I18N.status_pass_short || 'Lulus') : (I18N.status_fail_short || 'Gagal'))})</span>
           </div>`;
       }).join('');
+
+      const sampleBlock = document.getElementById('confirm-sample-block');
+      const sampleText = document.getElementById('confirm-sample-text');
+      if (sampleBlock && sampleText) {
+        if (sampleMinEl && sampleAvgEl) {
+          sampleBlock.hidden = false;
+          const minDisp = sampleMinEl.value !== '' ? `${JfnERP.formatNumber(sampleMinEl.value, 2)} g` : '-';
+          const avgDisp = sampleAvgEl.value !== '' ? `${JfnERP.formatNumber(sampleAvgEl.value, 2)} g` : '-';
+          sampleText.textContent = `${I18N.sample_min_short || 'Min'}: ${minDisp} • ${I18N.sample_avg_short || 'Rata-rata'}: ${avgDisp}`;
+        } else {
+          sampleBlock.hidden = true;
+        }
+      }
 
       const qcBlock = document.getElementById('confirm-qc-block');
       const qcList = document.getElementById('confirm-qc-list');
@@ -425,15 +476,16 @@
           body: payload,
         });
 
-        window.bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
-        JfnERP.toast(res.message || I18N.toast_posted || 'Hasil inspeksi QC berhasil diposting.', 'success');
-
         const resultStatus = res.data && res.data.result_status ? res.data.result_status : 'LULUS';
-        const targetUrl = resultStatus === 'TIDAK_LULUS' ? RECHECK_RETURN_URL : HISTORY_RETURN_URL;
+        window.bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
+        const successMsg = resultStatus === 'TIDAK_LULUS'
+          ? (I18N.toast_rework_sent || res.message || 'Hasil TIDAK LULUS diposting. WO dikirim ke Production untuk Rework.')
+          : (res.message || I18N.toast_posted || 'Hasil inspeksi QC berhasil diposting.');
+        JfnERP.toast(successMsg, resultStatus === 'TIDAK_LULUS' ? 'warning' : 'success');
 
         setTimeout(() => {
-          window.location.href = targetUrl;
-        }, 700);
+          window.location.href = HISTORY_RETURN_URL;
+        }, 900);
       } catch (err) {
         if (err && err.errors && err.errors.notes) {
           notesEl.classList.add('is-invalid');

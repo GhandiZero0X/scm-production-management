@@ -125,5 +125,8 @@ _modules/*
 # Visual Studio Code
 .vscode/
 
+# Local AI Agent Skills
+.agents/
+
 /results/
 /phpunit.xml

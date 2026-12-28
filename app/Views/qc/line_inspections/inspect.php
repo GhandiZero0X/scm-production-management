@@ -20,8 +20,9 @@
       <span class="jfn-doc-pill jfn-doc-wo"><?= esc($selectedWo['wo_number']) ?></span>
       <span class="jfn-doc-pill jfn-doc-pro"><?= esc($selectedWo['pro_number']) ?></span>
       <?php if (! empty($selectedWo['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-code">Batch <?= esc($selectedWo['batch_number']) ?></span><?php endif; ?>
-      <span class="jfn-chip <?= $selectedWo['qc_status'] === 'TIDAK_LULUS' ? 'jfn-chip-red' : 'jfn-chip-amber' ?>">
-        <?= esc($selectedWo['qc_status'] === 'TIDAK_LULUS' ? lang('QualityLogistics.line_inspections.status_rework_recheck') : lang('QualityLogistics.line_inspections.status_waiting_qc')) ?>
+      <?php $isRecheck = (int) ($selectedWo['next_seq'] ?? 1) > 1; ?>
+      <span class="jfn-chip <?= $isRecheck ? 'jfn-chip-red' : 'jfn-chip-amber' ?>">
+        <?= esc($isRecheck ? lang('QualityLogistics.line_inspections.status_rework_recheck') : lang('QualityLogistics.line_inspections.status_waiting_qc')) ?>
       </span>
     </div>
     <p class="jfn-caption mt-1 mb-0">
@@ -46,7 +47,7 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
   </div>
 <?php endif; ?>
 
-<?php if ($selectedWo['qc_status'] === 'TIDAK_LULUS'): ?>
+<?php if ($isRecheck): ?>
   <div class="jfn-alert jfn-alert-warning">
     <span>
       <strong><?= esc(lang('QualityLogistics.line_inspections.recheck_banner_title', ['seq' => (string) (int) $selectedWo['next_seq'], 'status' => (string) $selectedWo['status']])) ?></strong>
@@ -157,11 +158,25 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
 
   <?php $qcConsumables = $qcConsumables ?? []; ?>
   <?php if ($qcConsumables !== []): ?>
+  <?php
+  $hasExhaustedQc = false;
+  foreach ($qcConsumables as $qcCheck) {
+      if ((float) ($qcCheck['qty_allocation_remaining'] ?? 0) <= 0) {
+          $hasExhaustedQc = true;
+          break;
+      }
+  }
+  ?>
   <div>
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
       <h3 class="jfn-h3 mb-0"><?= esc(lang('QualityLogistics.line_inspections.qc_consumables_title')) ?></h3>
       <span class="jfn-caption"><?= esc(lang('QualityLogistics.line_inspections.qc_consumables_note')) ?></span>
     </div>
+    <?php if ($hasExhaustedQc): ?>
+      <div class="jfn-alert jfn-alert-warning mb-2">
+        <span><?= esc(lang('QualityLogistics.line_inspections.qc_exhausted_note')) ?></span>
+      </div>
+    <?php endif; ?>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
         <thead>
@@ -219,10 +234,17 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
 
     <?php if (($selectedWo['wo_type'] ?? '') === 'L3'): ?>
     <fieldset <?= $formLocked ? 'disabled' : '' ?>>
-    <div class="row g-3 mb-3">
-      <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-sample-min"><?= esc(lang('QualityLogistics.line_inspections.label_sample_min')) ?></label><input id="input-sample-min" type="number" min="0" step="0.1" class="form-control" placeholder="<?= esc(lang('QualityLogistics.line_inspections.ph_sample_min', ['weight' => number_format((float) ($selectedWo['net_weight_grams'] ?? 100), 0, ',', '.')]), 'attr') ?>"></div>
-      <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-sample-avg"><?= esc(lang('QualityLogistics.line_inspections.label_sample_avg')) ?></label><input id="input-sample-avg" type="number" min="0" step="0.1" class="form-control"></div>
+    <div class="row g-3 mb-2">
+      <div class="col-6 col-md-3">
+        <label class="form-label jfn-label" for="input-sample-min"><?= esc(lang('QualityLogistics.line_inspections.label_sample_min')) ?> <span class="text-danger fw-bold">*</span></label>
+        <input id="input-sample-min" type="number" min="0.1" step="0.1" required class="form-control" data-net-weight="<?= esc((string) ((float) ($selectedWo['net_weight_grams'] ?? 100) > 0 ? (float) ($selectedWo['net_weight_grams'] ?? 100) : 100), 'attr') ?>" placeholder="<?= esc(lang('QualityLogistics.line_inspections.ph_sample_min', ['weight' => number_format((float) ($selectedWo['net_weight_grams'] ?? 100), 0, ',', '.')]), 'attr') ?>">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label jfn-label" for="input-sample-avg"><?= esc(lang('QualityLogistics.line_inspections.label_sample_avg')) ?> <span class="text-danger fw-bold">*</span></label>
+        <input id="input-sample-avg" type="number" min="0.1" step="0.1" required class="form-control">
+      </div>
     </div>
+    <div id="sample-weight-hint" class="jfn-caption mb-3"><?= esc(lang('QualityLogistics.line_inspections.sample_weight_req_hint')) ?></div>
     </fieldset>
     <?php endif; ?>
     <div>
@@ -243,7 +265,7 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
 
   <!-- Form Footer -->
   <div class="jfn-card-footer jfn-card-footer--between">
-    <a href="<?= site_url('qc/line-inspections' . ($selectedWo['qc_status'] === 'TIDAK_LULUS' ? '?tab=recheck-qci' : '')) ?>" class="btn-jfn-secondary"><?= esc(lang('QualityLogistics.line_inspections.btn_cancel_back')) ?></a>
+    <a href="<?= site_url('qc/line-inspections' . ($isRecheck ? '?tab=recheck-qci' : '')) ?>" class="btn-jfn-secondary"><?= esc(lang('QualityLogistics.line_inspections.btn_cancel_back')) ?></a>
     <div class="d-flex align-items-center gap-2">
       <button type="button" id="btn-reset-form" class="btn-jfn-ghost"><?= esc(lang('QualityLogistics.line_inspections.btn_reset_input')) ?></button>
       <button type="button" id="btn-post-qci" class="btn-jfn-primary" <?= $formLocked ? 'disabled aria-disabled="true"' : '' ?>>
@@ -287,6 +309,11 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
         <div class="qci-confirm-block">
           <div class="jfn-kv-label text-uppercase mb-2"><?= esc(lang('QualityLogistics.line_inspections.modal_confirm_params')) ?></div>
           <div id="confirm-params-list" class="d-flex flex-column gap-1"></div>
+        </div>
+
+        <div class="qci-confirm-block" id="confirm-sample-block" hidden>
+          <div class="jfn-kv-label text-uppercase mb-1"><?= esc(lang('QualityLogistics.line_inspections.modal_confirm_sample_weight')) ?></div>
+          <div id="confirm-sample-text" class="jfn-mono small fw-semibold">-</div>
         </div>
 
         <div class="qci-confirm-block" id="confirm-qc-block" hidden>
@@ -342,6 +369,11 @@ window.QCI_FORM_I18N = <?= json_encode([
     'toast_qc_range_tpl'  => lang('QualityLogistics.line_inspections.toast_qc_qty_range', ['label' => '__LABEL__', 'max' => '__MAX__', 'unit' => '__UNIT__', 'intSuffix' => '__INT__']),
     'toast_qc_int_suffix' => lang('QualityLogistics.line_inspections.toast_qc_qty_int_suffix'),
     'toast_posted'        => lang('QualityLogistics.line_inspections.toast_posted_fallback'),
+    'toast_rework_sent'   => lang('QualityLogistics.line_inspections.toast_rework_sent'),
+    'sample_min_short'    => lang('QualityLogistics.line_inspections.sample_weight_min_short'),
+    'sample_avg_short'    => lang('QualityLogistics.line_inspections.sample_weight_avg_short'),
+    'sample_req_hint'     => lang('QualityLogistics.line_inspections.sample_weight_req_hint'),
+    'sample_below_tpl'    => lang('QualityLogistics.line_inspections.sample_weight_below_std', ['min' => '__MIN__', 'std' => '__STD__']),
     'posting'             => lang('QualityLogistics.line_inspections.btn_posting'),
 ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 </script>
