@@ -103,6 +103,7 @@ if ($isAuthenticated && $currentRoleCode !== '') {
 ?>
 <body
   data-jfn-domain="<?= esc($domainCode ?? 'SYS') ?>"
+  data-role-code="<?= esc($currentRoleCode, 'attr') ?>"
   data-jfn-login-url="<?= esc(site_url('login')) ?>"
   data-jfn-authenticated="<?= $isAuthenticated ? '1' : '0' ?>"
   data-lock-screen-enabled="<?= $lockScreenEnabled ? '1' : '0' ?>"
