@@ -13,6 +13,7 @@ use App\Modules\D2\Services\IdempotencyGuard;
 use App\Modules\D3\Exceptions\DomainValidationException;
 use App\Modules\D3\Repositories\PgProResultRepository;
 use App\Modules\D3\Repositories\ProResultRepositoryInterface;
+use App\Modules\D3\Support\FgExpiryCalculator;
 use CodeIgniter\Database\BaseConnection;
 use Config\Services;
 use DateTimeImmutable;
@@ -51,11 +52,26 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
             if (array_key_exists('l3_execution_notes', $row)) {
                 $row['variance_reason'] = trim((string) $row['l3_execution_notes']) !== '' ? (string) $row['l3_execution_notes'] : null;
             }
+            $row['shelf_life_months_snapshot'] = FgExpiryCalculator::resolveShelfLifeMonths(
+                $row['shelf_life_months_snapshot'] ?? $row['shelf_life_months'] ?? null
+            );
+            $row['packaging_date'] = FgExpiryCalculator::packagingDate($row['l3_completed_at'] ?? null);
+
             return $row;
         }, $this->repo->listResults($filters));
+
+        $readyPros = array_map(static function (array $pro): array {
+            $shelfLife = FgExpiryCalculator::resolveShelfLifeMonths($pro['shelf_life_months'] ?? null);
+            $pro['shelf_life_months_snapshot'] = $shelfLife;
+            $pro['packaging_date']             = FgExpiryCalculator::packagingDate($pro['l3_completed_at'] ?? null);
+            $pro['expired_date']               = FgExpiryCalculator::calculateOrNull($pro['l3_completed_at'] ?? null, $shelfLife);
+
+            return $pro;
+        }, $this->repo->listReadyPros());
+
         return [
             'rows'       => $rows,
-            'ready_pros' => $this->repo->listReadyPros(),
+            'ready_pros' => $readyPros,
         ];
     }
 
@@ -70,6 +86,10 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
         if (array_key_exists('l3_execution_notes', $res)) {
             $res['variance_reason'] = trim((string) $res['l3_execution_notes']) !== '' ? (string) $res['l3_execution_notes'] : null;
         }
+        $res['shelf_life_months_snapshot'] = FgExpiryCalculator::resolveShelfLifeMonths(
+            $res['shelf_life_months_snapshot'] ?? $res['shelf_life_months'] ?? null
+        );
+        $res['packaging_date'] = FgExpiryCalculator::packagingDate($res['l3_completed_at'] ?? null);
         $proId = (int) $res['pro_id'];
         $db = $this->repo->connection();
         $hasReasonCol = $db->fieldExists('variance_reason', 'wo_bom_snapshots');
@@ -189,6 +209,28 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
                 throw DomainValidationException::unprocessable('VAL-002', 'Nomor batch produksi belum dibuat. Rilis WO terlebih dahulu.');
             }
 
+            $l3CompletedAt = $finalWo['completed_at'] ?? null;
+            if ($l3CompletedAt === null || trim((string) $l3CompletedAt) === '') {
+                throw DomainValidationException::unprocessable('VAL-002', 'Waktu selesai WO L3 Pengemasan belum tercatat sehingga tanggal kedaluwarsa tidak dapat dihitung.');
+            }
+            $shelfLifeMonths      = FgExpiryCalculator::resolveShelfLifeMonths($pro['shelf_life_months'] ?? null);
+            $calculatedExpiredDate = FgExpiryCalculator::calculate((string) $l3CompletedAt, $shelfLifeMonths);
+
+            if (array_key_exists('expired_date', $input) && trim((string) $input['expired_date']) !== '' && trim((string) $input['expired_date']) !== $calculatedExpiredDate) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-002',
+                    'Tanggal kedaluwarsa produk jadi dihitung dan dikunci otomatis dari WO L3 Pengemasan (' . $calculatedExpiredDate . ') dan tidak dapat diubah manual.',
+                    ['expired_date' => ['Tanggal kedaluwarsa dikunci otomatis dari WO L3 Pengemasan.']]
+                );
+            }
+            if (array_key_exists('shelf_life_months_snapshot', $input) && trim((string) $input['shelf_life_months_snapshot']) !== '' && (int) $input['shelf_life_months_snapshot'] !== $shelfLifeMonths) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-002',
+                    'Masa simpan produk jadi mengikuti Master Item (' . $shelfLifeMonths . ' bulan) dan tidak dapat diubah manual.',
+                    ['shelf_life_months_snapshot' => ['Masa simpan dikunci otomatis dari Master Item.']]
+                );
+            }
+
             $mat      = PpicMasterService::decimal($pro['total_hpp_material'] ?? '0', 2);
             $ovh      = PpicMasterService::decimal($pro['total_hpp_overhead'] ?? '0', 2);
             $spbbLjt  = PpicMasterService::decimal($pro['total_hpp_spbb_lanjutan'] ?? '0', 2);
@@ -202,17 +244,19 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
             $now        = \App\Libraries\AppClock::dbNowWib();
 
             $resultId = $this->repo->insertResult([
-                'pro_id'                => $proId,
-                'qty_produced'          => $qtyProduced,
-                'qty_good'              => $qtyGood,
-                'qty_reject'            => $qtyReject,
-                'qty_rework'            => $qtyRework,
-                'variance_reason'       => $varianceReason !== '' ? $varianceReason : null,
-                'status'                => 'Pending QC',
-                'total_hpp_snapshot'    => $totalHpp,
-                'hpp_per_unit_snapshot' => $hppPerUnit,
-                'created_by'            => $actorId,
-                'created_at'            => $now,
+                'pro_id'                     => $proId,
+                'qty_produced'               => $qtyProduced,
+                'qty_good'                   => $qtyGood,
+                'qty_reject'                 => $qtyReject,
+                'qty_rework'                 => $qtyRework,
+                'variance_reason'            => $varianceReason !== '' ? $varianceReason : null,
+                'status'                     => 'Pending QC',
+                'total_hpp_snapshot'         => $totalHpp,
+                'hpp_per_unit_snapshot'      => $hppPerUnit,
+                'shelf_life_months_snapshot' => $shelfLifeMonths,
+                'expired_date'               => $calculatedExpiredDate,
+                'created_by'                 => $actorId,
+                'created_at'                 => $now,
             ]);
 
             $this->repo->updatePro($proId, [
@@ -226,21 +270,23 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
             // Wiring produksi ada di Config\Services::proResult().
             $qcQueue = $this->qcQueue ?? Services::qcQueue();
             $qcQueue->registerProResult([
-                'pro_result_id'         => $resultId,
-                'pro_id'                => $proId,
-                'pro_number'            => $pro['pro_number'],
-                'pro_type'              => (string) ($pro['pro_type'] ?? 'TUNGGAL'),
-                'item_fg_id'            => (int) $pro['item_fg_id'],
-                'qty_produced'          => $qtyProduced,
-                'qty_good'              => $qtyGood,
-                'qty_reject'            => $qtyReject,
-                'qty_rework'            => $qtyRework,
-                'batch_number'          => $batchNumber,
-                'variance_qty'          => bcsub($qtyGood, $qtyTarget, 4),
-                'variance_reason'       => $varianceReason,
-                'total_hpp_snapshot'    => $totalHpp,
-                'hpp_per_unit_snapshot' => $hppPerUnit,
-                'created_by'            => $actorId,
+                'pro_result_id'              => $resultId,
+                'pro_id'                     => $proId,
+                'pro_number'                 => $pro['pro_number'],
+                'pro_type'                   => (string) ($pro['pro_type'] ?? 'TUNGGAL'),
+                'item_fg_id'                 => (int) $pro['item_fg_id'],
+                'qty_produced'               => $qtyProduced,
+                'qty_good'                   => $qtyGood,
+                'qty_reject'                 => $qtyReject,
+                'qty_rework'                 => $qtyRework,
+                'batch_number'               => $batchNumber,
+                'shelf_life_months_snapshot' => $shelfLifeMonths,
+                'expired_date'               => $calculatedExpiredDate,
+                'variance_qty'               => bcsub($qtyGood, $qtyTarget, 4),
+                'variance_reason'            => $varianceReason,
+                'total_hpp_snapshot'         => $totalHpp,
+                'hpp_per_unit_snapshot'      => $hppPerUnit,
+                'created_by'                 => $actorId,
             ], $idempotencyKey);
 
             $this->auditLog->record([
@@ -253,15 +299,17 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
                 'entity_label'    => (string) $pro['pro_number'],
                 'document_number' => (string) $pro['pro_number'],
                 'new_values'      => [
-                    'batch_number' => $batchNumber,
-                    'qty_produced' => $qtyProduced,
-                    'qty_good' => $qtyGood,
-                    'qty_reject' => $qtyReject,
-                    'qty_rework' => $qtyRework,
-                    'variance_qty' => bcsub($qtyGood, $qtyTarget, 4),
-                    'variance_reason' => $varianceReason,
-                    'total_hpp' => $totalHpp,
-                    'hpp_per_unit' => $hppPerUnit,
+                    'batch_number'               => $batchNumber,
+                    'shelf_life_months_snapshot' => $shelfLifeMonths,
+                    'expired_date'               => $calculatedExpiredDate,
+                    'qty_produced'               => $qtyProduced,
+                    'qty_good'                   => $qtyGood,
+                    'qty_reject'                 => $qtyReject,
+                    'qty_rework'                 => $qtyRework,
+                    'variance_qty'               => bcsub($qtyGood, $qtyTarget, 4),
+                    'variance_reason'            => $varianceReason,
+                    'total_hpp'                  => $totalHpp,
+                    'hpp_per_unit'               => $hppPerUnit,
                 ],
                 'payload'         => array_filter([
                     'source' => $source, 'idempotency_key' => $idempotencyKey,
@@ -366,11 +414,19 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
             $netWeight = '100.00';
         }
 
-        $row['id']                = $id;
-        $row['pro_result_id']     = $id;
-        $row['pro_id']            = (int) ($row['pro_id'] ?? 0);
-        $row['item_fg_id']        = isset($row['item_fg_id']) ? (int) $row['item_fg_id'] : (isset($row['item_id']) ? (int) $row['item_id'] : null);
-        $row['net_weight_grams']  = $netWeight;
+        $row['id']                         = $id;
+        $row['pro_result_id']              = $id;
+        $row['pro_id']                     = (int) ($row['pro_id'] ?? 0);
+        $row['item_fg_id']                 = isset($row['item_fg_id']) ? (int) $row['item_fg_id'] : (isset($row['item_id']) ? (int) $row['item_id'] : null);
+        $row['batch_number']               = (string) ($row['batch_number'] ?? '');
+        $row['net_weight_grams']           = $netWeight;
+        $row['shelf_life_months_snapshot'] = FgExpiryCalculator::resolveShelfLifeMonths(
+            $row['shelf_life_months_snapshot'] ?? $row['shelf_life_months'] ?? null
+        );
+        $row['expired_date']               = isset($row['expired_date']) && trim((string) $row['expired_date']) !== ''
+            ? substr(trim((string) $row['expired_date']), 0, 10)
+            : FgExpiryCalculator::calculateOrNull($row['l3_completed_at'] ?? null, $row['shelf_life_months_snapshot']);
+        $row['packaging_date']             = FgExpiryCalculator::packagingDate($row['l3_completed_at'] ?? null);
         $row['output_uom']        = 'PCS';
         $row['output_item_name']  = (string) ($row['output_item_name'] ?? $row['item_name'] ?? '');
         $row['unit_base']         = (string) ($row['unit_base'] ?? $row['unit_code'] ?? 'PCS');

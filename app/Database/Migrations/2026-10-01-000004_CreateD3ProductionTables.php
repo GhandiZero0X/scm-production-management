@@ -215,10 +215,12 @@ class CreateD3ProductionTables extends Migration
             'qty_rework'            => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
             'variance_reason'       => ['type' => 'TEXT', 'null' => true],
             'status'                => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false, 'default' => 'Pending QC'],
-            'total_hpp_snapshot'    => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false],
-            'hpp_per_unit_snapshot' => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false],
-            'created_by'            => ['type' => 'INTEGER', 'null' => false],
-            'created_at'            => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'total_hpp_snapshot'         => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false],
+            'hpp_per_unit_snapshot'      => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false],
+            'shelf_life_months_snapshot' => ['type' => 'SMALLINT', 'null' => false, 'default' => 6],
+            'expired_date'               => ['type' => 'DATE', 'null' => false],
+            'created_by'                 => ['type' => 'INTEGER', 'null' => false],
+            'created_at'                 => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addKey('status');

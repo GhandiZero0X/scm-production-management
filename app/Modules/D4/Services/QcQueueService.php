@@ -60,8 +60,15 @@ class QcQueueService implements QcQueueServiceInterface
             );
         }
 
-        $nowIso    = \App\Libraries\AppClock::isoNowWib();
-        $proNumber = trim((string) ($payload['pro_number'] ?? ('PRO-RES-' . $proResultId)));
+        $nowIso          = \App\Libraries\AppClock::isoNowWib();
+        $proNumber       = trim((string) ($payload['pro_number'] ?? ('PRO-RES-' . $proResultId)));
+        $batchNumber     = trim((string) ($payload['batch_number'] ?? ''));
+        $expiredDate     = isset($payload['expired_date']) && trim((string) $payload['expired_date']) !== ''
+            ? substr(trim((string) $payload['expired_date']), 0, 10)
+            : null;
+        $shelfLifeMonths = isset($payload['shelf_life_months_snapshot']) && (int) $payload['shelf_life_months_snapshot'] > 0
+            ? (int) $payload['shelf_life_months_snapshot']
+            : null;
 
         $this->auditLog->record([
             'event_category' => 'API',
@@ -74,21 +81,27 @@ class QcQueueService implements QcQueueServiceInterface
             'user_id'        => $actorId,
             'source'         => 'api',
             'payload'        => [
-                'pro_result_id'   => $proResultId,
-                'pro_id'          => (int) ($payload['pro_id'] ?? 0),
-                'pro_number'      => $proNumber,
-                'pro_type'        => (string) ($payload['pro_type'] ?? 'TUNGGAL'),
-                'item_fg_id'      => (int) ($payload['item_fg_id'] ?? 0),
-                'qty_produced'    => $qtyProduced,
-                'qc_queue_status' => 'Pending QC',
-                'idempotency_key' => $idempotencyKey,
+                'pro_result_id'              => $proResultId,
+                'pro_id'                     => (int) ($payload['pro_id'] ?? 0),
+                'pro_number'                 => $proNumber,
+                'pro_type'                   => (string) ($payload['pro_type'] ?? 'TUNGGAL'),
+                'item_fg_id'                 => (int) ($payload['item_fg_id'] ?? 0),
+                'batch_number'               => $batchNumber !== '' ? $batchNumber : null,
+                'shelf_life_months_snapshot' => $shelfLifeMonths,
+                'expired_date'               => $expiredDate,
+                'qty_produced'               => $qtyProduced,
+                'qc_queue_status'            => 'Pending QC',
+                'idempotency_key'            => $idempotencyKey,
             ],
         ]);
 
         return [
-            'pro_result_id'   => $proResultId,
-            'qc_queue_status' => 'Pending QC',
-            'registered_at'   => $nowIso,
+            'pro_result_id'              => $proResultId,
+            'batch_number'               => $batchNumber !== '' ? $batchNumber : null,
+            'shelf_life_months_snapshot' => $shelfLifeMonths,
+            'expired_date'               => $expiredDate,
+            'qc_queue_status'            => 'Pending QC',
+            'registered_at'              => $nowIso,
         ];
     }
 }

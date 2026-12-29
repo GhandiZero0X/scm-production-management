@@ -23,6 +23,8 @@ class ItemModel extends Model
         'name',
         'item_type',
         'unit_id',
+        'net_weight_grams',
+        'shelf_life_months',
         'is_active',
     ];
 }

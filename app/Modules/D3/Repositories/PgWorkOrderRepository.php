@@ -56,7 +56,7 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
             <<<SQL
             SELECT wo.*, po.pro_number, po.pro_type, po.status AS pro_status, po.batch_number, po.batch_started_at,
                    l3.status AS l3_status, l3.qc_status AS l3_qc_status,
-                   i.code AS item_code, i.name AS item_name,
+                   i.code AS item_code, i.name AS item_name, i.shelf_life_months,
                    u.full_name AS released_by_name
             FROM work_orders wo
             INNER JOIN production_orders po ON po.id = wo.pro_id
@@ -78,7 +78,7 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
             SELECT wo.*, po.pro_number, po.pro_type, po.status AS pro_status,
                    po.item_fg_id, po.qty_target AS pro_qty_target, po.batch_number, po.batch_started_at,
                    l3.status AS l3_status, l3.qc_status AS l3_qc_status,
-                   i.code AS item_code, i.name AS item_name,
+                   i.code AS item_code, i.name AS item_name, i.shelf_life_months,
                    un.code AS unit_code,
                    u.full_name AS released_by_name
             FROM work_orders wo
@@ -132,7 +132,7 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
         $row = $this->db->query(
             <<<'SQL'
             SELECT wo.*, po.pro_number, po.pro_type, po.item_fg_id, po.qty_target AS pro_qty_target, po.batch_number, po.batch_started_at,
-                   i.code AS fg_code, i.name AS fg_name, i.net_weight_grams
+                   i.code AS fg_code, i.name AS fg_name, i.net_weight_grams, i.shelf_life_months
             FROM work_orders wo
             INNER JOIN production_orders po ON po.id = wo.pro_id
             INNER JOIN items i ON i.id = po.item_fg_id

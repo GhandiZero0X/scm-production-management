@@ -532,43 +532,76 @@ class IrReceiptPostingService
             'SELECT batch_number FROM production_orders WHERE id = ?',
             [$proId]
         )->getRowArray();
-        $productionBatch = trim((string) ($proBatchRow['batch_number'] ?? ''));
+        $productionBatch = trim((string) ($proBatchRow['batch_number'] ?? $ir['batch_number'] ?? ''));
         $previewBthFg  = $productionBatch !== '' ? $productionBatch
             : $this->sequence->previewNext('BTH-FG', $periodYm)['document_number'];
         $previewBthDef = $productionBatch !== '' ? $productionBatch . '-RJ'
             : $this->sequence->previewNext('BTH-DEF', $periodYm)['document_number'];
 
-        $defaultExp = $todayObj->modify('+6 months')->format('Y-m-d');
+        // Tanggal kedaluwarsa resmi produk jadi (FG) terkunci dari pro_results (WO L3 + shelf_life_months).
+        $officialExpiredDate = isset($ir['expired_date']) && trim((string) $ir['expired_date']) !== ''
+            ? substr(trim((string) $ir['expired_date']), 0, 10)
+            : '';
+        $shelfLifeSnapshot = isset($ir['shelf_life_months_snapshot']) && (int) $ir['shelf_life_months_snapshot'] > 0
+            ? (int) $ir['shelf_life_months_snapshot']
+            : 6;
+        $l3CompletedAt = isset($ir['l3_completed_at']) && trim((string) $ir['l3_completed_at']) !== ''
+            ? (string) $ir['l3_completed_at']
+            : null;
+        if ($officialExpiredDate === '') {
+            $prRow = $this->db->query(
+                'SELECT pr.expired_date, pr.shelf_life_months_snapshot,
+                        (SELECT wo.completed_at FROM work_orders wo WHERE wo.pro_id = pr.pro_id AND wo.wo_type = \'L3\') AS l3_completed_at
+                 FROM inspection_reports ir
+                 INNER JOIN pro_results pr ON pr.id = ir.pro_result_id
+                 WHERE ir.id = ?
+                 LIMIT 1',
+                [$irId]
+            )->getRowArray();
+            if ($prRow !== null) {
+                $officialExpiredDate = isset($prRow['expired_date']) ? substr(trim((string) $prRow['expired_date']), 0, 10) : '';
+                if (! empty($prRow['shelf_life_months_snapshot'])) {
+                    $shelfLifeSnapshot = (int) $prRow['shelf_life_months_snapshot'];
+                }
+                if ($l3CompletedAt === null && ! empty($prRow['l3_completed_at'])) {
+                    $l3CompletedAt = (string) $prRow['l3_completed_at'];
+                }
+            }
+        }
 
         return [
-            'already_posted'          => false,
-            'ir'                      => $ir,
-            'hold_resolution'         => $holdResolution,
-            'hold_resolution_id'      => $holdResolutionId,
-            'queue_type'              => $holdResolution !== null ? 'HOLD_RESOLUTION' : 'IR_INITIAL',
-            'postable_accepted'       => $postableAccepted,
-            'postable_rejected'       => $postableRejected,
-            'qty_hold'                => $qtyHold,
-            'pro'                     => [
-                'pro_id'     => $proId,
-                'pro_number' => $allocData['pro_number'] ?? ($ir['pro_number'] ?? ''),
-                'pro_type'   => $allocData['pro_type'] ?? ($ir['pro_type'] ?? 'TUNGGAL'),
-                'qty_target' => $allocData['qty_target'] ?? ($ir['qty_target'] ?? '0.0000'),
+            'already_posted'             => false,
+            'ir'                         => $ir,
+            'hold_resolution'            => $holdResolution,
+            'hold_resolution_id'         => $holdResolutionId,
+            'queue_type'                 => $holdResolution !== null ? 'HOLD_RESOLUTION' : 'IR_INITIAL',
+            'postable_accepted'          => $postableAccepted,
+            'postable_rejected'          => $postableRejected,
+            'qty_hold'                   => $qtyHold,
+            'pro'                        => [
+                'pro_id'       => $proId,
+                'pro_number'   => $allocData['pro_number'] ?? ($ir['pro_number'] ?? ''),
+                'pro_type'     => $allocData['pro_type'] ?? ($ir['pro_type'] ?? 'TUNGGAL'),
+                'qty_target'   => $allocData['qty_target'] ?? ($ir['qty_target'] ?? '0.0000'),
                 'batch_number' => $productionBatch,
             ],
-            'batch_number'            => $productionBatch,
-            'free_stock_qty'          => $distribution['unallocated_excess'],
-            'so_distribution'         => $distribution['distributions'],
-            'unallocated_excess'      => $distribution['unallocated_excess'],
-            'wh_fg'                   => $whFg,
-            'wh_defect'               => $whDefect,
-            'wh_fg_locations'         => $fgLocs,
-            'wh_defect_locations'     => $defLocs,
-            'preview_ir_receipt_no'   => $previewIrrRcv,
-            'preview_fg_batch_no'     => $previewBthFg,
-            'preview_defect_batch_no' => $previewBthDef,
-            'default_receipt_date'    => $todayStr,
-            'default_expired_date'    => $defaultExp,
+            'batch_number'               => $productionBatch,
+            'free_stock_qty'             => $distribution['unallocated_excess'],
+            'so_distribution'            => $distribution['distributions'],
+            'unallocated_excess'         => $distribution['unallocated_excess'],
+            'wh_fg'                      => $whFg,
+            'wh_defect'                  => $whDefect,
+            'wh_fg_locations'            => $fgLocs,
+            'wh_defect_locations'        => $defLocs,
+            'preview_ir_receipt_no'      => $previewIrrRcv,
+            'preview_fg_batch_no'        => $previewBthFg,
+            'preview_defect_batch_no'    => $previewBthDef,
+            'default_receipt_date'       => $todayStr,
+            'expired_date'               => $officialExpiredDate,
+            'default_expired_date'       => $officialExpiredDate,
+            'shelf_life_months_snapshot' => $shelfLifeSnapshot,
+            'l3_completed_at'            => $l3CompletedAt,
+            'expired_date_locked'        => true,
         ];
     }
 
@@ -622,25 +655,8 @@ class IrReceiptPostingService
             );
         }
 
-        $expiredDate = trim((string) ($payload['expired_date'] ?? ''));
-        $parsedExp   = DateTimeImmutable::createFromFormat('!Y-m-d', $expiredDate, $tz);
-        if ($expiredDate === '' || $parsedExp === false || $parsedExp->format('Y-m-d') !== $expiredDate || $expiredDate <= $receiptDate) {
-            throw DomainValidationException::unprocessable(
-                'VAL-087',
-                'Tanggal kedaluwarsa produk jadi wajib diisi dan harus lebih besar dari tanggal terima.',
-                ['expired_date' => ['Tanggal kedaluwarsa wajib lebih besar dari tanggal terima.']]
-            );
-        }
-
-        $defectExpiredDate = trim((string) ($payload['defect_expired_date'] ?? $expiredDate));
-        $parsedDefExp      = DateTimeImmutable::createFromFormat('!Y-m-d', $defectExpiredDate, $tz);
-        if ($parsedDefExp === false || $parsedDefExp->format('Y-m-d') !== $defectExpiredDate || $defectExpiredDate <= $receiptDate) {
-            throw DomainValidationException::unprocessable(
-                'VAL-087',
-                'Tanggal kedaluwarsa produk reject wajib lebih besar dari tanggal terima.',
-                ['defect_expired_date' => ['Tanggal kedaluwarsa wajib lebih besar dari tanggal terima.']]
-            );
-        }
+        $submittedExpiredDate    = trim((string) ($payload['expired_date'] ?? ''));
+        $submittedDefExpiredDate = trim((string) ($payload['defect_expired_date'] ?? ''));
 
         $whFg     = $this->findWarehouseByCode('WH-FG');
         $whDefect = $this->findWarehouseByCode('WH-DEFECT');
@@ -653,7 +669,8 @@ class IrReceiptPostingService
         try {
             $irRow = $this->db->query(
                 'SELECT ir.id, ir.ir_number, ir.pro_result_id, ir.qty_accepted, ir.qty_hold, ir.qty_rejected,
-                        pr.pro_id, po.pro_number, po.item_fg_id, po.batch_number AS production_batch_number
+                        pr.pro_id, pr.expired_date AS pro_expired_date, pr.shelf_life_months_snapshot,
+                        po.pro_number, po.item_fg_id, po.batch_number AS production_batch_number
                  FROM inspection_reports ir
                  INNER JOIN pro_results pr ON pr.id = ir.pro_result_id
                  INNER JOIN production_orders po ON po.id = pr.pro_id
@@ -665,6 +682,46 @@ class IrReceiptPostingService
             if ($irRow === null) {
                 throw DomainValidationException::notFound('VAL-004', 'Inspection Report tidak ditemukan.');
             }
+
+            // Tanggal kedaluwarsa resmi produk jadi (FG) WAJIB diambil dari pro_results.expired_date
+            // (hasil hitung WO L3 Pengemasan + shelf_life_months), bukan input manual Warehouse.
+            $officialExpiredDate = isset($irRow['pro_expired_date']) && trim((string) $irRow['pro_expired_date']) !== ''
+                ? substr(trim((string) $irRow['pro_expired_date']), 0, 10)
+                : '';
+            $parsedOfficialExp = DateTimeImmutable::createFromFormat('!Y-m-d', $officialExpiredDate, $tz);
+            if ($officialExpiredDate === '' || $parsedOfficialExp === false || $parsedOfficialExp->format('Y-m-d') !== $officialExpiredDate) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-087',
+                    'Tanggal kedaluwarsa resmi produk jadi belum tercatat pada PRO Result.',
+                    ['expired_date' => ['Tanggal kedaluwarsa resmi pada PRO Result tidak ditemukan atau tidak valid.']]
+                );
+            }
+
+            if ($submittedExpiredDate !== '' && $submittedExpiredDate !== $officialExpiredDate) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-087',
+                    'Tanggal kedaluwarsa produk jadi dikunci dari hasil produksi / PRO Result (' . $officialExpiredDate . ') dan tidak dapat diubah manual oleh Gudang.',
+                    ['expired_date' => ['Tanggal kedaluwarsa terkunci dari Produksi (' . $officialExpiredDate . ').']]
+                );
+            }
+            if ($submittedDefExpiredDate !== '' && $submittedDefExpiredDate !== $officialExpiredDate) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-087',
+                    'Tanggal kedaluwarsa produk reject dikunci dari hasil produksi / PRO Result (' . $officialExpiredDate . ') dan tidak dapat diubah manual oleh Gudang.',
+                    ['defect_expired_date' => ['Tanggal kedaluwarsa terkunci dari Produksi (' . $officialExpiredDate . ').']]
+                );
+            }
+
+            if ($officialExpiredDate <= $receiptDate) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-087',
+                    'Tanggal kedaluwarsa produk jadi (' . $officialExpiredDate . ') sudah melewati atau sama dengan tanggal terima (' . $receiptDate . ').',
+                    ['expired_date' => ['Tanggal kedaluwarsa produk jadi wajib lebih besar dari tanggal terima.']]
+                );
+            }
+
+            $expiredDate       = $officialExpiredDate;
+            $defectExpiredDate = $officialExpiredDate;
 
             if ($holdResolutionId === null) {
                 $existing = $this->db->query(
@@ -971,14 +1028,16 @@ class IrReceiptPostingService
             $this->db->transCommit();
 
             return [
-                'id'                   => $irReceiptId,
-                'ir_receipt_number'    => $irReceiptNumber,
-                'inspection_report_id' => $irId,
-                'hold_resolution_id'   => $holdResolutionId,
-                'receipt_date'         => $receiptDate,
-                'qty_accepted_posted'  => $postableAccepted,
-                'qty_rejected_posted'  => $postableRejected,
-                'items'                => $postedItems,
+                'id'                         => $irReceiptId,
+                'ir_receipt_number'          => $irReceiptNumber,
+                'inspection_report_id'       => $irId,
+                'hold_resolution_id'         => $holdResolutionId,
+                'receipt_date'               => $receiptDate,
+                'expired_date'               => $expiredDate,
+                'shelf_life_months_snapshot' => (int) ($irRow['shelf_life_months_snapshot'] ?? 6),
+                'qty_accepted_posted'        => $postableAccepted,
+                'qty_rejected_posted'        => $postableRejected,
+                'items'                      => $postedItems,
             ];
         } catch (Throwable $e) {
             $this->db->transRollback();
@@ -1003,7 +1062,8 @@ class IrReceiptPostingService
                    u_post.full_name AS posted_by_name,
                    ihr.resolution_type, ihr.qty_resolved, ihr.notes AS resolution_notes,
                    ihr.resolved_at, u_res.full_name AS resolved_by_name,
-                   po.id AS pro_id, po.pro_number, po.pro_type,
+                   po.id AS pro_id, po.pro_number, po.pro_type, po.batch_number,
+                   pr.expired_date AS pro_expired_date, pr.shelf_life_months_snapshot,
                    i.code AS item_code, i.name AS item_name, un.code AS unit_code
             FROM ir_receipts irr
             INNER JOIN inspection_reports ir ON ir.id = irr.inspection_report_id

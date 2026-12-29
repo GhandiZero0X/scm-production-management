@@ -1506,6 +1506,17 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
         $row['finished_variance_qty'] = $row['variance_qty'];
         $row['display_status'] = $this->displayStatus($row);
         $row['inspection_ready'] = $this->isInspectionReady($row);
+
+        $shelfLife = \App\Modules\D3\Support\FgExpiryCalculator::resolveShelfLifeMonths($row['shelf_life_months'] ?? null);
+        $row['shelf_life_months'] = $shelfLife;
+        if ((string) ($row['wo_type'] ?? '') === 'L3' && ! empty($row['completed_at'])) {
+            $row['packaging_date']          = \App\Modules\D3\Support\FgExpiryCalculator::packagingDate((string) $row['completed_at']);
+            $row['calculated_expired_date'] = \App\Modules\D3\Support\FgExpiryCalculator::calculateOrNull((string) $row['completed_at'], $shelfLife);
+        } else {
+            $row['packaging_date']          = null;
+            $row['calculated_expired_date'] = null;
+        }
+
         return $row;
     }
 

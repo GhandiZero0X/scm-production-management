@@ -241,33 +241,48 @@ final class ReceiptServicesTest extends CIUnitTestCase
     {
         $h = $this->createHarness();
 
-        // VAL-087: expired_date <= receipt_date
+        // VAL-087: client tampering with expired_date different from locked pro_results.expired_date
         try {
             $h['irPosting']->postIrReceipt([
                 'inspection_report_id' => 10,
                 'hold_resolution_id'   => 20,
                 'receipt_date'         => '2026-12-15',
-                'expired_date'         => '2026-12-15',
+                'expired_date'         => '2028-01-01',
                 'fg_location_id'       => 6,
-            ], 6, 'idem-hold-bad-exp');
-            $this->fail('Expected VAL-087 when expired_date <= receipt_date');
+            ], 6, 'idem-hold-tamper-exp');
+            $this->fail('Expected VAL-087 when client tampers with locked expired_date');
         } catch (DomainValidationException $e) {
             $this->assertSame('VAL-087', $e->getErrorCode());
             $this->assertSame(422, $e->getHttpStatus());
         }
 
-        // Valid Hold Resolution #20 (RELEASE_ACCEPTED 50 PCS -> goes to SO #1 open allocation)
+        // VAL-087: locked pro_results.expired_date <= receipt_date (expired upon receipt)
+        try {
+            $h['irPosting']->postIrReceipt([
+                'inspection_report_id' => 10,
+                'hold_resolution_id'   => 20,
+                'receipt_date'         => '2027-06-15',
+                'fg_location_id'       => 6,
+            ], 6, 'idem-hold-bad-exp');
+            $this->fail('Expected VAL-087 when pro_results.expired_date <= receipt_date');
+        } catch (DomainValidationException $e) {
+            $this->assertSame('VAL-087', $e->getErrorCode());
+            $this->assertSame(422, $e->getHttpStatus());
+        }
+
+        // Valid Hold Resolution #20 (RELEASE_ACCEPTED 50 PCS -> inherits locked pro_results.expired_date even without client input)
         $res = $h['irPosting']->postIrReceipt([
             'inspection_report_id' => 10,
             'hold_resolution_id'   => 20,
             'receipt_date'         => '2026-12-15',
-            'expired_date'         => '2027-06-15',
             'fg_location_id'       => 6,
         ], 6, 'idem-hold-ok-20');
 
         $this->assertSame('50.0000', $res['qty_accepted_posted']);
         $this->assertSame('0.0000', $res['qty_rejected_posted']);
         $this->assertSame(20, $res['hold_resolution_id']);
+        $this->assertSame('2027-06-15', $res['expired_date']);
+        $this->assertSame(6, $res['shelf_life_months_snapshot']);
     }
 
     public function testIrReceiptRollsBackAtomicallyWhenApi25Fails(): void
@@ -879,15 +894,19 @@ final class InMemoryReceiptDb extends BaseConnection
     /** @var array<int, array<string, mixed>> */
     public array $inspectionReports = [
         10 => [
-            'id'           => 10,
-            'ir_number'    => 'IR-202612-0010',
-            'pro_result_id'=> 10,
-            'pro_id'       => 10,
-            'pro_number'   => 'PRO-202612-0010',
-            'item_fg_id'   => 1,
-            'qty_accepted' => '900.0000',
-            'qty_hold'     => '50.0000',
-            'qty_rejected' => '50.0000',
+            'id'                         => 10,
+            'ir_number'                  => 'IR-202612-0010',
+            'pro_result_id'              => 10,
+            'pro_id'                     => 10,
+            'pro_number'                 => 'PRO-202612-0010',
+            'batch_number'               => 'BTH-PRO-202612-0010',
+            'item_fg_id'                 => 1,
+            'pro_expired_date'           => '2027-06-15',
+            'expired_date'               => '2027-06-15',
+            'shelf_life_months_snapshot' => 6,
+            'qty_accepted'               => '900.0000',
+            'qty_hold'                   => '50.0000',
+            'qty_rejected'               => '50.0000',
         ],
     ];
 
@@ -1046,9 +1065,10 @@ final class InMemoryReceiptDb extends BaseConnection
             return $this->makeResult([]);
         }
 
-        if (str_contains($sql, 'FROM inspection_reports WHERE id = ?')) {
-            return (int) ($binds[0] ?? 0) === 10
-                ? $this->makeResult([['id' => 10, 'ir_number' => 'IR-202612-0010', 'qty_accepted' => '900.0000', 'qty_hold' => '50.0000', 'qty_rejected' => '50.0000']])
+        if ((str_contains($sql, 'FROM inspection_reports WHERE id = ?') || (str_contains($sql, 'FROM inspection_reports ir') && ! str_contains($sql, 'FOR UPDATE')))) {
+            $irId = (int) ($binds[0] ?? 0);
+            return isset($this->inspectionReports[$irId])
+                ? $this->makeResult([$this->inspectionReports[$irId]])
                 : $this->makeResult([]);
         }
 

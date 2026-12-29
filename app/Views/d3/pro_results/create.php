@@ -54,6 +54,9 @@ $summaryErrors = array_values(array_filter($errors ?? [], static fn ($e) => $e !
                 data-target="<?= esc((string) (int) (float) $p['qty_target']) ?>"
                 data-qty-good="<?= esc((string) (int) (float) ($p['qty_good'] ?? 0)) ?>"
                 data-batch="<?= esc((string) ($p['batch_number'] ?? ''), 'attr') ?>"
+                data-expired-date="<?= esc((string) ($p['expired_date'] ?? ''), 'attr') ?>"
+                data-packaging-date="<?= esc((string) ($p['packaging_date'] ?? ''), 'attr') ?>"
+                data-shelf-life="<?= esc((string) ($p['shelf_life_months_snapshot'] ?? 6), 'attr') ?>"
                 data-variance-reason="<?= esc((string) ($p['variance_reason'] ?? ''), 'attr') ?>"
                 <?= $selProId === (int) $p['id'] ? 'selected' : '' ?>>
                 <?= esc($p['pro_number'] . ' - ' . $p['item_code'] . ' (' . $p['item_name'] . ') | Batch ' . ($p['batch_number'] ?? '-') . ' | ' . lang('Production.pro_results.col_target') . ' ' . number_format((float) $p['qty_target'], 0, ',', '.') . ' pcs | ' . lang('Production.pro_results.col_good') . ' ' . number_format((float) ($p['qty_good'] ?? 0), 0, ',', '.') . ' pcs') ?>
@@ -64,14 +67,14 @@ $summaryErrors = array_values(array_filter($errors ?? [], static fn ($e) => $e !
         </div>
 
         <div class="row g-3 mb-3">
-          <div class="col-md-6">
+          <div class="col-md-4">
             <label class="form-label jfn-label"><?= esc(lang('Production.pro_results.col_target')) ?></label>
             <div class="input-group">
               <input class="form-control" id="qtyTargetDisp" value="0" readonly>
               <span class="input-group-text">pcs</span>
             </div>
           </div>
-          <div class="col-md-6">
+          <div class="col-md-4">
             <label class="form-label jfn-label" for="qty_produced"><?= esc(lang('Production.pro_results.lbl_qty_good')) ?></label>
             <div class="input-group">
               <input class="form-control d3-locked-control" id="qty_produced" name="qty_produced" type="number" min="1" step="1" readonly aria-readonly="true" value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
@@ -80,6 +83,18 @@ $summaryErrors = array_values(array_filter($errors ?? [], static fn ($e) => $e !
             <div class="form-text fw-semibold d-none" id="qtyDiffInfo"></div>
             <div class="invalid-feedback d-block d-none" id="qtyProducedErr"></div>
             <?php if ($errQty !== null): ?><div class="invalid-feedback d-block"><?= esc($errQty) ?></div><?php endif; ?>
+          </div>
+          <div class="col-md-4">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label jfn-label mb-0" for="expiredDateDisp"><?= esc(lang('Production.pro_results.lbl_expired_locked')) ?></label>
+              <span class="jfn-chip jfn-chip-blue"><i class="bi bi-lock-fill me-1"></i><?= esc(lang('Production.pro_results.badge_locked')) ?></span>
+            </div>
+            <input class="form-control d3-locked-control jfn-mono fw-semibold" id="expiredDateDisp" type="text" readonly aria-readonly="true" value="-">
+            <div class="form-text" id="expiredDateSource"
+              data-source-template="<?= esc(lang('Production.pro_results.expired_source_hint'), 'attr') ?>"
+              data-empty-hint="<?= esc(lang('Production.pro_results.expired_select_pro_hint'), 'attr') ?>">
+              <?= esc(lang('Production.pro_results.expired_select_pro_hint')) ?>
+            </div>
           </div>
         </div>
 

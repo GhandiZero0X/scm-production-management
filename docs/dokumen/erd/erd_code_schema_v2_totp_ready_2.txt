@@ -40,7 +40,15 @@
 //       & QC_CONSUMABLE (divalidasi trigger fn_validate_d3_item_type)
 //     - production_orders tambah batch_number (uq_pro_batch_number) & batch_started_at
 //     - wo_bom_snapshots tambah usage_basis_snapshot, qty_additional, qty_consumed_posted
-//     - pro_results tambah qty_good, qty_reject, qty_rework, variance_reason
+//     - pro_results tambah qty_good, qty_reject, qty_rework, variance_reason,
+//       shelf_life_months_snapshot, & expired_date (CHECK chk_pro_res_shelf_life)
+//   + Masa Simpan & Kedaluwarsa Produk Jadi (FG) Otomatis dari Produksi:
+//     - items tambah shelf_life_months (SMALLINT, nullable, khusus FG; CHECK
+//       chk_items_shelf_life & chk_items_shelf_life_fg_only)
+//     - Tanggal kedaluwarsa FG dihitung otomatis dari DATE(WO L3 completed_at) +
+//       items.shelf_life_months, dikunci di pro_results (shelf_life_months_snapshot &
+//       expired_date), diverifikasi QC di Final IR (QCP-FIN-01), dan diterima read-only
+//       oleh Warehouse saat IR Receipt (tidak berlaku untuk Receiving RM / QC_CONSUMABLE)
 //   + D4 QC Lini WO, Consumable Usage & Billing DO:
 //     - Hapus total wo_qc_requirements & stage WO_QC; tambah wo_qc_consumable_usages
 //     - qc_parameters berisi 10 parameter aktif (WO_L1: 3, WO_L2: 2, WO_L3: 3, FINAL_IR: 2)
@@ -61,11 +69,12 @@ Project scm_production_jfn {
   database_type: 'PostgreSQL'
   Note: '''
     Sistem SCM & Production PT Jatim Food Nusantara (Modular Monolith - 55 Tabel).
-- Arsitektur 4 Domain (D1-D4) + Core System (13 Core, 8 D1, 14 D2, 9 D3, 11 D4). Total 134 Physical Foreign Keys + 29 Logical Refs lintas domain, 152 CHECK constraints, 3 fungsi & 6 trigger PostgreSQL 18.
+- Arsitektur 4 Domain (D1-D4) + Core System (13 Core, 8 D1, 14 D2, 9 D3, 11 D4). Total 134 Physical Foreign Keys + 29 Logical Refs lintas domain, 155 CHECK constraints, 3 fungsi & 6 trigger PostgreSQL 18.
 - Komunikasi lintas domain internal monolith menggunakan Service Contract / Interface dalam 1 DB Transaction (hindari self-HTTP call ke localhost); REST API v1 diekspos untuk integrasi eksternal/API Contract (FR-SYS-04).
 - MFA Hybrid (Online, TOTP Authenticator & Offline) + Auth Tokens: Akun baru dibuat dengan mfa_enabled = false; saat login pertama kali user wajib mengatur PIN 6 digit (pin_hash) dan/atau mengaktifkan TOTP Authenticator (QR Code RFC 6238 pada totp_secret_encrypted & totp_enabled_at), lalu sistem mengisi first_login_completed_at & menyalakan mfa_enabled = true. Login berikutnya memakai Email OTP (online via SMTP), TOTP Authenticator 30-detik (offline/online dengan anti-replay totp_last_used_timestep), PIN 6 digit (offline), atau Recovery Code sekali pakai (khusus admin_master). Token remember-me dan reset password disimpan ter-hash SHA-256 pada user_auth_tokens.
 - Single Active Session & Kebijakan Sesi: users menyimpan active_session_token (hash SHA-256 token sesi) & active_session_updated_at yang di-overwrite setiap login penuh baru agar sesi perangkat lama otomatis gugur (logout/reset password/nonaktif akun menyetel NULL), serta auto_logout_enabled (boolean, default true) agar setiap user dapat menyalakan/mematikan penguncian/auto-logout saat idle (dikonfigurasi via env) sementara batas sesi absolut 1 hari (24 jam) tetap berlaku untuk semua akun.
-- Master Item Terpadu (items): item_type mencakup FG, RM, JASA (Listrik, Air, Gas — non-inventori), dan QC_CONSUMABLE (Perlengkapan QC). Item bertipe JASA tidak pernah masuk gudang WH-RM/WH-PROD, tidak memiliki batch/expiry, tidak memicu SPBB/stock_ledger, dan langsung masuk perhitungan HPP melalui item_standard_costs, bom_items, dan wo_bom_snapshots (termasuk pencatatan meteran awal/akhir).
+- Master Item Terpadu (items): item_type mencakup FG, RM, JASA (Listrik, Air, Gas — non-inventori), dan QC_CONSUMABLE (Perlengkapan QC). Khusus item FG menyimpan net_weight_grams dan shelf_life_months (masa simpan dalam bulan, default 6, wajib > 0; non-FG wajib NULL). Item bertipe JASA tidak pernah masuk gudang WH-RM/WH-PROD, tidak memiliki batch/expiry, tidak memicu SPBB/stock_ledger, dan langsung masuk perhitungan HPP melalui item_standard_costs, bom_items, dan wo_bom_snapshots (termasuk pencatatan meteran awal/akhir).
+- Penentuan Tanggal Kedaluwarsa Produk Jadi (FG) Otomatis: Tanggal kedaluwarsa produk jadi (FG) tidak lagi diisi manual oleh Warehouse saat IR Receipt, melainkan ditentukan sejak tahap Produksi: WO L3 Pengemasan (DATE(completed_at) + items.shelf_life_months) -> dikunci otomatis di pro_results (shelf_life_months_snapshot & expired_date) -> diverifikasi QC Inspector pada Final IR (QCP-FIN-01) -> diterima read-only oleh Warehouse saat posting IR Receipt ke ir_receipt_items & batches (GOOD maupun sub-batch -RJ). Bahan baku (RM) dan QC_CONSUMABLE pada rm_receivings / RECEIVING_RM tetap menggunakan input expired_date manual oleh Warehouse Staff beserta seluruh mekanisme FEFO, Near-Expiry (<= 14 hari), dan blokir Expired.
 - Multi-Satuan Jual (Pack/Dus/Karton/Pallet) & Konversi Satuan Dasar: Master satuan ukur pada units (11 satuan: PCS, PACK, DUS, KARTON, PALLET, KG, GRAM, LITER, KWH, M3, BAR) dan konversi per item pada item_unit_conversions (mis. 1 Pack = 10 PCS, 1 Dus/Karton = 40 PCS, 1 Pallet = 800 PCS). Customer memesan & membayar dalam satuan pilihannya di D1/D4, tier diskon dievaluasi terhadap qty_ordered_base (PCS), sementara D3 (PRO/BOM/HPP), D4 (QC), dan D2 (Stock Balances & Stock Ledger) berjalan 100% dalam satuan dasar (PCS).
 - Diskon, Kredit (Termasuk Batas Kredit Sementara), Approval Berjenjang & Pembayaran (D1 & D4): customers menyimpan credit_limit, payment_term_days, dan batas kredit sementara (temp_credit_limit, temp_limit_start, temp_limit_end, temp_limit_reason, temp_limit_set_by, temp_limit_set_at) yang dikelola Manajemen. discount_schemes menyimpan konfigurasi skema dan array tiers (jsonb) dalam satuan dasar (PCS) tanpa auto-cap otomatis. sales_orders mendukung approval_level (AUTO | MANAGER_SO | DIREKSI), alasan non-profit (khusus zona BAHAYA), snapshot limit/eksposur kredit & tunggakan, opsi penyelesaian (LUNAS_DULU | JAMINAN DP). Pelunasan DO (payment_status/payment_due_date pada delivery_orders) dan DP SO dicatat serta dikonfirmasi pada payment_confirmations.
 - Rilis PRO/SPBB Awal, Batch Induk, & QC Gatekeeper L1-L3 (D3 & D4): Setiap PRO menghasilkan batch induk (production_orders.batch_number) yang ditelusuri hingga batches (pro_id, parent_batch_id, batch_kind: STANDARD | GOOD | REJECT). Seluruh WO dalam 1 PRO (L1, L2, L3 — tanpa WO-QC) dapat dirilis di awal dengan SPBB Awal (spbb_type = AWAL | LANJUTAN). Perlengkapan QC (QC_CONSUMABLE) tercantum pada bom_items L1-L3 (usage_basis = PER_INSPECTION | PER_BATCH) dan pemakaian aktualnya dicatat QC Inspector pada wo_qc_consumable_usages (mutasi stock_ledger QC_CONSUME). Master parameter QC pada qc_parameters mencakup 10 parameter aktif (WO_L1: 3, WO_L2: 2, WO_L3: 3, FINAL_IR: 2). QC akhir (inspection_reports & ir_parameter_results) menarik parameter tahap FINAL_IR secara dinamis; jika ada parameter gagal, qty_accepted awal wajib 0 (dijaga trigger fn_validate_ir_param_accepted).
@@ -305,6 +314,7 @@ Table items {
   item_type varchar(20) [not null, note: 'FG | RM | JASA (listrik, air, gas — non-inventori, tidak masuk gudang/SPBB, langsung masuk HPP) | QC_CONSUMABLE']
   unit_id integer [not null, note: 'Satuan dasar (Base UoM) untuk inventori, BOM, & HPP (mis. PCS untuk FG, KG untuk RM, KWH/M3/KG untuk JASA) — dipilih via dropdown units']
   net_weight_grams numeric(10,2) [default: null, note: 'Berat bersih per unit (gram), khusus FG']
+  shelf_life_months smallint [default: null, note: 'Masa simpan dalam bulan (mis. 6 bulan), khusus FG (item_type = FG); non-FG wajib NULL']
   is_active boolean [not null, default: true, note: 'Tidak dihapus bila sudah dipakai transaksi (BR-01)']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
@@ -318,6 +328,8 @@ Table items {
 
   checks {
     `item_type IN ('FG','RM','JASA','QC_CONSUMABLE')` [name: 'chk_items_type']
+    `shelf_life_months IS NULL OR shelf_life_months > 0` [name: 'chk_items_shelf_life']
+    `item_type = 'FG' OR shelf_life_months IS NULL` [name: 'chk_items_shelf_life_fg_only']
   }
 
   Note: 'Master identitas item terpadu TANPA kolom harga/margin. Tipe JASA (listrik, air, gas) tidak dikelola di modul gudang D2 (tanpa Receiving/Batch/SPBB/Stock Ledger), melainkan langsung dipakai pada bom_items & perhitungan HPP D3. Harga standar RM & JASA dipisahkan ke item_standard_costs.'
@@ -1258,6 +1270,8 @@ Table pro_results {
   status varchar(20) [not null, default: 'Pending QC', note: 'Pending QC | Inspected']
   total_hpp_snapshot numeric(15,2) [not null, note: 'Snapshot final HPP bersih PRO (Material RM + SPBB Lanjutan - Pengurang Sisa WH-PROD + Utilitas JASA); mengunci pencatatan sisa bahan']
   hpp_per_unit_snapshot numeric(15,2) [not null, note: 'Dihitung dari total_hpp_snapshot / qty_produced aktual per satuan dasar (menyerap susut produksi bila qty_produced < qty_target)']
+  shelf_life_months_snapshot smallint [not null, default: 6, note: 'Snapshot masa simpan (bulan) dari items.shelf_life_months saat PRO Result dicatat agar tidak berubah bila master item diubah di kemudian hari']
+  expired_date date [not null, note: 'Tanggal kedaluwarsa resmi produk jadi yang terkunci (DATE(work_orders_L3.completed_at) + shelf_life_months_snapshot), diverifikasi QC di Final IR dan diterima read-only oleh Warehouse saat IR Receipt']
   created_by integer [not null]
   created_at timestamptz [not null, default: `now()`]
 
@@ -1270,6 +1284,7 @@ Table pro_results {
     `qty_produced > 0` [name: 'chk_pro_res_qty']
     `qty_good >= 0 AND qty_reject >= 0 AND qty_rework >= 0` [name: 'chk_pro_result_disposition_nonneg']
     `total_hpp_snapshot >= 0 AND hpp_per_unit_snapshot >= 0` [name: 'chk_pro_res_hpp_nonneg']
+    `shelf_life_months_snapshot > 0` [name: 'chk_pro_res_shelf_life']
   }
 }
 
@@ -2035,40 +2050,40 @@ Records units(id, code, name, description, is_active) {
   11, 'BAR', 'Bar', 'Satuan tekanan gas LPG utilitas produksi', true
 }
 
-Records items(id, code, name, item_type, unit_id, net_weight_grams, is_active) {
-  1, 'FG-KTG-ORI', 'Keripik Kentang Original 100g', 'FG', 1, 100.00, true
-  2, 'FG-KTG-BBQ', 'Keripik Kentang BBQ 100g', 'FG', 1, 100.00, true
-  3, 'FG-KTG-BLD', 'Keripik Kentang Balado 100g', 'FG', 1, 100.00, true
-  4, 'RM-KTG-01', 'Kentang Dieng Segar', 'RM', 6, null, true
-  5, 'RM-MYK-01', 'Minyak Goreng Sawit', 'RM', 8, null, true
-  6, 'RM-BMB-ORI', 'Bumbu Original', 'RM', 6, null, true
-  7, 'RM-BMB-BBQ', 'Bumbu BBQ & Balado Spesial', 'RM', 6, null, true
-  8, 'RM-KMS-01', 'Plastik Kemasan Metalized 100g', 'RM', 1, null, true
-  9, 'JSA-LST-01', 'Listrik Produksi', 'JASA', 9, null, true
-  10, 'JSA-AIR-01', 'Air Bersih Produksi', 'JASA', 10, null, true
-  11, 'JSA-GAS-01', 'Gas LPG Industri', 'JASA', 11, null, true
-  12, 'QC-LBL-01', 'Label Karantina & Sampel QC', 'QC_CONSUMABLE', 1, null, true
-  13, 'QC-PLK-01', 'Plastik Sampel Uji Mutu', 'QC_CONSUMABLE', 1, null, true
-  14, 'FG-KTG-KJU', 'Keripik Kentang Keju Cheddar 100g', 'FG', 1, 100.00, true
-  15, 'FG-KTG-RML', 'Keripik Kentang Rumput Laut 100g', 'FG', 1, 100.00, true
-  16, 'FG-KTG-JGB', 'Keripik Kentang Jagung Bakar 100g', 'FG', 1, 100.00, true
-  17, 'FG-KTG-PDM', 'Keripik Kentang Pedas Manis 100g', 'FG', 1, 100.00, true
-  18, 'FG-KTG-SPG', 'Keripik Kentang Sapi Panggang 100g', 'FG', 1, 100.00, true
-  19, 'FG-KTG-SMT', 'Keripik Kentang Sambal Matah 100g', 'FG', 1, 100.00, true
-  20, 'FG-KTG-AYB', 'Keripik Kentang Ayam Bawang 100g', 'FG', 1, 100.00, true
-  21, 'FG-KTG-PDR', 'Keripik Kentang Pedas Rawit 100g', 'FG', 1, 100.00, true
-  22, 'FG-KTG-JGM', 'Keripik Kentang Jagung Manis 100g', 'FG', 1, 100.00, true
-  23, 'FG-KTG-SBL', 'Keripik Kentang Sambal Balado Ekstra 100g', 'FG', 1, 100.00, true
-  24, 'FG-KTG-OLD', 'Keripik Kentang Lada Hitam 100g (Discontinue)', 'FG', 1, 100.00, false
-  25, 'RM-BMB-KJU', 'Bumbu Keju Cheddar Bubuk', 'RM', 6, null, true
-  26, 'RM-BMB-RML', 'Bumbu Rumput Laut Nori', 'RM', 6, null, true
-  27, 'RM-BMB-JGB', 'Bumbu Jagung Bakar & Manis', 'RM', 6, null, true
-  28, 'RM-BMB-SPG', 'Bumbu Sapi Panggang & Ayam Bawang', 'RM', 6, null, true
-  29, 'RM-BMB-SMT', 'Bumbu Sambal Matah & Rawit Kering', 'RM', 6, null, true
-  30, 'RM-BMB-LDH', 'Bumbu Lada Hitam (Nonaktif)', 'RM', 6, null, false
-  31, 'JSA-SLR-01', 'Solar Genset Cadangan (Nonaktif)', 'JASA', 8, null, false
-  32, 'QC-SGL-01', 'Segel Stiker Lulus QC', 'QC_CONSUMABLE', 1, null, true
-  33, 'QC-KRT-01', 'Kartu Uji Manual Lama (Nonaktif)', 'QC_CONSUMABLE', 1, null, false
+Records items(id, code, name, item_type, unit_id, net_weight_grams, shelf_life_months, is_active) {
+  1, 'FG-KTG-ORI', 'Keripik Kentang Original 100g', 'FG', 1, 100.00, 6, true
+  2, 'FG-KTG-BBQ', 'Keripik Kentang BBQ 100g', 'FG', 1, 100.00, 6, true
+  3, 'FG-KTG-BLD', 'Keripik Kentang Balado 100g', 'FG', 1, 100.00, 6, true
+  4, 'RM-KTG-01', 'Kentang Dieng Segar', 'RM', 6, null, null, true
+  5, 'RM-MYK-01', 'Minyak Goreng Sawit', 'RM', 8, null, null, true
+  6, 'RM-BMB-ORI', 'Bumbu Original', 'RM', 6, null, null, true
+  7, 'RM-BMB-BBQ', 'Bumbu BBQ & Balado Spesial', 'RM', 6, null, null, true
+  8, 'RM-KMS-01', 'Plastik Kemasan Metalized 100g', 'RM', 1, null, null, true
+  9, 'JSA-LST-01', 'Listrik Produksi', 'JASA', 9, null, null, true
+  10, 'JSA-AIR-01', 'Air Bersih Produksi', 'JASA', 10, null, null, true
+  11, 'JSA-GAS-01', 'Gas LPG Industri', 'JASA', 11, null, null, true
+  12, 'QC-LBL-01', 'Label Karantina & Sampel QC', 'QC_CONSUMABLE', 1, null, null, true
+  13, 'QC-PLK-01', 'Plastik Sampel Uji Mutu', 'QC_CONSUMABLE', 1, null, null, true
+  14, 'FG-KTG-KJU', 'Keripik Kentang Keju Cheddar 100g', 'FG', 1, 100.00, 6, true
+  15, 'FG-KTG-RML', 'Keripik Kentang Rumput Laut 100g', 'FG', 1, 100.00, 6, true
+  16, 'FG-KTG-JGB', 'Keripik Kentang Jagung Bakar 100g', 'FG', 1, 100.00, 6, true
+  17, 'FG-KTG-PDM', 'Keripik Kentang Pedas Manis 100g', 'FG', 1, 100.00, 6, true
+  18, 'FG-KTG-SPG', 'Keripik Kentang Sapi Panggang 100g', 'FG', 1, 100.00, 6, true
+  19, 'FG-KTG-SMT', 'Keripik Kentang Sambal Matah 100g', 'FG', 1, 100.00, 6, true
+  20, 'FG-KTG-AYB', 'Keripik Kentang Ayam Bawang 100g', 'FG', 1, 100.00, 6, true
+  21, 'FG-KTG-PDR', 'Keripik Kentang Pedas Rawit 100g', 'FG', 1, 100.00, 6, true
+  22, 'FG-KTG-JGM', 'Keripik Kentang Jagung Manis 100g', 'FG', 1, 100.00, 6, true
+  23, 'FG-KTG-SBL', 'Keripik Kentang Sambal Balado Ekstra 100g', 'FG', 1, 100.00, 6, true
+  24, 'FG-KTG-OLD', 'Keripik Kentang Lada Hitam 100g (Discontinue)', 'FG', 1, 100.00, 6, false
+  25, 'RM-BMB-KJU', 'Bumbu Keju Cheddar Bubuk', 'RM', 6, null, null, true
+  26, 'RM-BMB-RML', 'Bumbu Rumput Laut Nori', 'RM', 6, null, null, true
+  27, 'RM-BMB-JGB', 'Bumbu Jagung Bakar & Manis', 'RM', 6, null, null, true
+  28, 'RM-BMB-SPG', 'Bumbu Sapi Panggang & Ayam Bawang', 'RM', 6, null, null, true
+  29, 'RM-BMB-SMT', 'Bumbu Sambal Matah & Rawit Kering', 'RM', 6, null, null, true
+  30, 'RM-BMB-LDH', 'Bumbu Lada Hitam (Nonaktif)', 'RM', 6, null, null, false
+  31, 'JSA-SLR-01', 'Solar Genset Cadangan (Nonaktif)', 'JASA', 8, null, null, false
+  32, 'QC-SGL-01', 'Segel Stiker Lulus QC', 'QC_CONSUMABLE', 1, null, null, true
+  33, 'QC-KRT-01', 'Kartu Uji Manual Lama (Nonaktif)', 'QC_CONSUMABLE', 1, null, null, false
 }
 
 Records item_unit_conversions(id, item_id, unit_id, conversion_factor, is_default_sales, is_active) {
@@ -2281,25 +2296,25 @@ Records batches(id, batch_number, item_id, source_type, expired_date, reject_dis
   3, 'BTH-RM-202610-003', 6, 'RECEIVING_RM', '2027-10-01', 'NONE', null, null, 'STANDARD'
   4, 'BTH-RM-202610-004', 7, 'RECEIVING_RM', '2027-10-01', 'NONE', null, null, 'STANDARD'
   5, 'BTH-RM-202610-005', 8, 'RECEIVING_RM', '2028-10-01', 'NONE', null, null, 'STANDARD'
-  6, 'BTH-PRO-202610-000001', 1, 'IR_RECEIPT', '2027-04-06', 'NONE', 1, null, 'GOOD'
-  7, 'BTH-PRO-202610-000002', 2, 'IR_RECEIPT', '2027-04-12', 'NONE', 2, null, 'GOOD'
-  8, 'BTH-PRO-202610-000003', 3, 'IR_RECEIPT', '2027-04-18', 'NONE', 3, null, 'GOOD'
+  6, 'BTH-PRO-202610-000001', 1, 'IR_RECEIPT', '2027-04-04', 'NONE', 1, null, 'GOOD'
+  7, 'BTH-PRO-202610-000002', 2, 'IR_RECEIPT', '2027-04-10', 'NONE', 2, null, 'GOOD'
+  8, 'BTH-PRO-202610-000003', 3, 'IR_RECEIPT', '2027-04-16', 'NONE', 3, null, 'GOOD'
   9, 'BTH-RM-202611-001', 4, 'RECEIVING_RM', '2027-05-01', 'NONE', null, null, 'STANDARD'
   10, 'BTH-RM-202611-002', 5, 'RECEIVING_RM', '2027-11-01', 'NONE', null, null, 'STANDARD'
   11, 'BTH-RM-202611-003', 6, 'RECEIVING_RM', '2027-11-01', 'NONE', null, null, 'STANDARD'
   12, 'BTH-RM-202611-004', 7, 'RECEIVING_RM', '2027-11-01', 'NONE', null, null, 'STANDARD'
   13, 'BTH-RM-202611-005', 8, 'RECEIVING_RM', '2028-11-01', 'NONE', null, null, 'STANDARD'
-  14, 'BTH-PRO-202611-000004', 1, 'IR_RECEIPT', '2027-05-08', 'NONE', 4, null, 'GOOD'
-  15, 'BTH-PRO-202611-000004-RJ', 1, 'IR_RECEIPT', '2027-05-08', 'SIAP_JUAL_REJECT', 4, 14, 'REJECT'
-  16, 'BTH-PRO-202611-000005', 2, 'IR_RECEIPT', '2027-05-15', 'NONE', 5, null, 'GOOD'
+  14, 'BTH-PRO-202611-000004', 1, 'IR_RECEIPT', '2027-05-04', 'NONE', 4, null, 'GOOD'
+  15, 'BTH-PRO-202611-000004-RJ', 1, 'IR_RECEIPT', '2027-05-04', 'SIAP_JUAL_REJECT', 4, 14, 'REJECT'
+  16, 'BTH-PRO-202611-000005', 2, 'IR_RECEIPT', '2027-05-13', 'NONE', 5, null, 'GOOD'
   17, 'BTH-RM-202612-001', 4, 'RECEIVING_RM', '2026-12-22', 'NONE', null, null, 'STANDARD'
   18, 'BTH-RM-202612-002', 6, 'RECEIVING_RM', '2026-12-10', 'NONE', null, null, 'STANDARD'
   19, 'BTH-RM-202612-003', 5, 'RECEIVING_RM', '2027-12-01', 'NONE', null, null, 'STANDARD'
   20, 'BTH-RM-202612-004', 7, 'RECEIVING_RM', '2027-12-01', 'NONE', null, null, 'STANDARD'
   21, 'BTH-RM-202612-005', 8, 'RECEIVING_RM', '2028-12-01', 'NONE', null, null, 'STANDARD'
-  22, 'BTH-PRO-202612-000006', 1, 'IR_RECEIPT', '2027-06-04', 'NONE', 6, null, 'GOOD'
-  23, 'BTH-RET-202612-001', 1, 'RETURN_RECEIPT', '2027-06-04', 'SIAP_JUAL_REJECT', null, null, 'STANDARD'
-  24, 'BTH-PRO-202612-000007', 1, 'IR_RECEIPT', '2027-06-08', 'NONE', 7, null, 'GOOD'
+  22, 'BTH-PRO-202612-000006', 1, 'IR_RECEIPT', '2027-06-03', 'NONE', 6, null, 'GOOD'
+  23, 'BTH-RET-202612-001', 1, 'RETURN_RECEIPT', '2027-06-03', 'SIAP_JUAL_REJECT', null, null, 'STANDARD'
+  24, 'BTH-PRO-202612-000007', 1, 'IR_RECEIPT', '2027-06-07', 'NONE', 7, null, 'GOOD'
   25, 'BTH-QC-202612-001', 12, 'RECEIVING_RM', '2028-12-01', 'NONE', null, null, 'STANDARD'
   26, 'BTH-QC-202610-001', 12, 'RECEIVING_RM', '2028-10-01', 'NONE', null, null, 'STANDARD'
   27, 'BTH-QC-202610-002', 13, 'RECEIVING_RM', '2028-10-01', 'NONE', null, null, 'STANDARD'
@@ -2460,16 +2475,16 @@ Records ir_receipts(id, ir_receipt_number, inspection_report_id, hold_resolution
 }
 
 Records ir_receipt_items(id, ir_receipt_id, item_id, qc_category, sales_order_id, warehouse_id, location_id, batch_id, qty_received, expired_date) {
-  1, 1, 1, 'ACCEPTED', 1, 3, 6, 6, 800.0000, '2027-04-06'
-  2, 2, 2, 'ACCEPTED', 2, 3, 6, 7, 800.0000, '2027-04-12'
-  3, 3, 3, 'ACCEPTED', 3, 3, 7, 8, 400.0000, '2027-04-18'
-  4, 4, 1, 'ACCEPTED', 4, 3, 6, 14, 640.0000, '2027-05-08'
-  5, 4, 1, 'ACCEPTED', 5, 3, 6, 14, 280.0000, '2027-05-08'
-  6, 4, 1, 'REJECTED', null, 4, 8, 15, 40.0000, '2027-05-08'
-  7, 5, 1, 'ACCEPTED', 5, 3, 6, 14, 40.0000, '2027-05-08'
-  8, 6, 2, 'ACCEPTED', 6, 3, 6, 16, 400.0000, '2027-05-15'
-  9, 7, 1, 'ACCEPTED', 8, 3, 6, 22, 400.0000, '2027-06-04'
-  10, 8, 1, 'ACCEPTED', 8, 3, 6, 24, 20.0000, '2027-06-08'
+  1, 1, 1, 'ACCEPTED', 1, 3, 6, 6, 800.0000, '2027-04-04'
+  2, 2, 2, 'ACCEPTED', 2, 3, 6, 7, 800.0000, '2027-04-10'
+  3, 3, 3, 'ACCEPTED', 3, 3, 7, 8, 400.0000, '2027-04-16'
+  4, 4, 1, 'ACCEPTED', 4, 3, 6, 14, 640.0000, '2027-05-04'
+  5, 4, 1, 'ACCEPTED', 5, 3, 6, 14, 280.0000, '2027-05-04'
+  6, 4, 1, 'REJECTED', null, 4, 8, 15, 40.0000, '2027-05-04'
+  7, 5, 1, 'ACCEPTED', 5, 3, 6, 14, 40.0000, '2027-05-04'
+  8, 6, 2, 'ACCEPTED', 6, 3, 6, 16, 400.0000, '2027-05-13'
+  9, 7, 1, 'ACCEPTED', 8, 3, 6, 22, 400.0000, '2027-06-03'
+  10, 8, 1, 'ACCEPTED', 8, 3, 6, 24, 20.0000, '2027-06-07'
 }
 
 Records return_receipts(id, rr_number, sales_return_id, receipt_date, warehouse_id, notes, idempotency_key, posted_by) {
@@ -2477,7 +2492,7 @@ Records return_receipts(id, rr_number, sales_return_id, receipt_date, warehouse_
 }
 
 Records return_receipt_items(id, return_receipt_id, sales_return_item_id, item_id, location_id, source_batch_id, batch_id, qty_received, expired_date) {
-  1, 1, 1, 1, 8, 22, 23, 20.0000, '2027-06-04'
+  1, 1, 1, 1, 8, 22, 23, 20.0000, '2027-06-03'
 }
 
 Records do_dispatch_allocations(id, delivery_order_id, delivery_order_item_id, item_id, warehouse_id, location_id, batch_id, sales_order_id, qty_picked, dispatched_by, dispatched_at) {
@@ -3351,14 +3366,14 @@ Records wo_bom_snapshots(id, work_order_id, item_id, item_type_snapshot, item_st
   153, 36, 32, 'QC_CONSUMABLE', 11, 1.0000, 'PER_BATCH', 2.0000, 0.0000, 1.0000, 1.0000, 0.0000, 0.0000, 1.0000, null, null, 1.0000, 0.0000, 350.00, 350.00
 }
 
-Records pro_results(id, pro_id, qty_produced, qty_good, qty_reject, qty_rework, variance_reason, status, total_hpp_snapshot, hpp_per_unit_snapshot, created_by) {
-  1, 1, 800.0000, 800.0000, 0.0000, 0.0000, null, 'Inspected', 6320000.00, 7900.00, 5
-  2, 2, 800.0000, 800.0000, 0.0000, 0.0000, null, 'Inspected', 6560000.00, 8200.00, 5
-  3, 3, 400.0000, 400.0000, 0.0000, 0.0000, null, 'Inspected', 3400000.00, 8500.00, 5
-  4, 4, 1000.0000, 1000.0000, 0.0000, 0.0000, null, 'Inspected', 8480000.00, 8480.00, 5
-  5, 5, 400.0000, 400.0000, 0.0000, 0.0000, null, 'Inspected', 3280000.00, 8200.00, 5
-  6, 6, 400.0000, 400.0000, 0.0000, 0.0000, null, 'Inspected', 3202950.00, 8007.37, 5
-  7, 7, 20.0000, 20.0000, 0.0000, 0.0000, null, 'Inspected', 162950.00, 8147.50, 5
+Records pro_results(id, pro_id, qty_produced, qty_good, qty_reject, qty_rework, variance_reason, status, total_hpp_snapshot, hpp_per_unit_snapshot, shelf_life_months_snapshot, expired_date, created_by) {
+  1, 1, 800.0000, 800.0000, 0.0000, 0.0000, null, 'Inspected', 6320000.00, 7900.00, 6, '2027-04-04', 5
+  2, 2, 800.0000, 800.0000, 0.0000, 0.0000, null, 'Inspected', 6560000.00, 8200.00, 6, '2027-04-10', 5
+  3, 3, 400.0000, 400.0000, 0.0000, 0.0000, null, 'Inspected', 3400000.00, 8500.00, 6, '2027-04-16', 5
+  4, 4, 1000.0000, 1000.0000, 0.0000, 0.0000, null, 'Inspected', 8480000.00, 8480.00, 6, '2027-05-04', 5
+  5, 5, 400.0000, 400.0000, 0.0000, 0.0000, null, 'Inspected', 3280000.00, 8200.00, 6, '2027-05-13', 5
+  6, 6, 400.0000, 400.0000, 0.0000, 0.0000, null, 'Inspected', 3202950.00, 8007.37, 6, '2027-06-03', 5
+  7, 7, 20.0000, 20.0000, 0.0000, 0.0000, null, 'Inspected', 162950.00, 8147.50, 6, '2027-06-07', 5
 }
 
 // --- 4. DOMAIN D4: QUALITY & LOGISTICS (11 TABEL; seluruh 11 seeded) ---

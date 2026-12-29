@@ -215,10 +215,45 @@ if ($canProductionManage && ! empty($userName) && ($metaOperator === '-' || $met
           <div class="jfn-kv-label"><?= esc(lang('Production.wo.lbl_completed_at')) ?></div>
           <div class="jfn-kv-value fw-semibold"><?= ! empty($wo['completed_at']) ? esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['completed_at'])) : '-' ?></div>
         </div>
+        <?php if (($wo['wo_type'] ?? '') === 'L3'): ?>
+          <?php
+          $woShelfLife = (int) ($wo['shelf_life_months'] ?? 6);
+          $woCalcExp   = (string) ($wo['calculated_expired_date'] ?? '');
+          $woPackDate  = (string) ($wo['packaging_date'] ?? '');
+          $woCalcExpFmt = $woCalcExp !== '' ? date('d/m/Y', strtotime($woCalcExp)) : '';
+          $woPackFmt    = $woPackDate !== '' ? date('d/m/Y', strtotime($woPackDate)) : '';
+          ?>
+          <div class="col-12">
+            <div class="jfn-kv-label"><?= esc(lang('Production.wo.lbl_calc_expiry')) ?></div>
+            <div class="jfn-kv-value">
+              <?php if ($woCalcExp !== ''): ?>
+                <span class="jfn-chip jfn-chip-blue jfn-mono fw-semibold"><i class="bi bi-calendar-check me-1"></i><?= esc($woCalcExpFmt) ?></span>
+                <div class="jfn-caption mt-1"><?= esc(lang('Production.wo.calc_expiry_source', ['date' => $woPackFmt, 'months' => $woShelfLife])) ?></div>
+              <?php else: ?>
+                <span class="text-muted small"><?= esc(lang('Production.wo.calc_expiry_pending', ['months' => $woShelfLife])) ?></span>
+              <?php endif; ?>
+            </div>
+          </div>
+        <?php endif; ?>
       </div>
     </section>
   </div>
 </div>
+
+<?php if (($wo['wo_type'] ?? '') === 'L3' && ! empty($wo['calculated_expired_date'])): ?>
+  <?php
+  $woBannerShelf = (int) ($wo['shelf_life_months'] ?? 6);
+  $woBannerExp   = date('d/m/Y', strtotime((string) $wo['calculated_expired_date']));
+  $woBannerPack  = ! empty($wo['packaging_date']) ? date('d/m/Y', strtotime((string) $wo['packaging_date'])) : '-';
+  ?>
+  <div class="jfn-alert jfn-alert-info mb-3 d-flex align-items-start gap-2">
+    <i class="bi bi-calendar-check-fill mt-1 flex-shrink-0" aria-hidden="true"></i>
+    <div>
+      <strong><?= esc(lang('Production.wo.calc_expiry_banner_title')) ?></strong>
+      <?= esc(lang('Production.wo.calc_expiry_banner_body', ['exp' => $woBannerExp, 'date' => $woBannerPack, 'months' => $woBannerShelf])) ?>
+    </div>
+  </div>
+<?php endif; ?>
 
 <?php if (! empty($errors)): ?><div class="jfn-alert jfn-alert-danger mb-3"><div><ul class="mb-0"><?php foreach ($errors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div><?php endif; ?>
 

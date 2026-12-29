@@ -25,6 +25,8 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['master_log_activities', 'chk_log_user_role', 'user_id IS NULL OR role_code IS NOT NULL'],
         ['master_log_activities', 'chk_log_actor_required', "(event_category IN ('AUTH','SECURITY','API') AND status = 'FAILED') OR source IN ('seeder','system') OR user_id IS NOT NULL"],
         ['items', 'chk_items_type', "item_type IN ('FG','RM','JASA','QC_CONSUMABLE')"],
+        ['items', 'chk_items_shelf_life', 'shelf_life_months IS NULL OR shelf_life_months > 0'],
+        ['items', 'chk_items_shelf_life_fg_only', "item_type = 'FG' OR shelf_life_months IS NULL"],
         ['item_unit_conversions', 'chk_item_unit_conv_pos', 'conversion_factor > 0'],
         ['customers', 'chk_cust_credit_limit', 'credit_limit >= 0'],
         ['customers', 'chk_cust_payment_term', 'payment_term_days >= 0'],
@@ -135,6 +137,7 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['pro_results', 'chk_pro_res_qty', 'qty_produced > 0'],
         ['pro_results', 'chk_pro_result_disposition_nonneg', 'qty_good >= 0 AND qty_reject >= 0 AND qty_rework >= 0'],
         ['pro_results', 'chk_pro_res_hpp_nonneg', 'total_hpp_snapshot >= 0 AND hpp_per_unit_snapshot >= 0'],
+        ['pro_results', 'chk_pro_res_shelf_life', 'shelf_life_months_snapshot > 0'],
 
         // D4 Quality & Logistics
         ['qc_parameters', 'chk_qcp_stage', "inspection_stage IN ('WO_L1','WO_L2','WO_L3','FINAL_IR')"],

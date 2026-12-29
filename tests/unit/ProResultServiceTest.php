@@ -33,13 +33,14 @@ final class ProResultServiceTest extends CIUnitTestCase
         $repo = new InMemoryProResultRepository();
         $repo->pro = [
             'id' => 1, 'pro_number' => 'PRO-1', 'item_fg_id' => 1, 'batch_number' => 'BTH-PRO-202612-000001',
+            'shelf_life_months' => 6,
             'total_hpp_material' => '1000000.00', 'total_hpp_overhead' => '200000.00',
             'total_hpp_spbb_lanjutan' => '50000.00', 'total_hpp_leftover_deduction' => '50000.00',
         ];
         $repo->workOrders = [
             ['wo_number' => 'WO-1-L1', 'wo_type' => 'L1', 'status' => 'Completed', 'qc_status' => 'LULUS', 'qty_output' => '1000.0000'],
             ['wo_number' => 'WO-1-L2', 'wo_type' => 'L2', 'status' => 'Completed', 'qc_status' => 'LULUS', 'qty_output' => '1000.0000'],
-            ['wo_number' => 'WO-1-L3', 'wo_type' => 'L3', 'status' => 'Completed', 'qc_status' => 'LULUS', 'qty_output' => '1000.0000', 'execution_notes' => 'Hasil sesuai target'],
+            ['wo_number' => 'WO-1-L3', 'wo_type' => 'L3', 'status' => 'Completed', 'qc_status' => 'LULUS', 'qty_output' => '1000.0000', 'completed_at' => '2026-12-03 18:00:00+07', 'execution_notes' => 'Hasil sesuai target'],
         ];
 
         $queue = $this->fakeQcQueue();
@@ -49,11 +50,48 @@ final class ProResultServiceTest extends CIUnitTestCase
         $this->assertSame('Pending QC', $res['result']['status']);
         $this->assertSame('1200000.00', $res['result']['total_hpp_snapshot']);
         $this->assertSame('1200.00', $res['result']['hpp_per_unit_snapshot']);
+        $this->assertSame(6, $res['result']['shelf_life_months_snapshot']);
+        $this->assertSame('2027-06-03', $res['result']['expired_date']);
         $this->assertSame('1000.0000', $res['result']['qty_good']);
         $this->assertSame('0.0000', $res['result']['qty_reject']);
         $this->assertSame('0.0000', $res['result']['qty_rework']);
         $this->assertSame('Completed', $repo->pro['status']);
         $this->assertSame(5, $queue->lastPayload['created_by']);
+        $this->assertSame('2027-06-03', $queue->lastPayload['expired_date']);
+        $this->assertSame('BTH-PRO-202612-000001', $queue->lastPayload['batch_number']);
+    }
+
+    public function testRecordResultRejectsManualExpiredDateTamperingAndUsesLatestReworkL3Date(): void
+    {
+        $repo = new InMemoryProResultRepository();
+        $repo->pro = [
+            'id' => 2, 'pro_number' => 'PRO-2', 'item_fg_id' => 1, 'batch_number' => 'BTH-PRO-202612-000002',
+            'qty_target' => '500.0000',
+            'shelf_life_months' => 6,
+            'total_hpp_material' => '500000.00', 'total_hpp_overhead' => '100000.00',
+            'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '0.00',
+        ];
+        // Reworked WO L3 completed on 2026-08-31 (tests end-of-month clamping too -> 2027-02-28)
+        $repo->workOrders = [
+            ['wo_number' => 'WO-2-L1', 'wo_type' => 'L1', 'status' => 'Completed', 'qc_status' => 'LULUS', 'qty_output' => '500.0000'],
+            ['wo_number' => 'WO-2-L2', 'wo_type' => 'L2', 'status' => 'Completed', 'qc_status' => 'LULUS', 'qty_output' => '500.0000'],
+            ['wo_number' => 'WO-2-L3', 'wo_type' => 'L3', 'status' => 'Completed', 'qc_status' => 'LULUS', 'qty_output' => '500.0000', 'completed_at' => '2026-08-31 19:30:00+07', 'execution_notes' => 'Rework selesai lulus QC'],
+        ];
+
+        $svc = new ProResultService($repo, $this->fakeAudit(), $this->fakeIdemp(), $this->fakeQcQueue());
+
+        // Client tampering with expired_date must be rejected with 422
+        try {
+            $svc->recordResult(['pro_id' => 2, 'qty_produced' => '500', 'expired_date' => '2027-12-31'], ['id' => 5, 'role_code' => 'production']);
+            $this->fail('Manipulasi expired_date manual pada PRO Result harus ditolak.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(422, $e->getHttpStatus());
+        }
+
+        // Server calculates and locks 2027-02-28 from reworked L3 completed_at
+        $res = $svc->recordResult(['pro_id' => 2, 'qty_produced' => '500'], ['id' => 5, 'role_code' => 'production']);
+        $this->assertSame('2027-02-28', $res['result']['expired_date']);
+        $this->assertSame(6, $res['result']['shelf_life_months_snapshot']);
     }
 
     public function testMarkInspectedValidatesIrAndReplayIsIdempotent(): void
@@ -130,6 +168,7 @@ final class ProResultServiceTest extends CIUnitTestCase
             public function __construct() {}
             public function requireKey(?string $key): string { return (string) $key; }
             public function assertUniqueInAuditLog(string $domainCode, string $action, ?string $key, string $errorCode = 'VAL-086', ?string $message = null): void {}
+            public function claimInAuditLog(string $domainCode, string $action, ?string $key, string $errorCode = 'VAL-086', ?string $message = null): void {}
         };
     }
 }
@@ -157,6 +196,13 @@ final class InMemoryProResultRepository implements ProResultRepositoryInterface
             public function transCommit(): bool { return true; }
             public function transRollback(): bool { return true; }
             public function transStatus(): bool { return true; }
+            public function fieldExists(string $fieldName, string $tableName): bool { return false; }
+            public function query(string $sql, $binds = null, bool $setEscapeFlags = true, string $queryClass = '')
+            {
+                return new class {
+                    public function getResultArray(): array { return []; }
+                };
+            }
             protected function execute(string $sql) { return true; }
             protected function prepQuery(string $sql) { return $sql; }
             protected function _transBegin(): bool { return true; }
