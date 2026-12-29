@@ -188,8 +188,9 @@ class CreateCoreTables extends Migration
             'name'             => ['type' => 'VARCHAR', 'constraint' => 150, 'null' => false],
             'item_type'        => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false],
             'unit_id'          => ['type' => 'INTEGER', 'null' => false],
-            'net_weight_grams' => ['type' => 'NUMERIC', 'constraint' => '10,2', 'null' => true, 'default' => null],
-            'is_active'        => ['type' => 'BOOLEAN', 'null' => false, 'default' => true],
+            'net_weight_grams'  => ['type' => 'NUMERIC', 'constraint' => '10,2', 'null' => true, 'default' => null],
+            'shelf_life_months' => ['type' => 'SMALLINT', 'null' => true, 'default' => null],
+            'is_active'         => ['type' => 'BOOLEAN', 'null' => false, 'default' => true],
             'created_at'       => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
             'updated_at'       => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
         ]);

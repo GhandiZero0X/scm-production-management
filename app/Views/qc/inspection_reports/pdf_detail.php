@@ -65,6 +65,8 @@ $inspAtText  = formatDisplayWib((string) ($ir['inspected_at'] ?? ''), 'd/m/Y H:i
         <div class="meta-row"><strong><?= esc(lang('QualityLogistics.inspection_reports.col_pro_number')) ?>:</strong> <span class="mono"><?= esc((string) ($ir['pro_number'] ?? '-')) ?></span></div>
         <div class="meta-row"><strong><?= esc(lang('QualityLogistics.inspection_reports.print_fg_label')) ?>:</strong> <?= esc((string) ($ir['item_name'] ?? '-')) ?></div>
         <div class="meta-row"><strong><?= esc(lang('QualityLogistics.inspection_reports.print_item_code')) ?>:</strong> <span class="mono"><?= esc((string) ($ir['item_code'] ?? '-')) ?></span></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.inspection_reports.print_batch_label')) ?>:</strong> <span class="mono"><?= esc((string) ($ir['batch_number'] ?? '-')) ?></span></div>
+        <div class="meta-row"><strong><?= esc(lang('QualityLogistics.inspection_reports.print_expiry_label')) ?>:</strong> <span class="mono"><?= ! empty($ir['expired_date']) ? esc(date('d/m/Y', strtotime((string) $ir['expired_date']))) : '-' ?></span></div>
       </td>
       <td class="meta-box">
         <div class="meta-title"><?= esc(lang('QualityLogistics.inspection_reports.print_status_inspector')) ?></div>

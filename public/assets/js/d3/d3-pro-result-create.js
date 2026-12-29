@@ -1,12 +1,38 @@
 (function () {
   const proSel = document.getElementById('pro_id');
   const qtyInp = document.getElementById('qty_produced');
+  const fmtIsoDateId = (iso) => {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '-';
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+  };
   const update = () => {
     const opt = proSel.options[proSel.selectedIndex];
-    if (!opt || !opt.value) return;
+    const expDisp = document.getElementById('expiredDateDisp');
+    const expSrc = document.getElementById('expiredDateSource');
+    if (!opt || !opt.value) {
+      if (expDisp) expDisp.value = '-';
+      if (expSrc && expSrc.dataset.emptyHint) expSrc.textContent = expSrc.dataset.emptyHint;
+      return;
+    }
     const target = opt.dataset.target || '0';
     document.getElementById('qtyTargetDisp').value = parseInt(target, 10).toLocaleString('id-ID');
     qtyInp.value = opt.dataset.qtyGood || '0';
+    const expIso = (opt.dataset.expiredDate || '').trim();
+    const packIso = (opt.dataset.packagingDate || '').trim();
+    const shelfLife = (opt.dataset.shelfLife || '6').trim();
+    if (expDisp) {
+      expDisp.value = expIso ? fmtIsoDateId(expIso) : '-';
+    }
+    if (expSrc) {
+      if (expIso && expSrc.dataset.sourceTemplate) {
+        expSrc.textContent = expSrc.dataset.sourceTemplate
+          .replace('{date}', fmtIsoDateId(packIso))
+          .replace('{months}', shelfLife);
+      } else if (expSrc.dataset.emptyHint) {
+        expSrc.textContent = expSrc.dataset.emptyHint;
+      }
+    }
     const reasonEl = document.getElementById('varianceReasonDisp');
     if (reasonEl) reasonEl.textContent = (opt.dataset.varianceReason || '').trim() || '-';
     const rawQty = qtyInp.value.trim();

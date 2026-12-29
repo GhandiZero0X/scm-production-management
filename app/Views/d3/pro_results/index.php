@@ -44,6 +44,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <th scope="col"><?= esc(lang('Production.pro_results.col_recorded')) ?></th>
           <th scope="col"><?= esc(lang('Production.pro_results.col_pro_no')) ?></th>
           <th scope="col" class="ux-minw-185px"><?= esc(lang('Production.pro_results.col_fg')) ?></th>
+          <th scope="col"><?= esc(lang('Production.pro_results.col_expired')) ?></th>
           <th scope="col" class="jfn-num"><?= esc(lang('Production.pro_results.col_target')) ?></th>
           <th scope="col" class="jfn-num"><?= esc(lang('Production.pro_results.col_good')) ?></th>
           <th scope="col" class="jfn-num"><?= esc(lang('Production.pro_results.col_reject')) ?></th>
@@ -55,12 +56,20 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         </tr>
       </thead>
       <tbody>
-      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => lang('Production.pro_results.empty_filtered'), 'colspan' => ! empty($canViewFinancials) ? 11 : 9]) ?><?php endif; ?>
+      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => lang('Production.pro_results.empty_filtered'), 'colspan' => ! empty($canViewFinancials) ? 12 : 10]) ?><?php endif; ?>
       <?php foreach ($rows as $row): ?>
         <tr>
           <td class="jfn-nowrap" data-order="<?= esc((string) ($row['created_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null)) ?></td>
           <td class="jfn-nowrap"><?php if (! empty($row['pro_id'])): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) $row['pro_id']) ?>"><?= esc($row['pro_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span><?php endif; ?></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
+          <td class="jfn-nowrap" data-order="<?= esc((string) ($row['expired_date'] ?? ''), 'attr') ?>">
+            <?php if (! empty($row['expired_date'])): ?>
+              <span class="jfn-chip jfn-chip-blue jfn-mono"><i class="bi bi-lock-fill me-1"></i><?= esc(date('d/m/Y', strtotime((string) $row['expired_date']))) ?></span>
+              <div class="jfn-caption"><?= esc(lang('Production.pro_results.expired_source_short', ['months' => (int) ($row['shelf_life_months_snapshot'] ?? 6)])) ?></div>
+            <?php else: ?>
+              <span class="text-muted">-</span>
+            <?php endif; ?>
+          </td>
           <td class="jfn-num" data-order="<?= esc((string) $row['qty_target'], 'attr') ?>"><?= esc($fmtNum($row['qty_target'])) ?> pcs</td>
           <td class="jfn-num fw-semibold" data-order="<?= esc((string) ($row['qty_good'] ?? $row['qty_produced']), 'attr') ?>"><?= esc($fmtNum($row['qty_good'] ?? $row['qty_produced'])) ?> pcs</td>
           <td class="jfn-num"><?= esc($fmtNum($row['qty_reject'] ?? 0)) ?> pcs</td>

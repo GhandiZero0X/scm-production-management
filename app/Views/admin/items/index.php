@@ -149,6 +149,7 @@ $typeLabels = [
                     <th><?= esc(lang('Admin.items.col_name')) ?></th>
                     <th><?= esc(lang('Admin.items.col_type')) ?></th>
                     <th><?= esc(lang('Admin.items.col_base_unit')) ?></th>
+                    <th><?= esc(lang('Admin.items.col_shelf')) ?></th>
                     <th><?= esc(lang('Common.labels.status')) ?></th>
                     <?php if ((string) session()->get('role_code') === 'admin_master'): ?>
                         <th class="text-end"><?= esc(lang('Common.labels.action')) ?></th>
@@ -158,7 +159,7 @@ $typeLabels = [
             <tbody>
                 <?php if ($items === []): ?>
                     <tr>
-                        <td colspan="6" class="jfn-empty-state"><?= esc(lang('Admin.items.empty')) ?></td>
+                        <td colspan="7" class="jfn-empty-state"><?= esc(lang('Admin.items.empty')) ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($items as $it): ?>
@@ -171,6 +172,13 @@ $typeLabels = [
                             <td class="fw-semibold"><?= esc((string) $it['name']) ?></td>
                             <td><span class="jfn-chip <?= $tClass ?>"><?= esc($tLabel) ?></span></td>
                             <td><span class="jfn-mono fw-semibold"><?= esc((string) $it['unit_code']) ?></span></td>
+                            <td>
+                                <?php if (($it['item_type'] ?? '') === 'FG' && ! empty($it['shelf_life_months'])): ?>
+                                    <span class="jfn-chip jfn-chip-blue"><?= esc(lang('Admin.items.shelf_life_unit', ['months' => (int) $it['shelf_life_months']])) ?></span>
+                                <?php else: ?>
+                                    <span class="text-muted">&mdash;</span>
+                                <?php endif; ?>
+                            </td>
                             <td>
                                 <?php if ($isActive): ?>
                                     <span class="jfn-chip jfn-chip-green"><?= esc(lang('Common.status.active')) ?></span>

@@ -101,6 +101,25 @@ $qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
         <?= esc($fmtDate((string) ($receipt['receipt_date'] ?? ''))) ?> &bull; <?= esc((string) ($receipt['posted_by_name'] ?? '-')) ?>
       </div>
     </div>
+    <?php if (! empty($receipt['batch_number']) || ! empty($receipt['pro_expired_date'])): ?>
+      <div class="col-12">
+        <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.ir_show_batch_exp')) ?></div>
+        <div class="jfn-kv-value d-flex flex-wrap align-items-center gap-2">
+          <?php if (! empty($receipt['batch_number'])): ?>
+            <span class="jfn-doc-pill jfn-doc-batch"><?= esc((string) $receipt['batch_number']) ?></span>
+          <?php endif; ?>
+          <?php if (! empty($receipt['pro_expired_date'])): ?>
+            <span class="jfn-chip jfn-chip-blue jfn-mono fw-semibold">
+              <?= esc($fmtDate((string) $receipt['pro_expired_date'])) ?>
+            </span>
+            <span class="jfn-caption">
+              <?= esc(lang('Warehouse.receipts.ir_form_exp_locked_badge')) ?>
+              (<?= esc(lang('Warehouse.receipts.ir_form_exp_source', ['months' => (int) ($receipt['shelf_life_months_snapshot'] ?? 6)])) ?>)
+            </span>
+          <?php endif; ?>
+        </div>
+      </div>
+    <?php endif; ?>
   </div>
 
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">

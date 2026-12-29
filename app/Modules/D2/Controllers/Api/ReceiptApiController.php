@@ -164,19 +164,18 @@ class ReceiptApiController extends BaseController
      * {
      *   "hold_resolution_id": null,
      *   "receipt_date": "2026-12-18",
-     *   "expired_date": "2027-06-18",
-     *   "defect_expired_date": "2027-06-18",
      *   "fg_locations": {"12": 5},
      *   "fg_location_id": 5,
      *   "defect_location_id": 9
      * }
-     * receipt_date opsional (default hari ini). expired_date wajib dan
-     * harus lebih besar dari receipt_date. defect_expired_date opsional
-     * (default expired_date). fg_locations memetakan sales_order_id ke
-     * location_id WH-FG per SO, fg_location_id adalah lokasi WH-FG
-     * default bila SO tidak ada di peta. Keduanya wajib terisi salah satu
-     * bila ada qty Accepted. defect_location_id wajib lokasi WH-DEFECT
-     * bila ada qty Rejected. Nomor batch BTH-FG/BTH-DEF dibuat otomatis.
+     * receipt_date opsional (default hari ini). expired_date diambil dan
+     * dikunci otomatis dari pro_results.expired_date (WO L3 Pengemasan +
+     * shelf_life_months); bila klien mengirim expired_date/defect_expired_date
+     * yang berbeda dari PRO Result akan ditolak (VAL-087). fg_locations memetakan
+     * sales_order_id ke location_id WH-FG per SO, fg_location_id adalah lokasi
+     * WH-FG default bila SO tidak ada di peta. Keduanya wajib terisi salah satu
+     * bila ada qty Accepted. defect_location_id wajib lokasi WH-DEFECT bila ada
+     * qty Rejected. Nomor batch produksi & sub-batch -RJ dipakai otomatis.
      */
     public function irPost(int $id): ResponseInterface
     {

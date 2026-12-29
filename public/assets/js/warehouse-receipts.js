@@ -246,7 +246,7 @@
 
       if (!expiredDate || expiredDate <= receiptDate) {
         JfnERP.toast(I18N.expReq, 'warning');
-        if (expiredDateInp) expiredDateInp.focus();
+        if (receiptDateInp) receiptDateInp.focus();
         return;
       }
 

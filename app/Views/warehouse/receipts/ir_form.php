@@ -16,6 +16,9 @@ $postableAcc     = (string) ($data['postable_accepted'] ?? '0');
 $postableRej     = (string) ($data['postable_rejected'] ?? '0');
 $qtyHold         = (string) ($data['qty_hold'] ?? '0');
 $unitCode        = (string) ($ir['unit_code'] ?? 'PCS');
+$officialExpDate = (string) ($data['expired_date'] ?? $data['default_expired_date'] ?? '');
+$shelfLifeMonths = (int) ($data['shelf_life_months_snapshot'] ?? 6);
+$officialExpFmt  = $officialExpDate !== '' ? date('d/m/Y', strtotime($officialExpDate)) : '-';
 
 $fmtQty = static function (?string $raw): string {
     $val   = bcadd((string) ($raw ?? '0'), '0', 2);
@@ -210,9 +213,21 @@ $formConfig = [
 
       <div class="row g-3 mb-3">
         <div class="col-12 col-md-6">
-          <label for="inputIrExpiredDate" class="form-label jfn-label jfn-required"><?= esc(lang('Warehouse.receipts.ir_form_exp_pack')) ?></label>
-          <input type="date" id="inputIrExpiredDate" name="expired_date" class="form-control" value="<?= esc((string) ($data['default_expired_date'] ?? '')) ?>" required>
-          <div class="jfn-caption mt-1"><?= esc(lang('Warehouse.receipts.ir_form_exp_hint')) ?></div>
+          <label for="inputIrExpiredDate" class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.ir_form_exp_pack')) ?></label>
+          <div class="jfn-locked-field">
+            <div class="jfn-locked-field-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary flex-shrink-0" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              <span class="jfn-mono fw-semibold text-truncate"><?= esc($officialExpFmt) ?></span>
+            </div>
+            <span class="jfn-chip jfn-chip-blue flex-shrink-0"><?= esc(lang('Warehouse.receipts.ir_form_exp_locked_badge')) ?></span>
+          </div>
+          <input type="hidden" id="inputIrExpiredDate" name="expired_date" value="<?= esc($officialExpDate) ?>" readonly>
+          <div class="jfn-caption mt-1">
+            <?= esc(lang('Warehouse.receipts.ir_form_exp_locked_hint')) ?>
+            (<?= esc(lang('Warehouse.receipts.ir_form_exp_source', ['months' => $shelfLifeMonths])) ?>)
+          </div>
         </div>
         <div class="col-12 col-md-6">
           <label class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.ir_form_batch_fg')) ?></label>
@@ -306,12 +321,25 @@ $formConfig = [
       </div>
     </section>
   <?php else: ?>
-    <!-- Still provide expired_date input when posting only Rejected -->
+    <!-- Still display locked official expired_date when posting only Rejected -->
     <section class="jfn-card mb-3">
       <div class="row g-3">
         <div class="col-12 col-md-6">
-          <label for="inputIrExpiredDateReject" class="form-label jfn-label jfn-required"><?= esc(lang('Warehouse.receipts.ir_form_exp_reject')) ?></label>
-          <input type="date" id="inputIrExpiredDateReject" name="expired_date" class="form-control" value="<?= esc((string) ($data['default_expired_date'] ?? '')) ?>" required>
+          <label for="inputIrExpiredDateReject" class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.ir_form_exp_reject')) ?></label>
+          <div class="jfn-locked-field">
+            <div class="jfn-locked-field-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary flex-shrink-0" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              <span class="jfn-mono fw-semibold text-truncate"><?= esc($officialExpFmt) ?></span>
+            </div>
+            <span class="jfn-chip jfn-chip-blue flex-shrink-0"><?= esc(lang('Warehouse.receipts.ir_form_exp_locked_badge')) ?></span>
+          </div>
+          <input type="hidden" id="inputIrExpiredDateReject" name="expired_date" value="<?= esc($officialExpDate) ?>" readonly>
+          <div class="jfn-caption mt-1">
+            <?= esc(lang('Warehouse.receipts.ir_form_exp_locked_hint')) ?>
+            (<?= esc(lang('Warehouse.receipts.ir_form_exp_source', ['months' => $shelfLifeMonths])) ?>)
+          </div>
         </div>
       </div>
     </section>

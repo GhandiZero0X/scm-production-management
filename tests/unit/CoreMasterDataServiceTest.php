@@ -86,7 +86,15 @@ final class CoreMasterDataServiceTest extends CIUnitTestCase
 
                 if (str_contains($sql, 'INSERT INTO items')) {
                     $id              = $this->nextId++;
-                    $this->items[$id] = ['id' => $id, 'code' => $binds[0], 'name' => $binds[1], 'item_type' => $binds[2], 'unit_id' => $binds[3], 'is_active' => $binds[4]];
+                    $this->items[$id] = [
+                        'id'                => $id,
+                        'code'              => $binds[0],
+                        'name'              => $binds[1],
+                        'item_type'         => $binds[2],
+                        'unit_id'           => $binds[3],
+                        'shelf_life_months' => $binds[4],
+                        'is_active'         => $binds[5],
+                    ];
                     return new TestDbResult([['id' => $id]]);
                 }
 
@@ -205,10 +213,26 @@ final class CoreMasterDataServiceTest extends CIUnitTestCase
             $this->assertSame('VAL-018b', $e->getErrorCode());
         }
         $jasaId = $service->createItem(
-            ['item_type' => 'JASA', 'code' => 'JSA-01', 'name' => 'Listrik', 'unit_id' => 1],
+            ['item_type' => 'JASA', 'code' => 'JSA-01', 'name' => 'Listrik', 'unit_id' => 1, 'shelf_life_months' => 6],
             ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master']
         );
         $this->assertGreaterThan(0, $jasaId);
+        // Non-FG item must always persist NULL shelf_life_months
+        $this->assertNull($db->items[$jasaId]['shelf_life_months']);
+
+        // FG item persists shelf_life_months (default 6 when omitted, explicit integer when given) and rejects <= 0
+        $fgId = $service->createItem(
+            ['item_type' => 'FG', 'code' => 'FG-NEW-01', 'name' => 'Keripik Baru', 'unit_id' => 1, 'shelf_life_months' => '9'],
+            ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master']
+        );
+        $this->assertSame(9, $db->items[$fgId]['shelf_life_months']);
+
+        try {
+            $service->createItem(['item_type' => 'FG', 'code' => 'FG-BAD-01', 'name' => 'Keripik Bad', 'unit_id' => 1, 'shelf_life_months' => '0']);
+            $this->fail('Expected VAL-002 for FG shelf_life_months <= 0');
+        } catch (DomainValidationException $e) {
+            $this->assertSame('VAL-002', $e->getErrorCode());
+        }
 
         // Conversion: non-FG rejected, duplicate rejected, is_default_sales unsets old default
         try {

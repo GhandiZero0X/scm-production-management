@@ -106,7 +106,13 @@ class IrReceiptQueueService implements IrReceiptQueueServiceInterface
         }
 
         $irRow = $this->db->query(
-            'SELECT id, ir_number, qty_accepted, qty_hold, qty_rejected FROM inspection_reports WHERE id = ? LIMIT 1',
+            'SELECT ir.id, ir.ir_number, ir.qty_accepted, ir.qty_hold, ir.qty_rejected,
+                    pr.expired_date, pr.shelf_life_months_snapshot, po.batch_number
+             FROM inspection_reports ir
+             INNER JOIN pro_results pr ON pr.id = ir.pro_result_id
+             INNER JOIN production_orders po ON po.id = pr.pro_id
+             WHERE ir.id = ?
+             LIMIT 1',
             [$irId]
         )->getRowArray();
         if ($irRow === null) {
@@ -119,19 +125,42 @@ class IrReceiptQueueService implements IrReceiptQueueServiceInterface
             throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas Accepted, Hold, dan Rejected harus sama dengan Inspection Report.');
         }
 
+        $officialExpiredDate = isset($irRow['expired_date']) && trim((string) $irRow['expired_date']) !== ''
+            ? substr(trim((string) $irRow['expired_date']), 0, 10)
+            : null;
+        $submittedExpiredDate = isset($payload['expired_date']) && trim((string) $payload['expired_date']) !== ''
+            ? substr(trim((string) $payload['expired_date']), 0, 10)
+            : null;
+        if ($officialExpiredDate !== null && $submittedExpiredDate !== null && $submittedExpiredDate !== $officialExpiredDate) {
+            throw DomainValidationException::unprocessable(
+                'VAL-087',
+                'Tanggal kedaluwarsa pada antrean IR Receipt harus sesuai dengan tanggal kedaluwarsa resmi PRO Result (' . $officialExpiredDate . ').',
+                ['expired_date' => ['Tanggal kedaluwarsa harus sesuai dengan PRO Result.']]
+            );
+        }
+        $shelfLifeSnapshot = isset($irRow['shelf_life_months_snapshot']) && (int) $irRow['shelf_life_months_snapshot'] > 0
+            ? (int) $irRow['shelf_life_months_snapshot']
+            : null;
+        $batchNumber = isset($irRow['batch_number']) && trim((string) $irRow['batch_number']) !== ''
+            ? trim((string) $irRow['batch_number'])
+            : null;
+
         $actorId = (int) ($payload['actor_id'] ?? $payload['user_id'] ?? 0);
         if ($actorId <= 0) {
             throw DomainValidationException::unprocessable('VAL-002', 'actor_id wajib diisi dari sesi pengguna yang sah.');
         }
         if ($actorId > 0) {
-            $irNumber     = trim((string) ($payload['ir_number'] ?? "IR#{$irId}"));
+            $irNumber     = trim((string) ($payload['ir_number'] ?? $irRow['ir_number'] ?? "IR#{$irId}"));
             $auditPayload = [
-                'hold_resolution_id' => $holdResolutionId,
-                'resolution_type'    => $resolutionType,
-                'postable_accepted'  => $qtyAccepted,
-                'postable_rejected'  => $qtyRejected,
-                'quarantined_hold'   => $qtyHold,
-                'idempotency_key'    => $cleanKey,
+                'hold_resolution_id'         => $holdResolutionId,
+                'resolution_type'            => $resolutionType,
+                'batch_number'               => $batchNumber,
+                'expired_date'               => $officialExpiredDate,
+                'shelf_life_months_snapshot' => $shelfLifeSnapshot,
+                'postable_accepted'          => $qtyAccepted,
+                'postable_rejected'          => $qtyRejected,
+                'quarantined_hold'           => $qtyHold,
+                'idempotency_key'            => $cleanKey,
             ];
             if (! empty($payload['_request_domain'])) {
                 $auditPayload['request_domain'] = (string) $payload['_request_domain'];
@@ -157,12 +186,15 @@ class IrReceiptQueueService implements IrReceiptQueueServiceInterface
         }
 
         return [
-            'receipt_queue_status' => 'READY_FOR_WAREHOUSE',
-            'inspection_report_id' => $irId,
-            'hold_resolution_id'   => $holdResolutionId,
-            'postable_accepted'    => $qtyAccepted,
-            'postable_rejected'    => $qtyRejected,
-            'quarantined_hold'     => $qtyHold,
+            'receipt_queue_status'       => 'READY_FOR_WAREHOUSE',
+            'inspection_report_id'       => $irId,
+            'hold_resolution_id'         => $holdResolutionId,
+            'batch_number'               => $batchNumber,
+            'expired_date'               => $officialExpiredDate,
+            'shelf_life_months_snapshot' => $shelfLifeSnapshot,
+            'postable_accepted'          => $qtyAccepted,
+            'postable_rejected'          => $qtyRejected,
+            'quarantined_hold'           => $qtyHold,
         ];
     }
 

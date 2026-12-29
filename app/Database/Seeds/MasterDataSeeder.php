@@ -168,7 +168,8 @@ class MasterDataSeeder extends Seeder
             ['id' => 33, 'code' => 'QC-KRT-01', 'name' => 'Kartu Uji Manual Lama (Nonaktif)', 'item_type' => 'QC_CONSUMABLE', 'unit_id' => 1, 'is_active' => false, 'created_at' => '2026-08-01 08:00:00+07', 'updated_at' => $ts],
         ];
         foreach ($seedItems as &$si) {
-            $si['net_weight_grams'] = $si['item_type'] === 'FG' ? '100.00' : null;
+            $si['net_weight_grams']  = $si['item_type'] === 'FG' ? '100.00' : null;
+            $si['shelf_life_months'] = $si['item_type'] === 'FG' ? 6 : null;
         }
         unset($si);
         $this->db->table('items')->insertBatch($seedItems);

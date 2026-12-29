@@ -133,6 +133,7 @@ $bootData = [
               <th><?= esc(lang('QualityLogistics.inspection_reports.col_pro_number')) ?></th>
               <th><?= esc(lang('QualityLogistics.inspection_reports.col_wo_l3_ref')) ?></th>
               <th><?= esc(lang('QualityLogistics.inspection_reports.col_fg_product')) ?></th>
+              <th><?= esc(lang('QualityLogistics.inspection_reports.col_batch_expiry')) ?></th>
               <th class="text-end"><?= esc(lang('QualityLogistics.inspection_reports.col_qty_produced')) ?></th>
               <th><?= esc(lang('QualityLogistics.inspection_reports.col_status_short')) ?></th>
               <th class="text-end"><?= esc(lang('QualityLogistics.inspection_reports.col_action')) ?></th>
@@ -217,15 +218,23 @@ $bootData = [
 
       <div id="irProSummaryCard" class="p-3 rounded border bg-light" hidden>
         <div class="row g-3 align-items-center">
-          <div class="col-md-4">
+          <div class="col-md-3">
             <div class="text-muted ux-fs-11px" ><?= esc(lang('QualityLogistics.inspection_reports.col_pro_number')) ?></div>
             <div class="fw-semibold text-dark" id="irProSummaryNumber">-</div>
           </div>
-          <div class="col-md-5">
+          <div class="col-md-3">
             <div class="text-muted ux-fs-11px" ><?= esc(lang('QualityLogistics.inspection_reports.col_fg_product')) ?></div>
             <div class="fw-semibold text-dark" id="irProSummaryItem">-</div>
           </div>
-          <div class="col-md-3 text-md-end">
+          <div class="col-md-4">
+            <div class="text-muted ux-fs-11px"><?= esc(lang('QualityLogistics.inspection_reports.js_detail_batch_exp')) ?></div>
+            <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+              <span class="jfn-doc-pill jfn-doc-batch" id="irProSummaryBatch">-</span>
+              <span class="jfn-chip jfn-chip-blue jfn-mono" id="irProSummaryExpiry">-</span>
+            </div>
+            <div class="jfn-caption mt-1" id="irProSummaryExpirySource"></div>
+          </div>
+          <div class="col-md-2 text-md-end">
             <div class="text-muted ux-fs-11px" ><?= esc(lang('QualityLogistics.inspection_reports.col_qty_produced')) ?></div>
             <div class="fw-semibold text-primary" id="irProSummaryQty">0 <?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></div>
           </div>
@@ -241,6 +250,19 @@ $bootData = [
           <span><?= esc(lang('QualityLogistics.inspection_reports.section_2_title')) ?></span>
         </h2>
         <span class="jfn-caption"><?= esc(lang('QualityLogistics.inspection_reports.section_2_hint')) ?></span>
+      </div>
+
+      <div id="irLabelVerifyCallout" class="jfn-alert jfn-alert-info mb-3" hidden>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100">
+          <div>
+            <strong><i class="bi bi-upc-scan me-1"></i><?= esc(lang('QualityLogistics.inspection_reports.label_verify_callout_title')) ?></strong>
+            <span class="ms-1"><?= esc(lang('QualityLogistics.inspection_reports.label_verify_callout_hint')) ?></span>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="jfn-doc-pill jfn-doc-batch" id="irVerifyBatch">-</span>
+            <span class="jfn-chip jfn-chip-blue jfn-mono fw-semibold"><i class="bi bi-lock-fill me-1"></i><span id="irVerifyExpiry">-</span></span>
+          </div>
+        </div>
       </div>
 
       <div class="row g-3" id="irFinalParamsGrid">
@@ -403,6 +425,7 @@ $bootData = [
             <div>
               <span id="irHoldTargetBadge" class="jfn-doc-pill jfn-doc-ir">IR-</span>
               <div class="fw-semibold text-dark mt-1" id="irHoldTargetProText">-</div>
+              <div class="d-flex flex-wrap align-items-center gap-1 mt-1" id="irHoldTargetBatchExp"></div>
             </div>
             <div class="text-end">
               <div class="small text-muted"><?= esc(lang('QualityLogistics.inspection_reports.hold_initial_label')) ?> <strong id="irHoldQtyInitial">0 <?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></strong></div>
@@ -639,6 +662,11 @@ $irI18n = [
     'detailColStatus'     => lang('QualityLogistics.inspection_reports.js_detail_col_status'),
     'detailColNote'       => lang('QualityLogistics.inspection_reports.js_detail_col_note'),
     'detailResHeading'    => lang('QualityLogistics.inspection_reports.js_detail_res_heading'),
+    'lblProdBatch'        => lang('QualityLogistics.inspection_reports.lbl_prod_batch'),
+    'lblOfficialExpiry'   => lang('QualityLogistics.inspection_reports.lbl_official_expiry'),
+    'expiryLockedBadge'   => lang('QualityLogistics.inspection_reports.expiry_locked_badge'),
+    'expirySourceMeta'    => lang('QualityLogistics.inspection_reports.expiry_source_meta'),
+    'detailBatchExp'      => lang('QualityLogistics.inspection_reports.js_detail_batch_exp'),
 ];
 ?>
 <script>window.IR_I18N = <?= json_encode($irI18n, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;</script>
