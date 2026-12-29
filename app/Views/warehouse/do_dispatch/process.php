@@ -90,6 +90,9 @@ $formConfig = [
         'confirmOk'     => lang('Warehouse.do_dispatch.js_confirm_ok'),
         'postedSuccess' => lang('Warehouse.do_dispatch.js_posted'),
         'btnRemove'     => lang('Common.actions.delete'),
+        'errQtyDiscrete'=> lang('Warehouse.validation.qty_discrete_integer', ['unit' => 'PCS']),
+        'errNotesMax'   => lang('Warehouse.validation.do_notes_max', ['max' => 255]),
+        'badgeDecimal'  => lang('Warehouse.validation.qty_discrete_integer', ['unit' => 'PCS']),
     ],
 ];
 ?>
@@ -192,6 +195,7 @@ $formConfig = [
         <label for="inputDispatchNotes" class="form-label jfn-label"><?= esc(lang('Warehouse.do_dispatch.proc_notes_label')) ?></label>
         <input type="text"
                id="inputDispatchNotes"
+               name="notes"
                class="form-control"
                maxlength="255"
                placeholder="<?= esc(lang('Warehouse.do_dispatch.proc_notes_ph'), 'attr') ?>"
@@ -285,7 +289,7 @@ $formConfig = [
                 <?php foreach ($suggested as $sug): ?>
                   <tr class="js-picking-row" data-doi-id="<?= $doiId ?>">
                     <td>
-                      <select class="form-select form-select-sm jfn-mono js-picking-balance" aria-label="<?= esc(lang('Warehouse.do_dispatch.proc_col_rack'), 'attr') ?>">
+                      <select class="form-select form-select-sm jfn-mono js-picking-balance" aria-label="<?= esc(lang('Warehouse.do_dispatch.proc_col_rack'), 'attr') ?>" required>
                         <?php foreach ($balances as $bal): ?>
                           <?php
                           $isSel = ((int) $bal['batch_id'] === (int) $sug['batch_id'])
@@ -309,9 +313,11 @@ $formConfig = [
                     <td class="jfn-num text-secondary js-picking-saldo"><?= esc($fmtQty((string) $sug['qty_on_hand'])) ?></td>
                     <td class="jfn-num">
                       <input type="number"
-                             step="0.0001"
-                             min="0.0001"
-                             value="<?= esc(number_format((float) $sug['qty_picked'], 4, '.', '')) ?>"
+                             step="1"
+                             min="1"
+                             inputmode="numeric"
+                             data-discrete="1"
+                             value="<?= esc((string) (int) round((float) $sug['qty_picked'])) ?>"
                              class="form-control form-control-sm jfn-qty-input js-picking-qty ms-auto"
                              aria-label="<?= esc(lang('Warehouse.do_dispatch.proc_col_qty_pick'), 'attr') ?>"
                              required>

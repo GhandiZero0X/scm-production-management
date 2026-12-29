@@ -9,6 +9,7 @@ use App\Contracts\D3\WorkOrderQueryServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Contracts\Sys\DocumentSequenceServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D2\Support\D2ValidationHelper;
 use App\Modules\D3\Services\WorkOrderQueryService;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
@@ -57,16 +58,28 @@ class SpbbRequestService implements SpbbRequestServiceInterface
         $proId        = (int) ($payload['pro_id'] ?? 0);
         $woId         = (int) ($payload['wo_id'] ?? 0);
         $parentSpbbId = isset($payload['parent_spbb_id']) && $payload['parent_spbb_id'] !== '' ? (int) $payload['parent_spbb_id'] : null;
-        $requestNotes = isset($payload['request_notes']) && trim((string) $payload['request_notes']) !== '' ? trim((string) $payload['request_notes']) : null;
+        $requestNotes = D2ValidationHelper::normalizeOptionalText(
+            $payload['request_notes'] ?? null,
+            D2ValidationHelper::MAX_TEXT_NOTES_LENGTH,
+            'request_notes',
+            'spbb_lanjutan_notes_max',
+            'Catatan permintaan SPBB maksimal 1000 karakter.'
+        );
         $requestedBy  = (int) ($payload['requested_by'] ?? 0);
         $items        = $payload['items'] ?? [];
 
         if (! in_array($spbbType, self::VALID_TYPES, true)) {
-            throw DomainValidationException::unprocessable('VAL-002', 'spbb_type tidak valid (AWAL | LANJUTAN).');
+            throw DomainValidationException::unprocessable(
+                'VAL-002',
+                D2ValidationHelper::msg('spbb_type_invalid', [], 'Jenis SPBB tidak valid (AWAL atau LANJUTAN).')
+            );
         }
 
         if ($proId <= 0 || $woId <= 0 || $requestedBy <= 0 || ! is_array($items) || $items === []) {
-            throw DomainValidationException::unprocessable('VAL-002', 'pro_id, wo_id, requested_by, dan items wajib diisi.');
+            throw DomainValidationException::unprocessable(
+                'VAL-002',
+                D2ValidationHelper::msg('spbb_req_fields', [], 'Production Order, Work Order, pemohon, dan daftar item wajib diisi.')
+            );
         }
 
         if ($idempotencyKey !== null && trim($idempotencyKey) !== '') {
@@ -95,7 +108,7 @@ class SpbbRequestService implements SpbbRequestServiceInterface
             if ($woStatus !== 'Released') {
                 throw DomainValidationException::unprocessable(
                     'VAL-081',
-                    'SPBB Awal hanya dapat dibuat untuk Work Order berstatus Released.'
+                    D2ValidationHelper::msg('spbb_awal_wo_released', [], 'SPBB Awal hanya dapat dibuat untuk Work Order berstatus Released.')
                 );
             }
 
@@ -107,7 +120,7 @@ class SpbbRequestService implements SpbbRequestServiceInterface
             if ($existingAwal !== null) {
                 throw DomainValidationException::conflict(
                     'VAL-082',
-                    'SPBB untuk level Work Order ini sudah pernah diterbitkan.'
+                    D2ValidationHelper::msg('spbb_awal_duplicate', [], 'SPBB untuk level Work Order ini sudah pernah diterbitkan.')
                 );
             }
         } elseif ($spbbType === 'LANJUTAN') {
@@ -116,21 +129,24 @@ class SpbbRequestService implements SpbbRequestServiceInterface
             if (! in_array($woStatus, ['Released', 'In Progress', 'Rework'], true) && ! $completedWaitingQc) {
                 throw DomainValidationException::unprocessable(
                     'VAL-067',
-                    'SPBB Lanjutan hanya dapat diajukan saat WO In Progress, Rework, atau Completed menunggu inspeksi QC.'
+                    D2ValidationHelper::msg('spbb_lanjutan_wo_status', [], 'SPBB Lanjutan hanya dapat diajukan saat WO Released, In Progress, Rework, atau Completed menunggu inspeksi QC.')
                 );
             }
 
             if ($parentSpbbId === null || $parentSpbbId <= 0) {
                 throw DomainValidationException::unprocessable(
                     'VAL-083',
-                    'SPBB Lanjutan wajib terhubung ke dokumen SPBB Awal (parent_spbb_id) yang valid.'
+                    D2ValidationHelper::msg('spbb_lanjutan_parent_required', [], 'SPBB Lanjutan wajib terhubung ke dokumen SPBB Awal yang valid.'),
+                    ['parent_spbb_id' => [D2ValidationHelper::msg('spbb_lanjutan_parent_required', [], 'SPBB Lanjutan wajib terhubung ke dokumen SPBB Awal yang valid.')]]
                 );
             }
 
             if ($requestNotes === null) {
+                $notesMsg = D2ValidationHelper::msg('spbb_lanjutan_notes_required', [], 'Catatan alasan permintaan wajib diisi untuk SPBB Lanjutan.');
                 throw DomainValidationException::unprocessable(
                     'VAL-068a',
-                    'Alasan kenapa bahan yang sudah dilebihkan habis wajib diisi untuk SPBB Lanjutan.'
+                    $notesMsg,
+                    ['request_notes' => [$notesMsg]]
                 );
             }
 
@@ -147,34 +163,34 @@ class SpbbRequestService implements SpbbRequestServiceInterface
             ) {
                 throw DomainValidationException::unprocessable(
                     'VAL-083',
-                    'SPBB Lanjutan wajib terhubung ke dokumen SPBB Awal (parent_spbb_id) yang valid.'
+                    D2ValidationHelper::msg('spbb_lanjutan_parent_required', [], 'SPBB Lanjutan wajib terhubung ke dokumen SPBB Awal yang valid.'),
+                    ['parent_spbb_id' => [D2ValidationHelper::msg('spbb_lanjutan_parent_required', [], 'SPBB Lanjutan wajib terhubung ke dokumen SPBB Awal yang valid.')]]
                 );
             }
         }
 
         $validatedItems = [];
-        foreach ($items as $entry) {
+        foreach (array_values($items) as $idx => $entry) {
             if (! is_array($entry)) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Format item permintaan SPBB tidak valid.');
             }
 
-            $itemId       = (int) ($entry['item_id'] ?? 0);
-            $qtyRequested = $this->normalizePositiveQty($entry['qty_requested'] ?? null);
-            $stdCost      = $this->normalizeNonNegMoney($entry['standard_cost_snapshot'] ?? '0');
+            $itemId  = (int) ($entry['item_id'] ?? 0);
+            $stdCost = $this->normalizeNonNegMoney($entry['standard_cost_snapshot'] ?? '0');
 
             if ($itemId <= 0) {
                 throw DomainValidationException::unprocessable('VAL-002', 'item_id permintaan SPBB wajib valid.');
             }
 
             $itemRow = $this->db->query(
-                'SELECT id, item_type, is_active FROM items WHERE id = ? LIMIT 1',
+                'SELECT id, item_type, is_active, (SELECT code FROM units WHERE id = items.unit_id LIMIT 1) AS unit_code FROM items WHERE id = ? LIMIT 1',
                 [$itemId]
             )->getRowArray();
 
             if ($itemRow === null) {
                 throw DomainValidationException::notFound(
                     'VAL-077',
-                    'Item bahan baku tidak ditemukan, tidak aktif, atau bertipe non-inventori (Jasa).'
+                    D2ValidationHelper::msg('spbb_item_invalid', [], 'Item bahan baku tidak ditemukan, tidak aktif, atau bertipe non-inventori (Jasa).')
                 );
             }
 
@@ -186,7 +202,7 @@ class SpbbRequestService implements SpbbRequestServiceInterface
             if (! $isActive || ! in_array($itemType, ['RM', 'QC_CONSUMABLE'], true)) {
                 throw DomainValidationException::unprocessable(
                     'VAL-077',
-                    'SPBB hanya untuk bahan baku dan Perlengkapan QC yang aktif. Item jasa dan barang jadi tidak diminta melalui SPBB.'
+                    D2ValidationHelper::msg('spbb_item_invalid', [], 'Item bahan baku tidak ditemukan, tidak aktif, atau bertipe non-inventori (Jasa).')
                 );
             }
             if ($spbbType === 'LANJUTAN' && $woStatus === 'Completed' && $itemType !== 'QC_CONSUMABLE') {
@@ -195,6 +211,9 @@ class SpbbRequestService implements SpbbRequestServiceInterface
                     'Saat WO Completed menunggu inspeksi QC, SPBB Lanjutan hanya untuk Perlengkapan QC.'
                 );
             }
+
+            $unitCode     = isset($itemRow['unit_code']) ? (string) $itemRow['unit_code'] : null;
+            $qtyRequested = $this->normalizePositiveQty($entry['qty_requested'] ?? null, $unitCode, "items.{$idx}.qty_requested");
 
             $validatedItems[] = [
                 'item_id'                => $itemId,
@@ -290,7 +309,29 @@ class SpbbRequestService implements SpbbRequestServiceInterface
             $this->db->transCommit();
         } catch (Throwable $e) {
             $this->db->transRollback();
-            throw $e;
+
+            if ($e instanceof DomainValidationException) {
+                throw $e;
+            }
+
+            if (str_contains(strtolower($e->getMessage()), 'idempotency_key')) {
+                throw DomainValidationException::conflict(
+                    'VAL-082',
+                    D2ValidationHelper::msg('spbb_awal_duplicate', [], 'SPBB untuk level Work Order ini sudah pernah diterbitkan.')
+                );
+            }
+
+            if (function_exists('log_message')) {
+                log_message('error', '[SpbbRequestService::createRequest] {message}', ['message' => $e->getMessage()]);
+            }
+
+            throw new DomainValidationException(
+                'VAL-004',
+                D2ValidationHelper::msg('tx_failed', [], 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.'),
+                500,
+                [],
+                $e
+            );
         }
 
         return [
@@ -375,26 +416,20 @@ class SpbbRequestService implements SpbbRequestServiceInterface
         }
     }
 
-    private function normalizePositiveQty(mixed $rawQty): string
+    private function normalizePositiveQty(mixed $rawQty, ?string $unitCode = null, string $fieldKey = 'qty_requested'): string
     {
-        if (is_int($rawQty) || is_float($rawQty)) {
-            $str = number_format((float) $rawQty, 4, '.', '');
-        } elseif (is_string($rawQty)) {
-            $str = trim($rawQty);
-        } else {
-            throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas permintaan SPBB harus lebih dari 0.');
+        $check = D2ValidationHelper::validateQuantity($rawQty, $unitCode);
+        if (! $check['valid'] || $check['value'] === null) {
+            $msg = D2ValidationHelper::quantityErrorMessage(
+                (string) ($check['reason'] ?? 'invalid'),
+                $unitCode,
+                'qty_positive',
+                'Kuantitas permintaan SPBB harus lebih dari 0.'
+            );
+            throw DomainValidationException::unprocessable('VAL-002', $msg, [$fieldKey => [$msg]]);
         }
 
-        if (! preg_match('/^\d+(\.\d+)?$/', $str)) {
-            throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas permintaan SPBB harus lebih dari 0.');
-        }
-
-        $normalized = bcadd($str, '0', 4);
-        if (bccomp($normalized, '0.0000', 4) <= 0) {
-            throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas permintaan SPBB harus lebih dari 0.');
-        }
-
-        return $normalized;
+        return $check['value'];
     }
 
     private function normalizeNonNegMoney(mixed $rawMoney): string

@@ -7,6 +7,7 @@ namespace App\Modules\D2\Services;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Contracts\Sys\DocumentSequenceServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D2\Support\D2ValidationHelper;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use DateTimeImmutable;
@@ -88,10 +89,11 @@ class ReceivingRmService
         if ($startDate !== '') {
             $parsedStart = DateTimeImmutable::createFromFormat('!Y-m-d', $startDate, $tz);
             if ($parsedStart === false || $parsedStart->format('Y-m-d') !== $startDate) {
+                $msg = D2ValidationHelper::msg('date_start_invalid', [], 'Format tanggal awal filter harus YYYY-MM-DD.');
                 throw DomainValidationException::badRequest(
                     'VAL-091',
-                    'Format start_date harus YYYY-MM-DD.',
-                    ['start_date' => ['Format tanggal awal tidak valid.']]
+                    $msg,
+                    ['start_date' => [$msg]]
                 );
             }
         }
@@ -99,19 +101,21 @@ class ReceivingRmService
         if ($endDate !== '') {
             $parsedEnd = DateTimeImmutable::createFromFormat('!Y-m-d', $endDate, $tz);
             if ($parsedEnd === false || $parsedEnd->format('Y-m-d') !== $endDate) {
+                $msg = D2ValidationHelper::msg('date_end_invalid', [], 'Format tanggal akhir filter harus YYYY-MM-DD.');
                 throw DomainValidationException::badRequest(
                     'VAL-091',
-                    'Format end_date harus YYYY-MM-DD.',
-                    ['end_date' => ['Format tanggal akhir tidak valid.']]
+                    $msg,
+                    ['end_date' => [$msg]]
                 );
             }
         }
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
+            $msg = D2ValidationHelper::msg('date_range_invalid', [], 'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.');
             throw DomainValidationException::unprocessable(
                 'VAL-091',
-                'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.',
-                ['start_date' => ['Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.']]
+                $msg,
+                ['start_date' => [$msg]]
             );
         }
 
@@ -425,7 +429,7 @@ class ReceivingRmService
         if ($actorUserId <= 0) {
             throw DomainValidationException::unauthorized(
                 'VAL-009',
-                'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+                D2ValidationHelper::msg('session_expired', [], 'Sesi berakhir karena tidak aktif. Silakan login kembali.')
             );
         }
 
@@ -435,18 +439,18 @@ class ReceivingRmService
             'rm_receivings',
             $cleanKey,
             'VAL-086',
-            'Dokumen Receiving RM dengan Idempotency-Key ini sudah pernah diproses sebelumnya.'
+            D2ValidationHelper::msg('rcv_duplicate_idem', [], 'Dokumen Receiving RM dengan Idempotency-Key ini sudah pernah diproses sebelumnya.')
         );
 
         $whRm = $this->db->query(
             "SELECT id, code, name, is_active FROM warehouses WHERE code = 'WH-RM' LIMIT 1"
         )->getRowArray();
 
+        $whLockedMsg      = D2ValidationHelper::msg('rcv_wh_locked', [], 'Penerimaan bahan baku hanya diperbolehkan masuk ke gudang WH-RM.');
+        $whLockedShortMsg = D2ValidationHelper::msg('rcv_wh_locked_short', [], 'Gudang tujuan wajib WH-RM.');
+
         if ($whRm === null || ! $this->toBool($whRm['is_active'])) {
-            throw DomainValidationException::unprocessable(
-                'VAL-078',
-                'Penerimaan bahan baku hanya diperbolehkan masuk ke gudang WH-RM.'
-            );
+            throw DomainValidationException::unprocessable('VAL-078', $whLockedMsg);
         }
 
         $whRmId = (int) $whRm['id'];
@@ -455,16 +459,16 @@ class ReceivingRmService
         if ($reqWhCode !== '' && $reqWhCode !== 'WH-RM') {
             throw DomainValidationException::unprocessable(
                 'VAL-078',
-                'Penerimaan bahan baku hanya diperbolehkan masuk ke gudang WH-RM.',
-                ['warehouse_id' => ['Gudang tujuan wajib WH-RM.']]
+                $whLockedMsg,
+                ['warehouse_id' => [$whLockedShortMsg]]
             );
         }
 
         if (isset($payload['warehouse_id']) && $payload['warehouse_id'] !== '' && (int) $payload['warehouse_id'] !== $whRmId) {
             throw DomainValidationException::unprocessable(
                 'VAL-078',
-                'Penerimaan bahan baku hanya diperbolehkan masuk ke gudang WH-RM.',
-                ['warehouse_id' => ['Gudang tujuan wajib WH-RM.']]
+                $whLockedMsg,
+                ['warehouse_id' => [$whLockedShortMsg]]
             );
         }
 
@@ -482,7 +486,11 @@ class ReceivingRmService
         $rawSupplierType = isset($payload['supplier_type']) ? strtoupper(trim((string) $payload['supplier_type'])) : '';
         $supplierType    = $rawSupplierType === '' ? 'PERUSAHAAN' : $rawSupplierType;
         if (! array_key_exists($supplierType, self::SUPPLIER_TYPE_LABELS)) {
-            $recordFailure('supplier_type', 'VAL-002', 'Jenis supplier harus Perusahaan atau UMKM / Toko Kelontong.');
+            $recordFailure(
+                'supplier_type',
+                'VAL-002',
+                D2ValidationHelper::msg('rcv_supplier_type_invalid', [], 'Jenis supplier harus Perusahaan atau UMKM / Toko Kelontong.')
+            );
         }
 
         if ($supplierType === 'UMKM') {
@@ -490,10 +498,18 @@ class ReceivingRmService
         } else {
             $docRefTrim = trim((string) ($payload['supplier_doc_ref'] ?? ''));
             if ($docRefTrim === '') {
-                $recordFailure('supplier_doc_ref', 'VAL-002', 'Nomor dokumen supplier wajib diisi untuk supplier Perusahaan.');
+                $recordFailure(
+                    'supplier_doc_ref',
+                    'VAL-002',
+                    D2ValidationHelper::msg('rcv_supplier_doc_required', [], 'Nomor dokumen supplier wajib diisi untuk supplier Perusahaan.')
+                );
                 $supplierDocRef = null;
-            } elseif (mb_strlen($docRefTrim) > 100) {
-                $recordFailure('supplier_doc_ref', 'VAL-002', 'Nomor dokumen supplier maksimal 100 karakter.');
+            } elseif (mb_strlen($docRefTrim) > D2ValidationHelper::MAX_SUPPLIER_DOC_REF_LENGTH) {
+                $recordFailure(
+                    'supplier_doc_ref',
+                    'VAL-002',
+                    D2ValidationHelper::msg('rcv_supplier_doc_max', ['max' => D2ValidationHelper::MAX_SUPPLIER_DOC_REF_LENGTH], 'Nomor dokumen supplier maksimal 100 karakter.')
+                );
                 $supplierDocRef = null;
             } else {
                 $supplierDocRef = $docRefTrim;
@@ -504,23 +520,43 @@ class ReceivingRmService
         $tz          = new DateTimeZone('Asia/Jakarta');
         $parsedRec   = $receiptDate !== '' ? DateTimeImmutable::createFromFormat('!Y-m-d', $receiptDate, $tz) : false;
         if ($parsedRec === false || $parsedRec->format('Y-m-d') !== $receiptDate) {
-            $recordFailure('receipt_date', 'VAL-002', 'Tanggal terima wajib diisi dengan format YYYY-MM-DD.');
+            $recordFailure(
+                'receipt_date',
+                'VAL-002',
+                D2ValidationHelper::msg('rcv_receipt_date_invalid', [], 'Tanggal terima wajib diisi dengan format YYYY-MM-DD.')
+            );
         }
 
-        $notes = isset($payload['notes']) && trim((string) $payload['notes']) !== ''
-            ? trim((string) $payload['notes'])
-            : null;
+        $rawNotes = isset($payload['notes']) ? trim((string) $payload['notes']) : '';
+        if ($rawNotes !== '' && mb_strlen($rawNotes) > D2ValidationHelper::MAX_TEXT_NOTES_LENGTH) {
+            $recordFailure(
+                'notes',
+                'VAL-002',
+                D2ValidationHelper::msg('rcv_notes_max', ['max' => D2ValidationHelper::MAX_TEXT_NOTES_LENGTH], 'Catatan penerimaan maksimal 1000 karakter.')
+            );
+            $notes = null;
+        } else {
+            $notes = $rawNotes !== '' ? $rawNotes : null;
+        }
 
         $rawItems = $payload['items'] ?? null;
         if (! is_array($rawItems) || $rawItems === []) {
-            $recordFailure('items', 'VAL-002', 'Minimal satu baris bahan baku wajib ditambahkan.');
+            $recordFailure(
+                'items',
+                'VAL-002',
+                D2ValidationHelper::msg('rcv_items_required', [], 'Minimal satu baris bahan baku wajib ditambahkan.')
+            );
         }
 
         $validatedRows = [];
         if (is_array($rawItems)) {
             foreach (array_values($rawItems) as $idx => $entry) {
                 if (! is_array($entry)) {
-                    $recordFailure("items.{$idx}.item_id", 'VAL-002', 'Format baris item tidak valid.');
+                    $recordFailure(
+                        "items.{$idx}.item_id",
+                        'VAL-002',
+                        D2ValidationHelper::msg('rcv_item_format_invalid', [], 'Format baris item tidak valid.')
+                    );
                     continue;
                 }
 
@@ -550,7 +586,7 @@ class ReceivingRmService
                     $recordFailure(
                         "items.{$idx}.item_id",
                         'VAL-077',
-                        'Item bahan baku tidak ditemukan, tidak aktif, atau bertipe non-inventori (Jasa).'
+                        D2ValidationHelper::msg('rcv_item_invalid', [], 'Item bahan baku tidak ditemukan, tidak aktif, atau bertipe non-inventori (Jasa).')
                     );
                 }
 
@@ -566,30 +602,35 @@ class ReceivingRmService
                     $recordFailure(
                         "items.{$idx}.location_id",
                         'VAL-002',
-                        'Lokasi rak WH-RM wajib dipilih.'
+                        D2ValidationHelper::msg('rcv_location_required', [], 'Lokasi rak WH-RM wajib dipilih.')
                     );
                 } elseif ((int) $locRow['warehouse_id'] !== $whRmId) {
                     $recordFailure(
                         "items.{$idx}.location_id",
                         'VAL-078',
-                        'Penerimaan bahan baku hanya diperbolehkan masuk ke gudang WH-RM.'
+                        $whLockedMsg
                     );
                 } elseif (! $this->toBool($locRow['is_active'])) {
                     $recordFailure(
                         "items.{$idx}.location_id",
                         'VAL-002',
-                        'Lokasi rak WH-RM tidak aktif.'
+                        D2ValidationHelper::msg('rcv_location_inactive', [], 'Lokasi rak WH-RM tidak aktif.')
                     );
                 }
 
-                // Validate Kuantitas > 0 (VAL-079)
-                $qtyNormalized = $this->normalizePositiveQty($entry['qty_received'] ?? null);
+                // Validate Kuantitas > 0 & discrete unit integer rule (VAL-079, VAL-002, NFR-USA-02)
+                $unitCode      = $itemRow !== null ? (string) ($itemRow['unit_code'] ?? '') : null;
+                $qtyCheck      = D2ValidationHelper::validateQuantity($entry['qty_received'] ?? null, $unitCode);
+                $qtyNormalized = $qtyCheck['valid'] ? $qtyCheck['value'] : null;
                 if ($qtyNormalized === null) {
-                    $recordFailure(
-                        "items.{$idx}.qty_received",
-                        'VAL-079',
+                    $errCode = $qtyCheck['reason'] === 'discrete' ? 'VAL-002' : 'VAL-079';
+                    $errMsg  = D2ValidationHelper::quantityErrorMessage(
+                        (string) ($qtyCheck['reason'] ?? 'invalid'),
+                        $unitCode,
+                        'rcv_qty_invalid',
                         'Kuantitas penerimaan harus berupa angka lebih besar dari 0.'
                     );
+                    $recordFailure("items.{$idx}.qty_received", $errCode, $errMsg);
                 }
 
                 // Validate expired_date > receipt_date (VAL-080)
@@ -602,20 +643,20 @@ class ReceivingRmService
                     $recordFailure(
                         "items.{$idx}.expired_date",
                         'VAL-080',
-                        'Tanggal kedaluwarsa wajib diisi dan harus lebih besar dari tanggal terima.'
+                        D2ValidationHelper::msg('rcv_expired_invalid', [], 'Tanggal kedaluwarsa wajib diisi dan harus lebih besar dari tanggal terima.')
                     );
                 }
 
                 if ($itemRow !== null && $locRow !== null && $qtyNormalized !== null && $parsedExp !== false) {
                     $validatedRows[] = [
-                        'item_id'      => $itemId,
-                        'item_code'    => (string) $itemRow['code'],
-                        'item_name'    => (string) $itemRow['name'],
-                        'unit_code'    => (string) $itemRow['unit_code'],
-                        'location_id'  => $locationId,
+                        'item_id'       => $itemId,
+                        'item_code'     => (string) $itemRow['code'],
+                        'item_name'     => (string) $itemRow['name'],
+                        'unit_code'     => (string) $itemRow['unit_code'],
+                        'location_id'   => $locationId,
                         'location_code' => (string) $locRow['code'],
-                        'qty_received' => $qtyNormalized,
-                        'expired_date' => $expiredDate,
+                        'qty_received'  => $qtyNormalized,
+                        'expired_date'  => $expiredDate,
                     ];
                 }
             }
@@ -624,7 +665,7 @@ class ReceivingRmService
         if ($fieldErrors !== []) {
             throw DomainValidationException::unprocessable(
                 $primaryCode ?? 'VAL-002',
-                $primaryMsg ?? 'Validasi data gagal. Periksa kembali kolom yang ditandai merah.',
+                $primaryMsg ?? D2ValidationHelper::msg('validation_failed_generic', [], 'Validasi data gagal. Periksa kembali kolom yang ditandai merah.'),
                 $fieldErrors
             );
         }
@@ -771,8 +812,8 @@ class ReceivingRmService
             if (str_contains(strtolower($e->getMessage()), 'idempotency_key')) {
                 throw DomainValidationException::conflict(
                     'VAL-086',
-                    'Dokumen Receiving RM dengan Idempotency-Key ini sudah pernah diproses sebelumnya.',
-                    ['idempotency_key' => ['Permintaan duplikat ditolak.']]
+                    D2ValidationHelper::msg('rcv_duplicate_idem', [], 'Dokumen Receiving RM dengan Idempotency-Key ini sudah pernah diproses sebelumnya.'),
+                    ['idempotency_key' => [D2ValidationHelper::msg('idempotency_duplicate_short', [], 'Permintaan duplikat ditolak.')]]
                 );
             }
 
@@ -784,7 +825,7 @@ class ReceivingRmService
 
             throw new DomainValidationException(
                 'VAL-004',
-                'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.',
+                D2ValidationHelper::msg('tx_failed', [], 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.'),
                 500,
                 [],
                 $e

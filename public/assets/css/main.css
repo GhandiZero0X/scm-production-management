@@ -1475,6 +1475,11 @@ body {
   font-weight: 600;
   color: var(--jfn-red-soft-text);
   margin-top: 4px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  line-height: 1.4;
+  text-align: left;
 }
 
 /* ============================================================================
@@ -1714,7 +1719,8 @@ body {
   font-size: 15px;
   font-weight: 500;
   line-height: 1.5;
-  overflow: hidden;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .jfn-alert::before {

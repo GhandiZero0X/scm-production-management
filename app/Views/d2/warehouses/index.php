@@ -173,7 +173,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
       <div class="jfn-caption"><?= esc(lang('Admin.warehouses.loc_list_subtitle')) ?></div>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <input type="text" id="locSearchInput" class="form-control ux-w-240px" placeholder="<?= esc(lang('Admin.warehouses.search_loc_ph'), 'attr') ?>">
+      <input type="text" id="locSearchInput" maxlength="100" class="form-control ux-w-240px" placeholder="<?= esc(lang('Admin.warehouses.search_loc_ph'), 'attr') ?>">
       <select id="locStatusFilter" class="form-select ux-w-170px" data-jfn-native aria-label="<?= esc(lang('Admin.warehouses.filter_loc_status_aria'), 'attr') ?>">
         <option value="all" selected><?= esc(lang('Admin.warehouses.all_status')) ?></option>
         <option value="active"><?= esc(lang('Admin.warehouses.status_active')) ?></option>

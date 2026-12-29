@@ -11,6 +11,7 @@ use App\Contracts\D2\DispatchTraceServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Contracts\Sys\DocumentSequenceServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D2\Support\D2ValidationHelper;
 use App\Services\Bridge\D1\BridgeSalesOrderProgressService;
 use App\Services\Bridge\D1\BridgeSalesReturnQueryService;
 use App\Services\Bridge\D1\BridgeSalesReturnStateService;
@@ -471,7 +472,7 @@ class ReturnReceiptPostingService
         if ($actorUserId <= 0) {
             throw DomainValidationException::unauthorized(
                 'VAL-009',
-                'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+                D2ValidationHelper::msg('session_expired', [], 'Sesi berakhir karena tidak aktif. Silakan login kembali.')
             );
         }
 
@@ -481,51 +482,50 @@ class ReturnReceiptPostingService
             'return_receipts',
             $cleanKey,
             'VAL-086',
-            'Dokumen IR atau RET ini sudah pernah diposting sebelumnya.'
+            D2ValidationHelper::msg('rr_already_posted', [], 'Dokumen IR atau RET ini sudah pernah diposting sebelumnya.')
         );
 
         $salesReturnId = (int) ($payload['sales_return_id'] ?? 0);
         if ($salesReturnId <= 0) {
-            throw DomainValidationException::unprocessable('VAL-002', 'sales_return_id wajib valid.');
+            throw DomainValidationException::unprocessable(
+                'VAL-002',
+                D2ValidationHelper::msg('rr_id_invalid', [], 'Referensi dokumen Sales Return wajib valid.')
+            );
         }
 
         // Enforce VAL-090: Return Receipt must ONLY go into WH-DEFECT
         $whDefect   = $this->findWarehouseByCode('WH-DEFECT');
         $whDefectId = (int) $whDefect['id'];
+        $whDefMsg   = D2ValidationHelper::msg('rr_wh_defect_only', [], 'Barang retur defect wajib masuk ke gudang WH-DEFECT dan dilarang masuk WH-FG.');
 
         if (isset($payload['warehouse_code']) && strtoupper(trim((string) $payload['warehouse_code'])) !== 'WH-DEFECT') {
-            throw DomainValidationException::unprocessable(
-                'VAL-090',
-                'Barang retur defect wajib masuk ke gudang WH-DEFECT dan dilarang masuk WH-FG.'
-            );
+            throw DomainValidationException::unprocessable('VAL-090', $whDefMsg, ['warehouse_id' => [$whDefMsg]]);
         }
         if (isset($payload['warehouse_id']) && $payload['warehouse_id'] !== '' && (int) $payload['warehouse_id'] !== $whDefectId) {
-            throw DomainValidationException::unprocessable(
-                'VAL-090',
-                'Barang retur defect wajib masuk ke gudang WH-DEFECT dan dilarang masuk WH-FG.'
-            );
+            throw DomainValidationException::unprocessable('VAL-090', $whDefMsg, ['warehouse_id' => [$whDefMsg]]);
         }
 
         $tz          = new DateTimeZone('Asia/Jakarta');
         $receiptDate = trim((string) ($payload['receipt_date'] ?? $this->resolveTodayDate()));
         $parsedRcv   = DateTimeImmutable::createFromFormat('!Y-m-d', $receiptDate, $tz);
         if ($parsedRcv === false || $parsedRcv->format('Y-m-d') !== $receiptDate) {
-            throw DomainValidationException::unprocessable(
-                'VAL-002',
-                'Tanggal penerimaan retur wajib diisi dengan format YYYY-MM-DD.',
-                ['receipt_date' => ['Format tanggal tidak valid.']]
-            );
+            $msg = D2ValidationHelper::msg('rr_receipt_date_invalid', [], 'Tanggal penerimaan retur wajib diisi dengan format YYYY-MM-DD.');
+            throw DomainValidationException::unprocessable('VAL-002', $msg, ['receipt_date' => [$msg]]);
         }
 
         $itemsInput = $payload['items'] ?? null;
         if (! is_array($itemsInput) || $itemsInput === []) {
-            throw DomainValidationException::unprocessable(
-                'VAL-089',
-                'Minimal satu item retur wajib diisi untuk posting Return Receipt.'
-            );
+            $msg = D2ValidationHelper::msg('rr_items_required', [], 'Minimal satu item retur wajib diisi untuk posting Return Receipt.');
+            throw DomainValidationException::unprocessable('VAL-089', $msg, ['items' => [$msg]]);
         }
 
-        $notes    = isset($payload['notes']) && trim((string) $payload['notes']) !== '' ? trim((string) $payload['notes']) : null;
+        $notes = D2ValidationHelper::normalizeOptionalText(
+            $payload['notes'] ?? null,
+            D2ValidationHelper::MAX_TEXT_NOTES_LENGTH,
+            'notes',
+            'rr_notes_max',
+            'Catatan penerimaan retur maksimal 1000 karakter.'
+        );
         $periodYm = $parsedRcv->format('Ym');
 
         $this->db->transBegin();
@@ -566,9 +566,13 @@ class ReturnReceiptPostingService
                 <<<'SQL'
                 SELECT sri.id, sri.delivery_order_item_id, sri.sales_order_item_id, sri.item_id,
                        sri.conversion_factor_snapshot, sri.qty_return, sri.qty_return_base,
-                       soi.conversion_factor_snapshot AS so_conversion_factor_snapshot
+                       sri.qty_received_defect_base,
+                       soi.conversion_factor_snapshot AS so_conversion_factor_snapshot,
+                       u.code AS base_unit_code
                 FROM sales_return_items sri
                 LEFT JOIN sales_order_items soi ON soi.id = sri.sales_order_item_id
+                LEFT JOIN items i ON i.id = sri.item_id
+                LEFT JOIN units u ON u.id = i.unit_id
                 WHERE sri.sales_return_id = ?
                 FOR UPDATE OF sri
                 SQL,
@@ -611,6 +615,7 @@ class ReturnReceiptPostingService
             $retProgressItems = [];
             $postedItems      = [];
 
+            $seenSriIds       = [];
             foreach (array_values($itemsInput) as $idx => $entry) {
                 if (! is_array($entry)) {
                     throw DomainValidationException::unprocessable('VAL-002', 'Format baris item retur tidak valid.');
@@ -620,41 +625,69 @@ class ReturnReceiptPostingService
                 if (! isset($sriById[$sriId])) {
                     throw DomainValidationException::unprocessable(
                         'VAL-002',
-                        "Item retur #{$sriId} tidak terdaftar pada dokumen RET ini."
+                        D2ValidationHelper::msg('rr_item_not_found', [], 'Item retur tidak terdaftar pada dokumen RET ini.')
                     );
                 }
 
-                $sri           = $sriById[$sriId];
-                $itemId        = (int) $sri['item_id'];
-                $soiId         = (int) $sri['sales_order_item_id'];
-                $doiId         = (int) $sri['delivery_order_item_id'];
-                $qtyReturnBase = bcadd((string) $sri['qty_return_base'], '0', 4);
-
-                $rawQtyRec = $entry['qty_received'] ?? '';
-                if (! is_numeric((string) $rawQtyRec)) {
+                if (isset($seenSriIds[$sriId])) {
+                    $dupItemMsg = D2ValidationHelper::msg('rr_item_duplicate', [], 'Item retur tidak boleh duplikat dalam satu dokumen Return Receipt.');
                     throw DomainValidationException::unprocessable(
                         'VAL-089',
-                        'Kuantitas diterima harus > 0 dan tidak boleh melebihi qty_return.',
-                        ["items.{$idx}.qty_received" => ['Kuantitas harus berupa angka valid.']]
+                        $dupItemMsg,
+                        ["items.{$idx}.sales_return_item_id" => [$dupItemMsg]]
                     );
                 }
-                $qtyReceived = bcadd((string) $rawQtyRec, '0', 4);
+                $seenSriIds[$sriId] = true;
 
-                if (bccomp($qtyReceived, '0.0000', 4) <= 0 || bccomp($qtyReceived, $qtyReturnBase, 4) > 0) {
+                $sri                 = $sriById[$sriId];
+                $itemId              = (int) $sri['item_id'];
+                $soiId               = (int) $sri['sales_order_item_id'];
+                $doiId               = (int) $sri['delivery_order_item_id'];
+                $qtyReturnBase       = bcadd((string) $sri['qty_return_base'], '0', 4);
+                $alreadyReceivedBase = bcadd((string) ($sri['qty_received_defect_base'] ?? '0'), '0', 4);
+                $remainingReturnBase = bcsub($qtyReturnBase, $alreadyReceivedBase, 4);
+                if (bccomp($remainingReturnBase, '0.0000', 4) < 0) {
+                    $remainingReturnBase = '0.0000';
+                }
+                $baseUnitCode = (string) ($sri['base_unit_code'] ?? 'PCS');
+
+                $qtyCheck = D2ValidationHelper::validateQuantity($entry['qty_received'] ?? null, $baseUnitCode);
+                if (! $qtyCheck['valid'] || $qtyCheck['value'] === null) {
+                    $errCode = $qtyCheck['reason'] === 'discrete' ? 'VAL-002' : 'VAL-089';
+                    $errMsg  = D2ValidationHelper::quantityErrorMessage(
+                        (string) ($qtyCheck['reason'] ?? 'invalid'),
+                        $baseUnitCode,
+                        'rr_qty_invalid',
+                        'Kuantitas diterima harus > 0 dan tidak boleh melebihi sisa kuantitas retur.'
+                    );
+                    throw DomainValidationException::unprocessable(
+                        $errCode,
+                        $errMsg,
+                        ["items.{$idx}.qty_received" => [$errMsg]]
+                    );
+                }
+                $qtyReceived = $qtyCheck['value'];
+
+                if (bccomp($qtyReceived, $remainingReturnBase, 4) > 0) {
                     throw DomainValidationException::unprocessable(
                         'VAL-089',
-                        'Kuantitas diterima harus > 0 dan tidak boleh melebihi qty_return.',
-                        ["items.{$idx}.qty_received" => ["Kuantitas diterima ({$qtyReceived}) harus > 0 dan <= {$qtyReturnBase}."]]
+                        D2ValidationHelper::msg('rr_qty_invalid', [], 'Kuantitas diterima harus > 0 dan tidak boleh melebihi sisa kuantitas retur.'),
+                        ["items.{$idx}.qty_received" => [D2ValidationHelper::msg(
+                            'rr_qty_exceed_detail',
+                            ['got' => $qtyReceived, 'max' => $remainingReturnBase],
+                            "Kuantitas diterima ({$qtyReceived}) harus > 0 dan tidak melebihi sisa kuantitas retur ({$remainingReturnBase})."
+                        )]]
                     );
                 }
 
                 $expiredDate = trim((string) ($entry['expired_date'] ?? ''));
                 $parsedExp   = DateTimeImmutable::createFromFormat('!Y-m-d', $expiredDate, $tz);
                 if ($expiredDate === '' || $parsedExp === false || $parsedExp->format('Y-m-d') !== $expiredDate) {
+                    $expMsg = D2ValidationHelper::msg('rr_expired_required', [], 'Tanggal kedaluwarsa barang retur wajib diisi sesuai batch asal atau kemasan fisik.');
                     throw DomainValidationException::unprocessable(
                         'VAL-089b',
-                        'Tanggal kedaluwarsa barang retur wajib diisi sesuai batch asal atau kemasan fisik.',
-                        ["items.{$idx}.expired_date" => ['Tanggal kedaluwarsa wajib diisi.']]
+                        $expMsg,
+                        ["items.{$idx}.expired_date" => [$expMsg]]
                     );
                 }
 
@@ -826,6 +859,39 @@ class ReturnReceiptPostingService
             ];
         } catch (Throwable $e) {
             $this->db->transRollback();
+
+            if ($e instanceof DomainValidationException) {
+                throw $e;
+            }
+
+            $msgLower = strtolower($e->getMessage());
+            if (str_contains($msgLower, 'idempotency_key') || str_contains($msgLower, 'sales_return_id')) {
+                throw DomainValidationException::conflict(
+                    'VAL-086',
+                    D2ValidationHelper::msg('rr_already_posted', [], 'Dokumen IR atau RET ini sudah pernah diposting sebelumnya.')
+                );
+            }
+
+            if (
+                $e instanceof \CodeIgniter\Database\Exceptions\DatabaseException
+                || str_contains($msgLower, 'sqlstate')
+                || str_contains($msgLower, 'pg_')
+                || str_contains($msgLower, 'violates')
+                || str_contains($msgLower, 'value too long')
+            ) {
+                if (function_exists('log_message')) {
+                    log_message('error', '[ReturnReceiptPostingService::postReturnReceipt] {message}', ['message' => $e->getMessage()]);
+                }
+
+                throw new DomainValidationException(
+                    'VAL-004',
+                    D2ValidationHelper::msg('tx_failed', [], 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.'),
+                    500,
+                    [],
+                    $e
+                );
+            }
+
             throw $e;
         }
     }
@@ -975,10 +1041,8 @@ class ReturnReceiptPostingService
     private function assertWhDefectLocation(int $locationId, int $whDefectId): void
     {
         if ($locationId <= 0) {
-            throw DomainValidationException::unprocessable(
-                'VAL-090',
-                'Lokasi rak gudang WH-DEFECT wajib dipilih.'
-            );
+            $msg = D2ValidationHelper::msg('rr_location_required', [], 'Lokasi rak WH-DEFECT wajib dipilih.');
+            throw DomainValidationException::unprocessable('VAL-090', $msg, ['location_id' => [$msg]]);
         }
 
         $row = $this->db->query(
@@ -988,10 +1052,8 @@ class ReturnReceiptPostingService
 
         $isActive = $row !== null && ($row['is_active'] === true || $row['is_active'] === 1 || $row['is_active'] === '1' || $row['is_active'] === 't');
         if ($row === null || (int) $row['warehouse_id'] !== $whDefectId || ! $isActive) {
-            throw DomainValidationException::unprocessable(
-                'VAL-090',
-                'Barang retur defect wajib masuk ke gudang WH-DEFECT dan dilarang masuk WH-FG.'
-            );
+            $msg = D2ValidationHelper::msg('rr_wh_defect_only', [], 'Barang retur defect wajib masuk ke gudang WH-DEFECT dan dilarang masuk WH-FG.');
+            throw DomainValidationException::unprocessable('VAL-090', $msg, ['location_id' => [$msg]]);
         }
     }
 
@@ -1001,21 +1063,20 @@ class ReturnReceiptPostingService
         if ($startDate !== '') {
             $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $startDate, $tz);
             if ($parsed === false || $parsed->format('Y-m-d') !== $startDate) {
-                throw DomainValidationException::badRequest('VAL-091', 'Format tanggal awal filter tidak valid.');
+                $msg = D2ValidationHelper::msg('date_start_invalid', [], 'Format tanggal awal filter harus YYYY-MM-DD.');
+                throw DomainValidationException::badRequest('VAL-091', $msg, ['start_date' => [$msg]]);
             }
         }
         if ($endDate !== '') {
             $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $endDate, $tz);
             if ($parsed === false || $parsed->format('Y-m-d') !== $endDate) {
-                throw DomainValidationException::badRequest('VAL-091', 'Format tanggal akhir filter tidak valid.');
+                $msg = D2ValidationHelper::msg('date_end_invalid', [], 'Format tanggal akhir filter harus YYYY-MM-DD.');
+                throw DomainValidationException::badRequest('VAL-091', $msg, ['end_date' => [$msg]]);
             }
         }
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
-            throw DomainValidationException::unprocessable(
-                'VAL-091',
-                'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.',
-                ['start_date' => ['Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.']]
-            );
+            $msg = D2ValidationHelper::msg('date_range_invalid', [], 'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.');
+            throw DomainValidationException::unprocessable('VAL-091', $msg, ['start_date' => [$msg]]);
         }
     }
 

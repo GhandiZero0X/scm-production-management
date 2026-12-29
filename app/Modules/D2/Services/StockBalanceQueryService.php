@@ -6,6 +6,7 @@ namespace App\Modules\D2\Services;
 
 use App\Contracts\D2\StockBalanceQueryServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D2\Support\D2ValidationHelper;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use DateTimeImmutable;
@@ -77,11 +78,8 @@ class StockBalanceQueryService implements StockBalanceQueryServiceInterface
         if (! empty($filter['warehouse_code'])) {
             $warehouseCode = strtoupper(trim((string) $filter['warehouse_code']));
             if (! in_array($warehouseCode, self::VALID_WAREHOUSE_CODES, true)) {
-                throw DomainValidationException::badRequest(
-                    'VAL-002',
-                    'Parameter warehouse_code tidak valid.',
-                    ['warehouse_code' => ['Nilai warehouse_code harus WH-RM, WH-PROD, WH-FG, atau WH-DEFECT.']]
-                );
+                $msg = D2ValidationHelper::msg('param_warehouse_invalid', [], 'Parameter kode gudang tidak valid. Pilih WH-RM, WH-PROD, WH-FG, atau WH-DEFECT.');
+                throw DomainValidationException::badRequest('VAL-002', $msg, ['warehouse_code' => [$msg]]);
             }
             $where[]  = 'w.code = ?';
             $params[] = $warehouseCode;
@@ -105,8 +103,13 @@ class StockBalanceQueryService implements StockBalanceQueryServiceInterface
         }
 
         if (! empty($filter['item_type'])) {
+            $itemType = strtoupper(trim((string) $filter['item_type']));
+            if (! in_array($itemType, ['FG', 'RM', 'QC_CONSUMABLE'], true)) {
+                $msg = D2ValidationHelper::msg('param_item_type_invalid', [], 'Parameter tipe item tidak valid. Pilih FG, RM, atau QC_CONSUMABLE.');
+                throw DomainValidationException::badRequest('VAL-002', $msg, ['item_type' => [$msg]]);
+            }
             $where[]  = 'i.item_type = ?';
-            $params[] = strtoupper(trim((string) $filter['item_type']));
+            $params[] = $itemType;
         }
 
         if (! empty($filter['batch_id'])) {
@@ -124,11 +127,8 @@ class StockBalanceQueryService implements StockBalanceQueryServiceInterface
         if (! empty($filter['reject_disposition'])) {
             $disposition = strtoupper(trim((string) $filter['reject_disposition']));
             if (! in_array($disposition, self::VALID_DISPOSITIONS, true)) {
-                throw DomainValidationException::badRequest(
-                    'VAL-002',
-                    'Parameter reject_disposition tidak valid.',
-                    ['reject_disposition' => ['Nilai reject_disposition harus NONE atau SIAP_JUAL_REJECT.']]
-                );
+                $msg = D2ValidationHelper::msg('param_disposition_invalid', [], 'Parameter disposisi reject tidak valid. Pilih NONE atau SIAP_JUAL_REJECT.');
+                throw DomainValidationException::badRequest('VAL-002', $msg, ['reject_disposition' => [$msg]]);
             }
             $where[]  = 'b.reject_disposition = ?';
             $params[] = $disposition;
@@ -137,11 +137,8 @@ class StockBalanceQueryService implements StockBalanceQueryServiceInterface
         if (! empty($filter['age_status'])) {
             $ageStatus = strtoupper(trim((string) $filter['age_status']));
             if (! in_array($ageStatus, self::VALID_AGE_STATUSES, true)) {
-                throw DomainValidationException::badRequest(
-                    'VAL-002',
-                    'Parameter age_status tidak valid.',
-                    ['age_status' => ['Nilai age_status harus AKTIF, NEAR_EXPIRY, atau EXPIRED.']]
-                );
+                $msg = D2ValidationHelper::msg('param_age_status_invalid', [], 'Parameter status umur tidak valid. Pilih AKTIF, NEAR_EXPIRY, atau EXPIRED.');
+                throw DomainValidationException::badRequest('VAL-002', $msg, ['age_status' => [$msg]]);
             }
             if ($ageStatus === StockMutationService::AGE_EXPIRED) {
                 $where[]  = 'b.expired_date <= ?';

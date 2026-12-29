@@ -7,6 +7,7 @@ namespace App\Modules\D2\Controllers;
 use App\Controllers\BaseController;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D2\Services\WarehouseExportService;
+use App\Modules\D2\Support\D2ValidationHelper;
 use App\Modules\D2\Traits\ApiResponseTrait;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -208,7 +209,7 @@ class WarehouseExportController extends BaseController
             return $this->handleDomainFailure(
                 new DomainValidationException(
                     'VAL-129',
-                    'Gagal membuat berkas ekspor. Silakan coba kembali.',
+                    D2ValidationHelper::msg('export_render_failed', [], 'Gagal membuat berkas ekspor. Silakan coba kembali.'),
                     500,
                     [],
                     $e

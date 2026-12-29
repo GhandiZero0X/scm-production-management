@@ -6,6 +6,7 @@ namespace App\Modules\D2\Services;
 
 use App\Contracts\D2\StockLedgerQueryServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D2\Support\D2ValidationHelper;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use DateTimeImmutable;
@@ -60,31 +61,22 @@ class StockLedgerQueryService implements StockLedgerQueryServiceInterface
         if ($startDate !== '') {
             $parsedStart = DateTimeImmutable::createFromFormat('!Y-m-d', $startDate, $tz);
             if ($parsedStart === false || $parsedStart->format('Y-m-d') !== $startDate) {
-                throw DomainValidationException::badRequest(
-                    'VAL-091',
-                    'Format start_date harus YYYY-MM-DD.',
-                    ['start_date' => ['Format tanggal awal tidak valid.']]
-                );
+                $msg = D2ValidationHelper::msg('date_start_invalid', [], 'Format tanggal awal filter harus YYYY-MM-DD.');
+                throw DomainValidationException::badRequest('VAL-091', $msg, ['start_date' => [$msg]]);
             }
         }
 
         if ($endDate !== '') {
             $parsedEnd = DateTimeImmutable::createFromFormat('!Y-m-d', $endDate, $tz);
             if ($parsedEnd === false || $parsedEnd->format('Y-m-d') !== $endDate) {
-                throw DomainValidationException::badRequest(
-                    'VAL-091',
-                    'Format end_date harus YYYY-MM-DD.',
-                    ['end_date' => ['Format tanggal akhir tidak valid.']]
-                );
+                $msg = D2ValidationHelper::msg('date_end_invalid', [], 'Format tanggal akhir filter harus YYYY-MM-DD.');
+                throw DomainValidationException::badRequest('VAL-091', $msg, ['end_date' => [$msg]]);
             }
         }
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
-            throw DomainValidationException::unprocessable(
-                'VAL-091',
-                'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.',
-                ['start_date' => ['Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.']]
-            );
+            $msg = D2ValidationHelper::msg('date_range_invalid', [], 'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.');
+            throw DomainValidationException::unprocessable('VAL-091', $msg, ['start_date' => [$msg]]);
         }
 
         $todayStr   = $this->clockDate ?? (new DateTimeImmutable('now', $tz))->format('Y-m-d');
@@ -109,11 +101,8 @@ class StockLedgerQueryService implements StockLedgerQueryServiceInterface
         if (! empty($filter['warehouse_code'])) {
             $whCode = strtoupper(trim((string) $filter['warehouse_code']));
             if (! in_array($whCode, self::VALID_WAREHOUSE_CODES, true)) {
-                throw DomainValidationException::badRequest(
-                    'VAL-002',
-                    'Parameter warehouse_code tidak valid.',
-                    ['warehouse_code' => ['Nilai warehouse_code harus WH-RM, WH-PROD, WH-FG, atau WH-DEFECT.']]
-                );
+                $msg = D2ValidationHelper::msg('param_warehouse_invalid', [], 'Parameter kode gudang tidak valid. Pilih WH-RM, WH-PROD, WH-FG, atau WH-DEFECT.');
+                throw DomainValidationException::badRequest('VAL-002', $msg, ['warehouse_code' => [$msg]]);
             }
             $where[]  = 'w.code = ?';
             $params[] = $whCode;
@@ -145,23 +134,30 @@ class StockLedgerQueryService implements StockLedgerQueryServiceInterface
         }
 
         if (! empty($filter['movement_type'])) {
+            $movType = strtoupper(trim((string) $filter['movement_type']));
+            if (! in_array($movType, [StockMutationService::MOVEMENT_IN, StockMutationService::MOVEMENT_OUT], true)) {
+                $msg = D2ValidationHelper::msg('param_movement_type_invalid', [], 'Parameter jenis mutasi tidak valid. Pilih IN atau OUT.');
+                throw DomainValidationException::badRequest('VAL-002', $msg, ['movement_type' => [$msg]]);
+            }
             $where[]  = 'l.movement_type = ?';
-            $params[] = strtoupper(trim((string) $filter['movement_type']));
+            $params[] = $movType;
         }
 
         if (! empty($filter['reference_type'])) {
+            $refType = strtoupper(trim((string) $filter['reference_type']));
+            if (! in_array($refType, StockMutationService::VALID_REFERENCE_TYPES, true)) {
+                $msg = D2ValidationHelper::msg('param_reference_type_invalid', [], 'Parameter tipe referensi mutasi tidak valid.');
+                throw DomainValidationException::badRequest('VAL-002', $msg, ['reference_type' => [$msg]]);
+            }
             $where[]  = 'l.reference_type = ?';
-            $params[] = strtoupper(trim((string) $filter['reference_type']));
+            $params[] = $refType;
         }
 
         if (! empty($filter['age_status'])) {
             $ageStatus = strtoupper(trim((string) $filter['age_status']));
             if (! in_array($ageStatus, self::VALID_AGE_STATUSES, true)) {
-                throw DomainValidationException::badRequest(
-                    'VAL-002',
-                    'Parameter age_status tidak valid.',
-                    ['age_status' => ['Nilai age_status harus AKTIF, NEAR_EXPIRY, atau EXPIRED.']]
-                );
+                $msg = D2ValidationHelper::msg('param_age_status_invalid', [], 'Parameter status umur tidak valid. Pilih AKTIF, NEAR_EXPIRY, atau EXPIRED.');
+                throw DomainValidationException::badRequest('VAL-002', $msg, ['age_status' => [$msg]]);
             }
             if ($ageStatus === StockMutationService::AGE_EXPIRED) {
                 $where[]  = 'b.expired_date <= ?';

@@ -42,6 +42,17 @@ $bootstrapConfig = [
         'confirmCancel'   => lang('Warehouse.receiving.js_confirm_cancel'),
         'submitting'      => lang('Warehouse.receiving.btn_submitting'),
         'postedSuccess'   => lang('Warehouse.receiving.js_posted_success'),
+        'receiptDateReq'  => lang('Warehouse.validation.rcv_receipt_date_invalid'),
+        'supplierDocReq'  => lang('Warehouse.validation.rcv_supplier_doc_required'),
+        'supplierDocMax'  => lang('Warehouse.validation.rcv_supplier_doc_max', ['max' => 100]),
+        'notesMax'        => lang('Warehouse.validation.rcv_notes_max', ['max' => 1000]),
+        'itemReq'         => lang('Warehouse.validation.rcv_item_invalid'),
+        'locReq'          => lang('Warehouse.validation.rcv_location_required'),
+        'qtyPos'          => lang('Warehouse.validation.rcv_qty_invalid'),
+        'qtyDiscrete'     => lang('Warehouse.validation.qty_discrete_integer', ['unit' => '{unit}']),
+        'qtyMaxPrec'      => lang('Warehouse.validation.qty_max_precision'),
+        'expInvalid'      => lang('Warehouse.validation.rcv_expired_invalid'),
+        'validationFail'  => lang('Warehouse.validation.validation_failed_generic'),
     ],
 ];
 ?>
@@ -161,6 +172,7 @@ $bootstrapConfig = [
              id="inputReceivingNotes"
              name="notes"
              class="form-control"
+             maxlength="1000"
              placeholder="<?= esc(lang('Warehouse.receiving.field_notes_ph'), 'attr') ?>">
     </div>
   </section>

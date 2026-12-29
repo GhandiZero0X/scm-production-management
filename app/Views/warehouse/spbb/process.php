@@ -92,6 +92,11 @@ $processConfig = [
         'confirmCancel'  => lang('Warehouse.spbb.js_confirm_cancel'),
         'submitting'     => lang('Warehouse.spbb.btn_submitting'),
         'postedSuccess'  => lang('Warehouse.spbb.js_posted_success'),
+        'postingDateReq' => lang('Warehouse.validation.spbb_posting_date_invalid'),
+        'qtyDiscrete'    => lang('Warehouse.validation.qty_discrete_integer', ['unit' => '{unit}']),
+        'qtyMaxPrec'     => lang('Warehouse.validation.qty_max_precision'),
+        'notesMax'       => lang('Warehouse.validation.spbb_posting_notes_max', ['max' => 255]),
+        'destLocReq'     => lang('Warehouse.validation.spbb_dst_loc_wh_prod'),
     ],
     'items'           => array_map(static function (array $ig): array {
         return [
@@ -277,7 +282,8 @@ $processConfig = [
                         class="form-select form-select-sm js-spbb-dest-select ux-w-auto ux-minw-230px"
                         
                         data-jfn-native="true"
-                        data-item-id="<?= (int) $ig['item_id'] ?>">
+                        data-item-id="<?= (int) $ig['item_id'] ?>"
+                        required>
                   <?php foreach ($whProdLocations as $wloc): ?>
                     <option value="<?= (int) $wloc['id'] ?>"
                             data-code="<?= esc($wloc['code']) ?>"
@@ -317,7 +323,12 @@ $processConfig = [
                   <?php else: ?>
                     <?php foreach ($batches as $batch): ?>
                       <?php
-                      $isExp     = ! empty($batch['is_expired']);
+                      $isExp      = ! empty($batch['is_expired']);
+                      $isDiscrete = \App\Modules\D2\Support\D2ValidationHelper::isDiscreteUnit((string) ($ig['unit_code'] ?? ''));
+                      $recClean   = rtrim(rtrim((string) ($batch['recommended_qty'] ?? '0'), '0'), '.');
+                      if ($recClean === '') {
+                          $recClean = '0';
+                      }
                       $badgeChip = $isExp
                           ? 'jfn-chip-red'
                           : ($batch['age_status'] === 'NEAR_EXPIRY' ? 'jfn-chip-amber' : 'jfn-chip-green');
@@ -327,6 +338,7 @@ $processConfig = [
                           data-item-code="<?= esc($ig['item_code']) ?>"
                           data-item-name="<?= esc($ig['item_name']) ?>"
                           data-unit-code="<?= esc($ig['unit_code']) ?>"
+                          data-discrete="<?= $isDiscrete ? '1' : '0' ?>"
                           data-qty-requested="<?= esc($ig['qty_requested']) ?>"
                           data-batch-id="<?= (int) $batch['batch_id'] ?>"
                           data-batch-number="<?= esc($batch['batch_number']) ?>"
@@ -350,11 +362,13 @@ $processConfig = [
                                    aria-label="Kuantitas Keluar <?= esc($batch['batch_number']) ?>">
                           <?php else: ?>
                             <input type="number"
-                                   step="0.0001"
+                                   step="<?= $isDiscrete ? '1' : '0.01' ?>"
                                    min="0"
                                    max="<?= esc($batch['qty_on_hand']) ?>"
+                                   inputmode="<?= $isDiscrete ? 'numeric' : 'decimal' ?>"
+                                   data-discrete="<?= $isDiscrete ? '1' : '0' ?>"
                                    class="form-control form-control-sm jfn-spbb-qty-input js-spbb-qty-input"
-                                   value="<?= esc(rtrim(rtrim($batch['recommended_qty'], '0'), '.') ?: '0') ?>"
+                                   value="<?= esc($recClean) ?>"
                                    aria-label="Kuantitas Keluar <?= esc($batch['batch_number']) ?>">
                           <?php endif; ?>
                         </td>

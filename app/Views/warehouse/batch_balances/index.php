@@ -191,6 +191,7 @@ $warehousePills = [
           <input id="search-batch"
                  name="search"
                  type="text"
+                 maxlength="100"
                  class="form-control"
                  placeholder="<?= esc(lang('Warehouse.batch_balances.search_ph'), 'attr') ?>"
                  value="<?= esc($filters['search'] ?? '') ?>">

@@ -7,6 +7,7 @@ namespace App\Modules\D2\Services;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D2\Repositories\PgStockMutationRepository;
 use App\Modules\D2\Repositories\StockMutationRepositoryInterface;
+use App\Modules\D2\Support\D2ValidationHelper;
 use CodeIgniter\Database\BaseConnection;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -114,9 +115,13 @@ class StockMutationService
         $referenceId     = (int) ($params['reference_id'] ?? 0);
         $referenceNumber = trim((string) ($params['reference_number'] ?? ''));
         $createdBy       = (int) ($params['created_by'] ?? 0);
-        $notes           = isset($params['notes']) && trim((string) $params['notes']) !== ''
-            ? mb_substr(trim((string) $params['notes']), 0, 255)
-            : null;
+        $notes           = D2ValidationHelper::normalizeOptionalText(
+            $params['notes'] ?? null,
+            D2ValidationHelper::MAX_LEDGER_NOTES_LENGTH,
+            'notes',
+            'do_notes_max',
+            'Catatan mutasi stok maksimal 255 karakter.'
+        );
 
         if (! in_array($movementType, [self::MOVEMENT_IN, self::MOVEMENT_OUT], true)) {
             throw DomainValidationException::unprocessable(
@@ -347,35 +352,17 @@ class StockMutationService
 
     private function normalizePositiveQty(mixed $rawQty): string
     {
-        if (is_int($rawQty) || is_float($rawQty)) {
-            $str = number_format((float) $rawQty, 4, '.', '');
-        } elseif (is_string($rawQty)) {
-            $str = trim($rawQty);
-        } else {
-            throw DomainValidationException::unprocessable(
-                'VAL-002',
-                'Kuantitas harus berupa angka lebih dari 0.',
-                ['qty' => ['Kuantitas tidak valid.']]
+        $check = D2ValidationHelper::validateQuantity($rawQty, null);
+        if (! $check['valid'] || $check['value'] === null) {
+            $msg = D2ValidationHelper::quantityErrorMessage(
+                (string) ($check['reason'] ?? 'invalid'),
+                null,
+                'qty_positive',
+                'Kuantitas harus berupa angka lebih dari 0.'
             );
+            throw DomainValidationException::unprocessable('VAL-002', $msg, ['qty' => [$msg]]);
         }
 
-        if (! preg_match('/^\d+(\.\d+)?$/', $str)) {
-            throw DomainValidationException::unprocessable(
-                'VAL-002',
-                'Kuantitas harus berupa angka lebih dari 0.',
-                ['qty' => ['Kuantitas harus bernilai numerik positif.']]
-            );
-        }
-
-        $normalized = bcadd($str, '0', 4);
-        if (bccomp($normalized, '0.0000', 4) <= 0) {
-            throw DomainValidationException::unprocessable(
-                'VAL-002',
-                'Kuantitas harus berupa angka lebih dari 0.',
-                ['qty' => ['Kuantitas tidak boleh nol atau negatif.']]
-            );
-        }
-
-        return $normalized;
+        return $check['value'];
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\D2\Services;
 
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D2\Support\D2ValidationHelper;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 
@@ -45,12 +46,13 @@ class IdempotencyGuard
     public function requireKey(?string $key): string
     {
         $normalized = trim((string) $key);
+        $maxLen     = D2ValidationHelper::MAX_IDEMPOTENCY_KEY_LENGTH;
 
-        if ($normalized === '' || mb_strlen($normalized) > 80) {
+        if ($normalized === '' || mb_strlen($normalized) > $maxLen) {
             throw DomainValidationException::badRequest(
                 'VAL-002',
-                'Header Idempotency-Key wajib diisi dan maksimal 80 karakter.',
-                ['idempotency_key' => ['Wajib diisi (maks 80 karakter).']]
+                D2ValidationHelper::msg('idempotency_required', ['max' => $maxLen], 'Header Idempotency-Key wajib diisi dan maksimal 80 karakter.'),
+                ['idempotency_key' => [D2ValidationHelper::msg('idempotency_required_short', ['max' => $maxLen], 'Wajib diisi (maks 80 karakter).')]]
             );
         }
 
@@ -64,10 +66,11 @@ class IdempotencyGuard
         ?string $message = null
     ): void {
         if (! in_array($table, self::ALLOWED_TABLES, true)) {
+            $msg = D2ValidationHelper::msg('idempotency_table_invalid', [], 'Tabel target idempotency tidak valid.');
             throw DomainValidationException::badRequest(
                 'VAL-002',
-                'Tabel target idempotency tidak valid.',
-                ['table' => ["Tabel {$table} tidak terdaftar."]]
+                $msg,
+                ['table' => [$msg]]
             );
         }
 
@@ -84,8 +87,8 @@ class IdempotencyGuard
         if ($row !== null) {
             throw DomainValidationException::conflict(
                 $errorCode,
-                $message ?? 'Dokumen atau permintaan dengan Idempotency-Key ini sudah pernah diproses sebelumnya.',
-                ['idempotency_key' => ['Permintaan duplikat ditolak.']]
+                $message ?? D2ValidationHelper::msg('idempotency_duplicate', [], 'Permintaan dengan Idempotency-Key ini sudah pernah diproses sebelumnya.'),
+                ['idempotency_key' => [D2ValidationHelper::msg('idempotency_duplicate_short', [], 'Permintaan duplikat ditolak.')]]
             );
         }
     }
@@ -167,8 +170,8 @@ class IdempotencyGuard
         if ($row !== null) {
             throw DomainValidationException::conflict(
                 $errorCode,
-                $message ?? 'Permintaan dengan Idempotency-Key ini sudah pernah diproses sebelumnya.',
-                ['idempotency_key' => ['Permintaan duplikat ditolak.']]
+                $message ?? D2ValidationHelper::msg('idempotency_duplicate', [], 'Permintaan dengan Idempotency-Key ini sudah pernah diproses sebelumnya.'),
+                ['idempotency_key' => [D2ValidationHelper::msg('idempotency_duplicate_short', [], 'Permintaan duplikat ditolak.')]]
             );
         }
     }

@@ -164,6 +164,7 @@ $tabs = [
         <input type="text"
                id="spbbSearchQ"
                name="q"
+               maxlength="100"
                class="form-control"
                placeholder="<?= esc($isHistory ? lang('Warehouse.spbb.filter_search_ph_hist') : lang('Warehouse.spbb.filter_search_ph_queue'), 'attr') ?>"
                value="<?= esc($filters['q'] ?? '') ?>">

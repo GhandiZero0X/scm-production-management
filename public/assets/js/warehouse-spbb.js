@@ -86,6 +86,11 @@
       confirmCancel: 'Periksa Kembali',
       submitting: 'Memposting...',
       postedSuccess: 'SPBB {doc} berhasil diposting.',
+      postingDateReq: 'Tanggal posting SPBB wajib diisi dengan format yang valid.',
+      qtyDiscrete: 'Kuantitas untuk satuan {unit} harus berupa bilangan bulat tanpa desimal.',
+      qtyMaxPrec: 'Kuantitas maksimal memiliki 4 angka di belakang koma.',
+      notesMax: 'Catatan posting SPBB maksimal 255 karakter.',
+      destLocReq: 'Lokasi tujuan pada WH-PROD wajib dipilih.',
     }, config.i18n || {});
 
     let currentIdempotencyKey = JfnERP.generateIdempotencyKey();
@@ -215,12 +220,14 @@
 
     processForm.addEventListener('input', (e) => {
       if (e.target.closest('.js-spbb-qty-input')) {
+        e.target.classList.remove('is-invalid');
         syncFefoAndPreview();
       }
     });
 
     processForm.addEventListener('change', (e) => {
       if (e.target.closest('.js-spbb-dest-select, .js-spbb-qty-input')) {
+        e.target.classList.remove('is-invalid');
         syncFefoAndPreview();
       }
     });
@@ -228,6 +235,24 @@
     processForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (isSubmitting) return;
+
+      JfnERP.clearFieldErrors(processForm);
+
+      const postingDateVal = (postingDateInp?.value || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(postingDateVal)) {
+        postingDateInp?.classList.add('is-invalid');
+        JfnERP.toast(I18N.postingDateReq, 'warning');
+        postingDateInp?.focus();
+        return;
+      }
+
+      const postingNotesVal = postingNotesInp ? postingNotesInp.value.trim() : '';
+      if (postingNotesVal.length > 255) {
+        postingNotesInp?.classList.add('is-invalid');
+        JfnERP.toast(I18N.notesMax, 'warning');
+        postingNotesInp?.focus();
+        return;
+      }
 
       const allocations = [];
       const sumByItem = new Map();
@@ -242,12 +267,13 @@
         const rawVal = (qtyInp?.value || '').trim();
         const qtyNum = Number(rawVal);
 
-        if (rawVal === '' || !Number.isFinite(qtyNum) || qtyNum === 0) {
+        if (rawVal === '' || (Number.isFinite(qtyNum) && qtyNum === 0)) {
           continue;
         }
 
         const maxAvail = Number(tr.dataset.qtyOnHand || 0);
-        if (qtyNum < 0 || qtyNum > maxAvail + 0.00001) {
+        if (!Number.isFinite(qtyNum) || qtyNum < 0 || qtyNum > maxAvail + 0.00001) {
+          qtyInp?.classList.add('is-invalid');
           JfnERP.toast(
             I18N.qtyExceed
               .replace('{batch}', String(tr.dataset.batchNumber || ''))
@@ -259,8 +285,34 @@
           break;
         }
 
+        const isDiscrete = tr.dataset.discrete === '1' || qtyInp?.dataset.discrete === '1';
+        if (isDiscrete && !/^\d+(?:\.0+)?$/.test(rawVal)) {
+          qtyInp?.classList.add('is-invalid');
+          JfnERP.toast(
+            I18N.qtyDiscrete.replace('{unit}', String(tr.dataset.unitCode || 'PCS').toUpperCase()),
+            'warning'
+          );
+          qtyInp?.focus();
+          hasValidationIssue = true;
+          break;
+        }
+
+        const decParts = rawVal.split('.');
+        if (decParts.length === 2 && decParts[1].length > 4) {
+          qtyInp?.classList.add('is-invalid');
+          JfnERP.toast(I18N.qtyMaxPrec, 'warning');
+          qtyInp?.focus();
+          hasValidationIssue = true;
+          break;
+        }
+
         const itemId = Number(tr.dataset.itemId || 0);
         const dest = getDestLocationForItem(String(itemId));
+        if (!isWoQc && (!dest.id || dest.id <= 0)) {
+          JfnERP.toast(I18N.destLocReq, 'warning');
+          hasValidationIssue = true;
+          break;
+        }
         sumByItem.set(String(itemId), (sumByItem.get(String(itemId)) || 0) + qtyNum);
 
         allocations.push({

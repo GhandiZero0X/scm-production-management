@@ -13,6 +13,7 @@ use App\Contracts\D4\DeliveryOrderDispatchServiceInterface;
 use App\Contracts\D4\DeliveryOrderQueryServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D2\Support\D2ValidationHelper;
 use App\Services\Bridge\D1\BridgeSalesOrderProgressService;
 use App\Services\Bridge\D1\BridgeSalesReturnQueryService;
 use App\Services\Bridge\D1\BridgeSalesReturnStateService;
@@ -516,7 +517,7 @@ class DoDispatchService
         if ($actorUserId <= 0) {
             throw DomainValidationException::unauthorized(
                 'VAL-009',
-                'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+                D2ValidationHelper::msg('session_expired', [], 'Sesi berakhir karena tidak aktif. Silakan login kembali.')
             );
         }
 
@@ -527,15 +528,24 @@ class DoDispatchService
             'DISPATCH',
             $cleanKey,
             'VAL-086',
-            'Dokumen DO dengan Idempotency-Key ini sudah pernah diposting sebelumnya.'
+            D2ValidationHelper::msg('do_duplicate_idem', [], 'Dokumen DO dengan Idempotency-Key ini sudah pernah diposting sebelumnya.')
+        );
+
+        $notes = D2ValidationHelper::normalizeOptionalText(
+            $payload['notes'] ?? null,
+            D2ValidationHelper::MAX_LEDGER_NOTES_LENGTH,
+            'notes',
+            'do_notes_max',
+            'Catatan pengeluaran DO maksimal 255 karakter.'
         );
 
         $allocationsInput = $payload['allocations'] ?? null;
         if (! is_array($allocationsInput) || $allocationsInput === []) {
+            $msg = D2ValidationHelper::msg('do_allocations_required', [], 'Total kuantitas alokasi batch dan lokasi rak harus sama dengan kuantitas Delivery Order dan tidak melebihi saldo rak terkait.');
             throw DomainValidationException::unprocessable(
                 'VAL-095b',
-                'Total kuantitas alokasi batch dan lokasi rak harus sama dengan kuantitas Delivery Order dan tidak melebihi saldo rak terkait.',
-                ['allocations' => ['Minimal satu baris alokasi picking wajib diisi.']]
+                $msg,
+                ['allocations' => [$msg]]
             );
         }
 
@@ -543,7 +553,7 @@ class DoDispatchService
         if ((string) ($do['status'] ?? '') !== 'Siap Kirim') {
             throw DomainValidationException::conflict(
                 'VAL-093',
-                'Dokumen DO sudah berstatus Kirim/Diterima dan tidak dapat diposting ulang.'
+                D2ValidationHelper::msg('do_already_dispatched', [], 'Dokumen DO sudah berstatus Kirim/Diterima dan tidak dapat diposting ulang.')
             );
         }
 
@@ -557,7 +567,7 @@ class DoDispatchService
         if ($doType === 'PENGGANTI' && ($salesReturnId === null || $salesReturnId <= 0)) {
             throw DomainValidationException::unprocessable(
                 'VAL-112',
-                'DO Pengganti wajib mengacu pada dokumen Retur (return_id) yang valid.'
+                D2ValidationHelper::msg('do_pengganti_return_req', [], 'DO Pengganti wajib mengacu pada dokumen Retur yang valid.')
             );
         }
 
@@ -569,7 +579,7 @@ class DoDispatchService
         if ($doItemsById === []) {
             throw DomainValidationException::unprocessable(
                 'VAL-002',
-                'Dokumen Delivery Order tidak memiliki rincian item.'
+                D2ValidationHelper::msg('do_item_empty', [], 'Dokumen Delivery Order tidak memiliki rincian item.')
             );
         }
 
@@ -580,9 +590,6 @@ class DoDispatchService
 
         $tz     = new DateTimeZone('Asia/Jakarta');
         $nowWib = (new DateTimeImmutable('now', $tz))->format('Y-m-d H:i:sP');
-        $notes  = isset($payload['notes']) && trim((string) $payload['notes']) !== ''
-            ? mb_substr(trim((string) $payload['notes']), 0, 255)
-            : null;
 
         $this->db->transBegin();
 
@@ -618,10 +625,11 @@ class DoDispatchService
                     );
                 }
 
-                $doi    = $doItemsById[$doiId];
-                $itemId = (int) $doi['item_id'];
+                $doi          = $doItemsById[$doiId];
+                $itemId       = (int) $doi['item_id'];
+                $baseUnitCode = (string) ($doi['base_unit_code'] ?? 'PCS');
 
-                $qtyPicked = $this->normalizePositiveQty($entry['qty_picked'] ?? null, "allocations.{$idx}.qty_picked");
+                $qtyPicked = $this->normalizePositiveQty($entry['qty_picked'] ?? null, "allocations.{$idx}.qty_picked", $baseUnitCode);
 
                 $locId   = (int) ($entry['location_id'] ?? 0);
                 $batchId = (int) ($entry['batch_id'] ?? 0);
@@ -765,7 +773,7 @@ class DoDispatchService
                 )->getRowArray();
 
                 $ledgerNote = $notes !== null
-                    ? "Barang Keluar {$doNumber} — {$notes}"
+                    ? mb_substr("Barang Keluar {$doNumber} — {$notes}", 0, D2ValidationHelper::MAX_LEDGER_NOTES_LENGTH)
                     : "Pengiriman {$doNumber} ({$doType})";
 
                 $mutRes = $this->stockMutation->stockOut([
@@ -891,6 +899,32 @@ class DoDispatchService
             ];
         } catch (Throwable $e) {
             $this->db->transRollback();
+
+            if ($e instanceof DomainValidationException) {
+                throw $e;
+            }
+
+            $msgLower = strtolower($e->getMessage());
+            if (
+                $e instanceof \CodeIgniter\Database\Exceptions\DatabaseException
+                || str_contains($msgLower, 'sqlstate')
+                || str_contains($msgLower, 'pg_')
+                || str_contains($msgLower, 'violates')
+                || str_contains($msgLower, 'value too long')
+            ) {
+                if (function_exists('log_message')) {
+                    log_message('error', '[DoDispatchService::postDispatch] {message}', ['message' => $e->getMessage()]);
+                }
+
+                throw new DomainValidationException(
+                    'VAL-004',
+                    D2ValidationHelper::msg('tx_failed', [], 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.'),
+                    500,
+                    [],
+                    $e
+                );
+            }
+
             throw $e;
         }
     }
@@ -1209,38 +1243,20 @@ class DoDispatchService
         return strtoupper(trim($doType)) === 'REJECT' ? 'WH-DEFECT' : 'WH-FG';
     }
 
-    private function normalizePositiveQty(mixed $rawQty, string $fieldName): string
+    private function normalizePositiveQty(mixed $rawQty, string $fieldName, ?string $unitCode = 'PCS'): string
     {
-        if (is_int($rawQty) || is_float($rawQty)) {
-            $str = number_format((float) $rawQty, 4, '.', '');
-        } elseif (is_string($rawQty)) {
-            $str = trim($rawQty);
-        } else {
-            throw DomainValidationException::unprocessable(
-                'VAL-002',
-                'Kuantitas harus berupa angka lebih dari 0.',
-                [$fieldName => ['Kuantitas tidak valid.']]
+        $check = D2ValidationHelper::validateQuantity($rawQty, $unitCode);
+        if (! $check['valid'] || $check['value'] === null) {
+            $msg = D2ValidationHelper::quantityErrorMessage(
+                (string) ($check['reason'] ?? 'invalid'),
+                $unitCode,
+                'qty_positive',
+                'Kuantitas harus berupa angka lebih dari 0.'
             );
+            throw DomainValidationException::unprocessable('VAL-002', $msg, [$fieldName => [$msg]]);
         }
 
-        if (! preg_match('/^\d+(\.\d+)?$/', $str)) {
-            throw DomainValidationException::unprocessable(
-                'VAL-002',
-                'Kuantitas harus berupa angka lebih dari 0.',
-                [$fieldName => ['Kuantitas harus berupa angka lebih dari 0.']]
-            );
-        }
-
-        $normalized = bcadd($str, '0', 4);
-        if (bccomp($normalized, '0.0000', 4) <= 0) {
-            throw DomainValidationException::unprocessable(
-                'VAL-002',
-                'Kuantitas harus berupa angka lebih dari 0.',
-                [$fieldName => ['Kuantitas harus lebih dari 0.']]
-            );
-        }
-
-        return $normalized;
+        return $check['value'];
     }
 
     private function validateDateRange(string $startDate, string $endDate): void
@@ -1250,31 +1266,22 @@ class DoDispatchService
         if ($startDate !== '') {
             $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $startDate, $tz);
             if ($parsed === false || $parsed->format('Y-m-d') !== $startDate) {
-                throw DomainValidationException::badRequest(
-                    'VAL-091',
-                    'Format start_date harus YYYY-MM-DD.',
-                    ['start_date' => ['Format tanggal awal tidak valid.']]
-                );
+                $msg = D2ValidationHelper::msg('date_start_invalid', [], 'Format tanggal awal filter harus YYYY-MM-DD.');
+                throw DomainValidationException::badRequest('VAL-091', $msg, ['start_date' => [$msg]]);
             }
         }
 
         if ($endDate !== '') {
             $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $endDate, $tz);
             if ($parsed === false || $parsed->format('Y-m-d') !== $endDate) {
-                throw DomainValidationException::badRequest(
-                    'VAL-091',
-                    'Format end_date harus YYYY-MM-DD.',
-                    ['end_date' => ['Format tanggal akhir tidak valid.']]
-                );
+                $msg = D2ValidationHelper::msg('date_end_invalid', [], 'Format tanggal akhir filter harus YYYY-MM-DD.');
+                throw DomainValidationException::badRequest('VAL-091', $msg, ['end_date' => [$msg]]);
             }
         }
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
-            throw DomainValidationException::unprocessable(
-                'VAL-091',
-                'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.',
-                ['start_date' => ['Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.']]
-            );
+            $msg = D2ValidationHelper::msg('date_range_invalid', [], 'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.');
+            throw DomainValidationException::unprocessable('VAL-091', $msg, ['start_date' => [$msg]]);
         }
     }
 

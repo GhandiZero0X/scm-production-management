@@ -80,6 +80,9 @@
       confirmOk: 'Ya, Posting Kirim',
       postedSuccess: 'Barang Keluar DO berhasil diposting.',
       btnRemove: 'Hapus',
+      errQtyDiscrete: 'Kuantitas untuk satuan PCS harus berupa bilangan bulat tanpa desimal.',
+      errNotesMax: 'Catatan pengiriman maksimal 255 karakter.',
+      badgeDecimal: 'Harus Bilangan Bulat',
     }, config.i18n || {});
 
     const previewBody = document.getElementById('doMutationPreviewBody');
@@ -118,12 +121,14 @@
       const locCode = defaultBal ? defaultBal.location_code : (balances[0]?.location_code || '-');
       const expDate = defaultBal ? defaultBal.expired_date : (balances[0]?.expired_date || '');
       const saldo = defaultBal ? defaultBal.qty_on_hand : (balances[0]?.qty_on_hand || '0');
-      const qtyVal = defaultQty !== undefined ? Number(defaultQty).toFixed(4) : '0.0000';
+      const qtyVal = defaultQty !== undefined && Number(defaultQty) > 0
+        ? String(Math.round(Number(defaultQty)))
+        : '';
 
       return `
         <tr class="js-picking-row" data-doi-id="${JfnERP.escapeHtml(doiId)}">
           <td>
-            <select class="form-select form-select-sm jfn-mono js-picking-balance" aria-label="Batch dan Rak" ${balances.length === 0 ? 'disabled' : ''}>
+            <select class="form-select form-select-sm jfn-mono js-picking-balance" aria-label="Batch dan Rak" ${balances.length === 0 ? 'disabled' : 'required'}>
               ${buildBalanceOptionsHtml(balances, selBatchId, selLocId)}
             </select>
           </td>
@@ -132,8 +137,10 @@
           <td class="jfn-num text-secondary js-picking-saldo">${formatIdQty(saldo)}</td>
           <td class="jfn-num">
             <input type="number"
-                   step="0.0001"
-                   min="0.0001"
+                   step="1"
+                   min="1"
+                   inputmode="numeric"
+                   data-discrete="1"
                    value="${JfnERP.escapeHtml(qtyVal)}"
                    class="form-control form-control-sm jfn-qty-input js-picking-qty ms-auto"
                    aria-label="Qty Picking PCS"
@@ -190,7 +197,9 @@
           if (expCell) expCell.textContent = expDate ? JfnERP.formatDate(expDate) : '-';
           if (saldoCell) saldoCell.textContent = formatIdQty(saldo);
 
-          const qty = Number(qtyInp ? qtyInp.value : 0);
+          const qtyRaw = qtyInp ? qtyInp.value.trim() : '';
+          const qty = Number(qtyRaw);
+          const isWhole = /^\d+(?:\.0+)?$/.test(qtyRaw) && qty > 0;
           if (Number.isFinite(qty) && qty > 0) {
             sumItem += qty;
           }
@@ -210,9 +219,12 @@
           } else if (isDup) {
             rowValid = false;
             badgeHtml = `<span class="jfn-chip jfn-chip-red">${JfnERP.escapeHtml(I18N.badgeDup)}</span>`;
-          } else if (!Number.isFinite(qty) || qty <= 0) {
+          } else if (qtyRaw === '' || !Number.isFinite(qty) || qty <= 0) {
             rowValid = false;
             badgeHtml = `<span class="jfn-chip jfn-chip-amber">${JfnERP.escapeHtml(I18N.badgeQtyZero)}</span>`;
+          } else if (!isWhole) {
+            rowValid = false;
+            badgeHtml = `<span class="jfn-chip jfn-chip-red">${JfnERP.escapeHtml(I18N.badgeDecimal)}</span>`;
           } else if (qty - saldo > 0.0001) {
             rowValid = false;
             badgeHtml = `<span class="jfn-chip jfn-chip-red">${JfnERP.escapeHtml(I18N.badgeExceed)}</span>`;
@@ -328,6 +340,8 @@
       e.preventDefault();
       if (isSubmitting) return;
 
+      JfnERP.clearFieldErrors(form);
+
       if (chkPhysQty && !chkPhysQty.checked) {
         JfnERP.toast(I18N.chkQtyErr, 'warning');
         chkPhysQty.focus();
@@ -336,6 +350,14 @@
       if (chkPhysPack && !chkPhysPack.checked) {
         JfnERP.toast(I18N.chkPackErr, 'warning');
         chkPhysPack.focus();
+        return;
+      }
+
+      const notesVal = notesInp ? notesInp.value.trim() : '';
+      if (notesVal.length > 255) {
+        notesInp?.classList.add('is-invalid');
+        JfnERP.toast(I18N.errNotesMax, 'warning');
+        notesInp?.focus();
         return;
       }
 
@@ -358,7 +380,8 @@
           const batchId = opt ? Number(opt.dataset.batchId || 0) : 0;
           const locId = opt ? Number(opt.dataset.locationId || 0) : 0;
           const saldo = opt ? Number(opt.dataset.saldo || 0) : 0;
-          const qty = Number(qtyInp ? qtyInp.value : 0);
+          const qtyRaw = qtyInp ? qtyInp.value.trim() : '';
+          const qty = Number(qtyRaw);
 
           if (!batchId || !locId) {
             clientError = I18N.errBatchReq;
@@ -371,11 +394,18 @@
           }
           seenCombos.add(comboKey);
 
-          if (!Number.isFinite(qty) || qty <= 0) {
+          if (qtyRaw === '' || !Number.isFinite(qty) || qty <= 0) {
+            qtyInp?.classList.add('is-invalid');
             clientError = I18N.errQtyPos;
             return;
           }
+          if (!/^\d+(?:\.0+)?$/.test(qtyRaw)) {
+            qtyInp?.classList.add('is-invalid');
+            clientError = I18N.errQtyDiscrete;
+            return;
+          }
           if (qty - saldo > 0.0001) {
+            qtyInp?.classList.add('is-invalid');
             clientError = I18N.errExceed;
             return;
           }
@@ -417,9 +447,10 @@
           domain: 'D2',
           idempotencyKey: currentIdempotencyKey,
           body: {
-            notes: notesInp ? notesInp.value.trim() : '',
+            notes: notesVal,
             allocations: allocations,
           },
+          form,
         });
 
         JfnERP.toast(res.message || I18N.postedSuccess, 'success');

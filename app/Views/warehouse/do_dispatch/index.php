@@ -235,6 +235,7 @@ $curStatus    = (string) ($filters['status'] ?? '');
         <input type="text"
                id="doSearchQ"
                name="q"
+               maxlength="100"
                class="form-control"
                placeholder="<?= esc(lang('Warehouse.do_dispatch.filter_search_ph'), 'attr') ?>"
                value="<?= esc($filters['q'] ?? '') ?>">

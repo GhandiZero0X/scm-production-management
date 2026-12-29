@@ -133,6 +133,7 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
         <input type="text"
                id="filterReceivingQ"
                name="q"
+               maxlength="100"
                class="form-control"
                placeholder="<?= esc(lang('Warehouse.receiving.filter_search_ph'), 'attr') ?>"
                value="<?= esc($filters['q'] ?? '') ?>">

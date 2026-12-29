@@ -8,6 +8,7 @@ use App\Contracts\D3\WorkOrderMaterialSyncServiceInterface;
 use App\Contracts\D3\WorkOrderQueryServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D2\Support\D2ValidationHelper;
 use App\Modules\D3\Services\WorkOrderMaterialSyncService;
 use App\Modules\D3\Services\WorkOrderQueryService;
 use CodeIgniter\Database\BaseConnection;
@@ -393,31 +394,22 @@ class SpbbPostingService
         if ($startDate !== '') {
             $parsedStart = DateTimeImmutable::createFromFormat('!Y-m-d', $startDate, $tz);
             if ($parsedStart === false || $parsedStart->format('Y-m-d') !== $startDate) {
-                throw DomainValidationException::badRequest(
-                    'VAL-091',
-                    'Format start_date harus YYYY-MM-DD.',
-                    ['start_date' => ['Format tanggal awal tidak valid.']]
-                );
+                $msg = D2ValidationHelper::msg('date_start_invalid', [], 'Format tanggal awal filter harus YYYY-MM-DD.');
+                throw DomainValidationException::badRequest('VAL-091', $msg, ['start_date' => [$msg]]);
             }
         }
 
         if ($endDate !== '') {
             $parsedEnd = DateTimeImmutable::createFromFormat('!Y-m-d', $endDate, $tz);
             if ($parsedEnd === false || $parsedEnd->format('Y-m-d') !== $endDate) {
-                throw DomainValidationException::badRequest(
-                    'VAL-091',
-                    'Format end_date harus YYYY-MM-DD.',
-                    ['end_date' => ['Format tanggal akhir tidak valid.']]
-                );
+                $msg = D2ValidationHelper::msg('date_end_invalid', [], 'Format tanggal akhir filter harus YYYY-MM-DD.');
+                throw DomainValidationException::badRequest('VAL-091', $msg, ['end_date' => [$msg]]);
             }
         }
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
-            throw DomainValidationException::unprocessable(
-                'VAL-091',
-                'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.',
-                ['start_date' => ['Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.']]
-            );
+            $msg = D2ValidationHelper::msg('date_range_invalid', [], 'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.');
+            throw DomainValidationException::unprocessable('VAL-091', $msg, ['start_date' => [$msg]]);
         }
 
         $q       = trim((string) ($filters['q'] ?? ''));
@@ -759,18 +751,19 @@ class SpbbPostingService
         if ($actorUserId <= 0) {
             throw DomainValidationException::unauthorized(
                 'VAL-009',
-                'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+                D2ValidationHelper::msg('session_expired', [], 'Sesi berakhir karena tidak aktif. Silakan login kembali.')
             );
         }
 
         $rawKey   = $idempotencyKey ?? (isset($payload['idempotency_key']) ? (string) $payload['idempotency_key'] : null);
         $cleanKey = $this->idempotency->requireKey($rawKey);
+        $dupIdemMsg = D2ValidationHelper::msg('spbb_duplicate_idem', [], 'Dokumen SPBB dengan Idempotency-Key ini sudah pernah diposting sebelumnya.');
         $this->idempotency->assertUniqueInAuditLog(
             'D2',
             'POST_SPBB',
             $cleanKey,
             'VAL-086',
-            'Dokumen SPBB dengan Idempotency-Key ini sudah pernah diposting sebelumnya.'
+            $dupIdemMsg
         );
 
         $dupRow = $this->db->query(
@@ -781,8 +774,8 @@ class SpbbPostingService
         if ($dupRow !== null) {
             throw DomainValidationException::conflict(
                 'VAL-086',
-                'Dokumen SPBB dengan Idempotency-Key ini sudah pernah diposting sebelumnya.',
-                ['idempotency_key' => ['Permintaan duplikat ditolak.']]
+                $dupIdemMsg,
+                ['idempotency_key' => [D2ValidationHelper::msg('idempotency_duplicate_short', [], 'Permintaan duplikat ditolak.')]]
             );
         }
 
@@ -790,25 +783,23 @@ class SpbbPostingService
         $postingDate = trim((string) ($payload['posting_date'] ?? $this->resolveTodayDate()));
         $parsedDate  = DateTimeImmutable::createFromFormat('!Y-m-d', $postingDate, $tz);
         if ($parsedDate === false || $parsedDate->format('Y-m-d') !== $postingDate) {
-            throw DomainValidationException::unprocessable(
-                'VAL-002',
-                'Tanggal posting wajib diisi dengan format YYYY-MM-DD.',
-                ['posting_date' => ['Format tanggal posting tidak valid.']]
-            );
+            $msg = D2ValidationHelper::msg('spbb_posting_date_invalid', [], 'Tanggal posting wajib diisi dengan format YYYY-MM-DD.');
+            throw DomainValidationException::unprocessable('VAL-002', $msg, ['posting_date' => [$msg]]);
         }
 
         $allocationsInput = $payload['allocations'] ?? null;
         if (! is_array($allocationsInput) || $allocationsInput === []) {
-            throw DomainValidationException::unprocessable(
-                'VAL-085',
-                'Minimal satu alokasi Batch/Lot wajib diisi untuk posting SPBB.',
-                ['allocations' => ['Alokasi batch tidak boleh kosong.']]
-            );
+            $msg = D2ValidationHelper::msg('spbb_allocations_required', [], 'Minimal satu alokasi Batch/Lot wajib diisi untuk posting SPBB.');
+            throw DomainValidationException::unprocessable('VAL-085', $msg, ['allocations' => [$msg]]);
         }
 
-        $postingNotes = isset($payload['posting_notes']) && trim((string) $payload['posting_notes']) !== ''
-            ? trim((string) $payload['posting_notes'])
-            : null;
+        $postingNotes = D2ValidationHelper::normalizeOptionalText(
+            $payload['posting_notes'] ?? null,
+            D2ValidationHelper::MAX_LEDGER_NOTES_LENGTH,
+            'posting_notes',
+            'spbb_posting_notes_max',
+            'Catatan posting SPBB maksimal 255 karakter.'
+        );
 
         $whRmRow   = $this->db->query("SELECT id FROM warehouses WHERE code = 'WH-RM' LIMIT 1")->getRowArray();
         $whProdRow = $this->db->query("SELECT id FROM warehouses WHERE code = 'WH-PROD' LIMIT 1")->getRowArray();
@@ -906,9 +897,11 @@ class SpbbPostingService
             $origItems = $this->db->query(
                 <<<'SQL'
                 SELECT si.id, si.item_id, si.qty_requested, si.standard_cost_snapshot,
-                       i.code AS item_code, i.name AS item_name, i.item_type
+                       i.code AS item_code, i.name AS item_name, i.item_type,
+                       u.code AS unit_code
                 FROM spbb_items si
                 INNER JOIN items i ON i.id = si.item_id
+                LEFT JOIN units u ON u.id = i.unit_id
                 WHERE si.spbb_id = ?
                 ORDER BY si.id ASC
                 SQL,
@@ -925,7 +918,7 @@ class SpbbPostingService
                 if (! in_array((string) $oi['item_type'], ['RM', 'QC_CONSUMABLE'], true)) {
                     throw DomainValidationException::unprocessable(
                         'VAL-077',
-                        'SPBB hanya memproses bahan baku dan Perlengkapan QC. Item jasa dan barang jadi dilarang.'
+                        D2ValidationHelper::msg('spbb_item_invalid', [], 'Item bahan baku tidak ditemukan, tidak aktif, atau bertipe non-inventori (Jasa).')
                     );
                 }
                 if ($spbbType === 'LANJUTAN' && $woStatus === 'Completed' && (string) $oi['item_type'] !== 'QC_CONSUMABLE') {
@@ -940,6 +933,7 @@ class SpbbPostingService
                         'item_code'              => (string) $oi['item_code'],
                         'item_name'              => (string) $oi['item_name'],
                         'item_type'              => (string) $oi['item_type'],
+                        'unit_code'              => isset($oi['unit_code']) ? (string) $oi['unit_code'] : null,
                         'qty_requested'          => '0.0000',
                         'standard_cost_snapshot' => bcadd((string) $oi['standard_cost_snapshot'], '0', 2),
                     ];
@@ -964,14 +958,19 @@ class SpbbPostingService
                 $batchId   = (int) ($entry['batch_id'] ?? 0);
                 $srcLocId  = (int) ($entry['source_location_id'] ?? 0);
                 $dstLocId  = isset($entry['dest_location_id']) && $entry['dest_location_id'] !== '' ? (int) $entry['dest_location_id'] : null;
-                $qtyIssued = $this->normalizePositiveQtyForSpbb($entry['qty_issued'] ?? null, "allocations.{$idx}.qty_issued");
 
                 if (! isset($requestedByItem[$itemId])) {
                     throw DomainValidationException::unprocessable(
                         'VAL-002',
-                        "Item ID {$itemId} tidak termasuk dalam permintaan SPBB ini."
+                        D2ValidationHelper::msg('spbb_item_not_in_doc', [], 'Item tidak termasuk dalam permintaan SPBB ini.')
                     );
                 }
+
+                $qtyIssued = $this->normalizePositiveQtyForSpbb(
+                    $entry['qty_issued'] ?? null,
+                    "allocations.{$idx}.qty_issued",
+                    $requestedByItem[$itemId]['unit_code']
+                );
 
                 if ($batchId <= 0 || $srcLocId <= 0) {
                     throw DomainValidationException::unprocessable(
@@ -996,10 +995,11 @@ class SpbbPostingService
 
                 $ageStatus = $this->stockMutation->classifyBatchAge((string) $batchRow['expired_date'], $todayStr);
                 if ($ageStatus === StockMutationService::AGE_EXPIRED) {
+                    $expiredMsg = D2ValidationHelper::msg('spbb_expired_blocked', [], 'Batch/Lot sudah kedaluwarsa (Expired) dan tidak dapat dikeluarkan.');
                     throw DomainValidationException::unprocessable(
                         'VAL-084',
-                        'Batch/Lot sudah kedaluwarsa (Expired) dan tidak dapat dikeluarkan.',
-                        ["allocations.{$idx}.qty_issued" => ["Batch {$batchRow['batch_number']} sudah Expired."]]
+                        $expiredMsg,
+                        ["allocations.{$idx}.qty_issued" => [$expiredMsg]]
                     );
                 }
 
@@ -1703,37 +1703,20 @@ class SpbbPostingService
         return $normalized;
     }
 
-    private function normalizePositiveQtyForSpbb(mixed $rawQty, string $fieldKey): string
+    private function normalizePositiveQtyForSpbb(mixed $rawQty, string $fieldKey, ?string $unitCode = null): string
     {
-        if (is_int($rawQty) || is_float($rawQty)) {
-            $str = number_format((float) $rawQty, 4, '.', '');
-        } elseif (is_string($rawQty)) {
-            $str = trim($rawQty);
-        } else {
-            throw DomainValidationException::unprocessable(
-                'VAL-085',
-                'Kuantitas keluar harus > 0 dan tidak boleh melebihi saldo Batch/Lot tersedia.',
-                [$fieldKey => ['Kuantitas keluar harus lebih dari 0.']]
+        $check = D2ValidationHelper::validateQuantity($rawQty, $unitCode);
+        if (! $check['valid'] || $check['value'] === null) {
+            $errCode = $check['reason'] === 'discrete' ? 'VAL-002' : 'VAL-085';
+            $msg     = D2ValidationHelper::quantityErrorMessage(
+                (string) ($check['reason'] ?? 'invalid'),
+                $unitCode,
+                'spbb_qty_exceed_or_zero',
+                'Kuantitas keluar harus > 0 dan tidak boleh melebihi saldo Batch/Lot tersedia.'
             );
+            throw DomainValidationException::unprocessable($errCode, $msg, [$fieldKey => [$msg]]);
         }
 
-        if (! preg_match('/^\d+(\.\d+)?$/', $str)) {
-            throw DomainValidationException::unprocessable(
-                'VAL-085',
-                'Kuantitas keluar harus > 0 dan tidak boleh melebihi saldo Batch/Lot tersedia.',
-                [$fieldKey => ['Kuantitas keluar harus berupa angka positif.']]
-            );
-        }
-
-        $normalized = bcadd($str, '0', 4);
-        if (bccomp($normalized, '0.0000', 4) <= 0) {
-            throw DomainValidationException::unprocessable(
-                'VAL-085',
-                'Kuantitas keluar harus > 0 dan tidak boleh melebihi saldo Batch/Lot tersedia.',
-                [$fieldKey => ['Kuantitas keluar harus > 0.']]
-            );
-        }
-
-        return $normalized;
+        return $check['value'];
     }
 }
