@@ -211,7 +211,6 @@ $bootData = [
             <th><?= esc(lang('QualityLogistics.do.col_type')) ?></th>
             <th><?= esc(lang('QualityLogistics.do.col_ref_so_ret')) ?></th>
             <th><?= esc(lang('QualityLogistics.do.col_customer')) ?></th>
-            <th><?= esc(lang('QualityLogistics.do.col_billing')) ?></th>
             <th><?= esc(lang('QualityLogistics.do.col_dispatched')) ?></th>
             <th><?= esc(lang('QualityLogistics.do.col_received')) ?></th>
             <th><?= esc(lang('QualityLogistics.do.col_status_short')) ?></th>

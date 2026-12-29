@@ -187,16 +187,6 @@ foreach ($items as $it) {
       $doStatus,
       50
   );
-  $qrReceived = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
-      'delivery_orders',
-      $doId,
-      'RECEIVED',
-      ! empty($do['received_confirmed_by']) ? (int) $do['received_confirmed_by'] : null,
-      ! empty($do['received_at']) ? (string) $do['received_at'] : null,
-      $doNum,
-      $doStatus,
-      50
-  );
   ?>
   <table class="sig-table">
     <tr>
@@ -215,8 +205,8 @@ foreach ($items as $it) {
       <td class="sig-box">
         <div class="sig-title"><?= esc(lang('QualityLogistics.do.print_sig_receiver')) ?></div>
         <div class="sig-role"><?= esc(lang('QualityLogistics.do.print_sig_receiver_pdf_role')) ?></div>
-        <?= $qrReceived ?>
-        <div class="sig-line"><?= esc((string) ($do['received_confirmed_by_name'] ?? lang('QualityLogistics.do.print_sig_receiver_line'))) ?></div>
+        <div class="sig-space"></div>
+        <div class="sig-line"><?= esc(lang('QualityLogistics.do.print_sig_receiver_line')) ?></div>
       </td>
     </tr>
   </table>
