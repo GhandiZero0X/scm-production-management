@@ -52,6 +52,8 @@ $formConfig = [
         'confirmMsg'    => lang('Warehouse.receipts.js_rr_confirm_msg'),
         'confirmOk'     => lang('Warehouse.receipts.js_rr_confirm_ok'),
         'postedSuccess' => lang('Warehouse.receipts.js_rr_posted'),
+        'qtyDiscrete'   => lang('Warehouse.validation.qty_discrete_integer', ['unit' => '{unit}']),
+        'notesMax'      => lang('Warehouse.validation.rr_notes_max', ['max' => 1000]),
     ],
 ];
 ?>
@@ -179,7 +181,7 @@ $formConfig = [
           </tr>
         </thead>
         <tbody>
-          <?php foreach ($items as $item): ?>
+          <?php foreach ($items as $idx => $item): ?>
             <?php
             $sriId      = (int) ($item['sales_return_item_id'] ?? $item['id'] ?? 0);
             $maxBase    = bcadd((string) ($item['qty_return_base'] ?? '0'), '0', 4);
@@ -187,13 +189,18 @@ $formConfig = [
             $defSrcId   = $item['default_source_batch_id'] ?? null;
             $defExp     = (string) ($item['default_expired_date'] ?? '');
             $baseUnit   = (string) ($item['base_unit_code'] ?? 'PCS');
+            $isDiscrete = \App\Modules\D2\Support\D2ValidationHelper::isDiscreteUnit($baseUnit);
+            $initQtyStr = $isDiscrete
+                ? (string) (int) round((float) $maxBase)
+                : rtrim(rtrim($maxBase, '0'), '.');
             ?>
             <tr class="js-rr-item-row"
                 data-sri-id="<?= $sriId ?>"
                 data-max-qty="<?= esc($maxBase) ?>"
                 data-item-code="<?= esc((string) ($item['item_code'] ?? '')) ?>"
                 data-item-name="<?= esc((string) ($item['item_name'] ?? '')) ?>"
-                data-unit-code="<?= esc($baseUnit) ?>">
+                data-unit-code="<?= esc($baseUnit) ?>"
+                data-discrete="<?= $isDiscrete ? '1' : '0' ?>">
               <td>
                 <div class="jfn-mono fw-semibold"><?= esc((string) ($item['item_code'] ?? '')) ?></div>
                 <div class="fw-medium"><?= esc((string) ($item['item_name'] ?? '')) ?></div>
@@ -217,6 +224,7 @@ $formConfig = [
               </td>
               <td>
                 <input type="date"
+                       data-field="items.<?= $idx ?>.expired_date"
                        class="form-control form-control-sm js-rr-exp-input"
                        value="<?= esc($defExp) ?>"
                        aria-label="<?= esc(lang('Warehouse.spbb.col_expiry'), 'attr') ?>"
@@ -225,17 +233,20 @@ $formConfig = [
               <td class="jfn-num fw-semibold text-secondary"><?= esc($fmtQty($maxBase)) ?></td>
               <td class="jfn-num">
                 <input type="number"
-                       step="0.0001"
-                       min="0.0001"
+                       data-field="items.<?= $idx ?>.qty_received"
+                       step="<?= $isDiscrete ? '1' : '0.01' ?>"
+                       min="<?= $isDiscrete ? '1' : '0.0001' ?>"
                        max="<?= esc($maxBase) ?>"
-                       value="<?= esc(number_format((float) $maxBase, 4, '.', '')) ?>"
+                       inputmode="<?= $isDiscrete ? 'numeric' : 'decimal' ?>"
+                       data-discrete="<?= $isDiscrete ? '1' : '0' ?>"
+                       value="<?= esc($initQtyStr) ?>"
                        class="form-control form-control-sm jfn-qty-input js-rr-qty-input ms-auto"
                        aria-label="<?= esc(lang('Warehouse.receipts.return_form_col_qty_rec') . ' ' . (string) ($item['item_name'] ?? ''), 'attr') ?>"
                        required>
               </td>
               <td class="jfn-nowrap fw-semibold"><?= esc($baseUnit) ?></td>
               <td>
-                <select class="form-select form-select-sm js-rr-loc-select" aria-label="<?= esc(lang('Warehouse.receipts.filter_loc_defect'), 'attr') ?>" required>
+                <select class="form-select form-select-sm js-rr-loc-select" data-field="items.<?= $idx ?>.location_id" aria-label="<?= esc(lang('Warehouse.receipts.filter_loc_defect'), 'attr') ?>" required>
                   <?php foreach ($defLocs as $loc): ?>
                     <option value="<?= (int) $loc['id'] ?>" data-code="<?= esc((string) $loc['code']) ?>">
                       <?= esc((string) $loc['code']) ?> &bull; <?= esc((string) $loc['name']) ?>
@@ -265,7 +276,7 @@ $formConfig = [
 
     <div>
       <label for="inputRrNotes" class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.return_form_notes_label')) ?></label>
-      <textarea id="inputRrNotes" name="notes" rows="2" class="form-control" placeholder="<?= esc(lang('Warehouse.receipts.return_form_notes_ph'), 'attr') ?>"><?= esc((string) ($ret['claim_notes'] ?? '')) ?></textarea>
+      <textarea id="inputRrNotes" name="notes" rows="2" maxlength="1000" class="form-control" placeholder="<?= esc(lang('Warehouse.receipts.return_form_notes_ph'), 'attr') ?>"><?= esc((string) ($ret['claim_notes'] ?? '')) ?></textarea>
     </div>
   </section>
 

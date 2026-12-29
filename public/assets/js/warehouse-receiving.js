@@ -50,7 +50,36 @@
       confirmCancel: 'Periksa Kembali',
       submitting: 'Memposting...',
       postedSuccess: 'Receiving RM berhasil diposting.',
+      receiptDateReq: 'Tanggal penerimaan wajib diisi dengan format tanggal yang valid.',
+      supplierDocReq: 'Nomor Surat Jalan / Dokumen Supplier wajib diisi untuk supplier Perusahaan.',
+      supplierDocMax: 'Nomor Surat Jalan / Dokumen Supplier maksimal 100 karakter.',
+      notesMax: 'Catatan penerimaan maksimal 1000 karakter.',
+      itemReq: 'Bahan baku wajib dipilih.',
+      locReq: 'Lokasi rak tujuan pada WH-RM wajib dipilih.',
+      qtyPos: 'Kuantitas diterima harus berupa angka lebih dari 0.',
+      qtyDiscrete: 'Kuantitas untuk satuan {unit} harus berupa bilangan bulat tanpa desimal.',
+      qtyMaxPrec: 'Kuantitas maksimal memiliki 4 angka di belakang koma.',
+      expInvalid: 'Tanggal kedaluwarsa wajib diisi dan harus lebih besar dari tanggal penerimaan.',
+      validationFail: 'Mohon periksa kembali isian formulir yang ditandai merah.',
     }, config.i18n || {});
+
+    const DISCRETE_UNITS = new Set(['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET']);
+
+    function isDiscreteUnit(unitCode) {
+      return DISCRETE_UNITS.has(String(unitCode || '').trim().toUpperCase());
+    }
+
+    function isWholeNumberInput(rawStr) {
+      if (!/^\d+(?:\.0+)?$/.test(rawStr)) {
+        return false;
+      }
+      return Number(rawStr) > 0;
+    }
+
+    function exceedsFourDecimals(rawStr) {
+      const parts = rawStr.split('.');
+      return parts.length === 2 && parts[1].length > 4;
+    }
 
     const itemsList = Array.isArray(config.items) ? config.items : [];
     const locationsList = Array.isArray(config.locations) ? config.locations : [];
@@ -228,6 +257,12 @@
         const unitCode = item ? item.unit_code : '—';
         unitEl.textContent = unitCode;
 
+        const discrete = item ? isDiscreteUnit(item.unit_code) : false;
+        qtyInp.setAttribute('data-discrete', discrete ? '1' : '0');
+        qtyInp.setAttribute('step', discrete ? '1' : '0.01');
+        qtyInp.setAttribute('min', discrete ? '1' : '0.0001');
+        qtyInp.setAttribute('inputmode', discrete ? 'numeric' : 'decimal');
+
         const batchCode = computeBatchCode(idx);
         batchPill.textContent = batchCode;
 
@@ -336,12 +371,67 @@
       }));
 
       const supplierType = getSelectedSupplierType();
+      const supplierDocVal = supplierType === 'UMKM' ? '' : (supplierRefInput?.value || '').trim();
+      const receiptDateVal = (receiptDateInput?.value || '').trim();
+      const notesVal = (notesInput?.value || '').trim();
+
+      const clientErrors = {};
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(receiptDateVal)) {
+        clientErrors.receipt_date = I18N.receiptDateReq;
+      }
+      if (supplierType === 'PERUSAHAAN') {
+        if (supplierDocVal === '') {
+          clientErrors.supplier_doc_ref = I18N.supplierDocReq;
+        } else if (supplierDocVal.length > 100) {
+          clientErrors.supplier_doc_ref = I18N.supplierDocMax;
+        }
+      }
+      if (notesVal.length > 1000) {
+        clientErrors.notes = I18N.notesMax;
+      }
+
+      rows.forEach((tr, idx) => {
+        const itemIdStr = (tr.querySelector('.js-row-item')?.value || '').trim();
+        const locIdStr = (tr.querySelector('.js-row-location')?.value || '').trim();
+        const qtyRaw = (tr.querySelector('.js-row-qty')?.value || '').trim();
+        const expRaw = (tr.querySelector('.js-row-expired')?.value || '').trim();
+        const item = itemById.get(itemIdStr);
+
+        if (!itemIdStr || Number(itemIdStr) <= 0) {
+          clientErrors[`items.${idx}.item_id`] = I18N.itemReq;
+        }
+        if (!locIdStr || Number(locIdStr) <= 0) {
+          clientErrors[`items.${idx}.location_id`] = I18N.locReq;
+        }
+
+        const qtyNum = Number(qtyRaw);
+        if (qtyRaw === '' || !Number.isFinite(qtyNum) || qtyNum <= 0) {
+          clientErrors[`items.${idx}.qty_received`] = I18N.qtyPos;
+        } else if (item && isDiscreteUnit(item.unit_code) && !isWholeNumberInput(qtyRaw)) {
+          clientErrors[`items.${idx}.qty_received`] = I18N.qtyDiscrete.replace('{unit}', String(item.unit_code).toUpperCase());
+        } else if (exceedsFourDecimals(qtyRaw)) {
+          clientErrors[`items.${idx}.qty_received`] = I18N.qtyMaxPrec;
+        }
+
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(expRaw) || (receiptDateVal !== '' && expRaw <= receiptDateVal)) {
+          clientErrors[`items.${idx}.expired_date`] = I18N.expInvalid;
+        }
+      });
+
+      if (Object.keys(clientErrors).length > 0) {
+        JfnERP.renderFieldErrors(form, clientErrors);
+        const firstInvalid = form.querySelector('.is-invalid');
+        if (firstInvalid) firstInvalid.focus();
+        JfnERP.toast(I18N.validationFail, 'warning');
+        return;
+      }
+
       const payload = {
         warehouse_code: 'WH-RM',
         supplier_type: supplierType,
-        supplier_doc_ref: supplierType === 'UMKM' ? null : (supplierRefInput?.value || '').trim(),
-        receipt_date: (receiptDateInput?.value || '').trim(),
-        notes: (notesInput?.value || '').trim(),
+        supplier_doc_ref: supplierType === 'UMKM' ? null : supplierDocVal,
+        receipt_date: receiptDateVal,
+        notes: notesVal,
         items: itemsPayload,
       };
 

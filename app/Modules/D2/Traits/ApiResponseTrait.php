@@ -6,6 +6,7 @@ namespace App\Modules\D2\Traits;
 
 use App\Modules\D1\Exceptions\DomainValidationException as D1DomainValidationException;
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D2\Support\D2ValidationHelper;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use DateTimeImmutable;
@@ -94,7 +95,7 @@ trait ApiResponseTrait
 
         return $this->apiError(
             'VAL-004',
-            'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.',
+            D2ValidationHelper::msg('tx_failed', [], 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.'),
             500,
             []
         );

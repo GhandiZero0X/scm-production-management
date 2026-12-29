@@ -294,7 +294,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
 
       <div class="col-12 col-xl-3">
         <label for="filterSearchQ" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_quick_search')) ?></label>
-        <input type="text" id="filterSearchQ" name="q" class="form-control"
+        <input type="text" id="filterSearchQ" name="q" maxlength="100" class="form-control"
                placeholder="<?= esc(lang('Warehouse.stock_card.filter_quick_ph'), 'attr') ?>"
                value="<?= esc($filters['q']) ?>">
       </div>

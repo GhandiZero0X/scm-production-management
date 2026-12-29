@@ -10,6 +10,7 @@ use App\Contracts\D2\WarehouseQueryServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Libraries\ExcelExportService;
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D2\Support\D2ValidationHelper;
 use DateTimeImmutable;
 use DateTimeZone;
 use Dompdf\Dompdf;
@@ -154,7 +155,7 @@ class WarehouseExportService
         if ($userId <= 0 || $roleCode === '') {
             throw DomainValidationException::unauthorized(
                 'VAL-009',
-                'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+                D2ValidationHelper::msg('session_expired', [], 'Sesi berakhir karena tidak aktif. Silakan login kembali.')
             );
         }
 
@@ -215,6 +216,7 @@ class WarehouseExportService
             throw $e;
         } catch (Throwable $e) {
             $this->logError('loadDataset', $e);
+            $errMsg = D2ValidationHelper::msg('export_cross_domain_failed', [], 'Gagal memuat data lintas domain yang diperlukan untuk ekspor. Silakan coba kembali.');
             $this->recordAudit(
                 'EXPORT',
                 'FAILED',
@@ -226,12 +228,12 @@ class WarehouseExportService
                 $cleanFilters,
                 $actor,
                 'VAL-128',
-                'Gagal memuat data lintas domain yang diperlukan untuk ekspor. Silakan coba kembali.'
+                $errMsg
             );
 
             throw new DomainValidationException(
                 'VAL-128',
-                'Gagal memuat data lintas domain yang diperlukan untuk ekspor. Silakan coba kembali.',
+                $errMsg,
                 500,
                 [],
                 $e
@@ -335,6 +337,7 @@ class WarehouseExportService
             throw $e;
         } catch (Throwable $e) {
             $this->logError('renderOutput', $e);
+            $errMsg = D2ValidationHelper::msg('export_render_failed', [], 'Gagal membuat berkas ekspor. Silakan coba kembali.');
             $this->recordAudit(
                 'EXPORT',
                 'FAILED',
@@ -346,12 +349,12 @@ class WarehouseExportService
                 $cleanFilters,
                 $actor,
                 'VAL-129',
-                'Gagal membuat berkas ekspor. Silakan coba kembali.'
+                $errMsg
             );
 
             throw new DomainValidationException(
                 'VAL-129',
-                'Gagal membuat berkas ekspor. Silakan coba kembali.',
+                $errMsg,
                 500,
                 [],
                 $e
@@ -494,16 +497,19 @@ class WarehouseExportService
         $roleCode = trim((string) ($actor['role_code'] ?? ''));
 
         if (! isset(self::EXPORT_TITLES[$type])) {
-            $this->recordAudit('ACCESS_DENIED', 'FAILED', $type, $format, $scope, null, null, $cleanFilters, $actor, 'VAL-124', 'Jenis dokumen ekspor tidak dikenal.');
-
-            throw DomainValidationException::forbidden(
-                'VAL-124',
+            $fmtMsg = D2ValidationHelper::msg(
+                'export_format_invalid',
+                ['format' => $format],
                 "Format ekspor {$format} tidak didukung atau tidak diizinkan untuk jenis dokumen dan peran Anda."
             );
+            $this->recordAudit('ACCESS_DENIED', 'FAILED', $type, $format, $scope, null, null, $cleanFilters, $actor, 'VAL-124', $fmtMsg);
+
+            throw DomainValidationException::forbidden('VAL-124', $fmtMsg);
         }
 
         $roleMatrix = self::ROLE_FORMAT_MATRIX[$roleCode] ?? [];
         if (! isset($roleMatrix[$type])) {
+            $forbMsg = D2ValidationHelper::msg('export_forbidden', [], 'Anda tidak memiliki hak akses untuk mengekspor laporan atau dokumen ini.');
             $this->recordAudit(
                 'ACCESS_DENIED',
                 'FAILED',
@@ -515,17 +521,19 @@ class WarehouseExportService
                 $cleanFilters,
                 $actor,
                 'VAL-123',
-                'Anda tidak memiliki hak akses untuk mengekspor laporan atau dokumen ini.'
+                $forbMsg
             );
 
-            throw DomainValidationException::forbidden(
-                'VAL-123',
-                'Anda tidak memiliki hak akses untuk mengekspor laporan atau dokumen ini.'
-            );
+            throw DomainValidationException::forbidden('VAL-123', $forbMsg);
         }
 
         $allowedFormats = $roleMatrix[$type];
         if (! in_array($format, [self::FORMAT_XLSX, self::FORMAT_PDF], true) || ! in_array($format, $allowedFormats, true)) {
+            $fmtMsg = D2ValidationHelper::msg(
+                'export_format_invalid',
+                ['format' => $format],
+                "Format ekspor {$format} tidak didukung atau tidak diizinkan untuk jenis dokumen dan peran Anda."
+            );
             $this->recordAudit(
                 'ACCESS_DENIED',
                 'FAILED',
@@ -537,13 +545,10 @@ class WarehouseExportService
                 $cleanFilters,
                 $actor,
                 'VAL-124',
-                "Format ekspor {$format} tidak didukung atau tidak diizinkan untuk jenis dokumen dan peran Anda."
+                $fmtMsg
             );
 
-            throw DomainValidationException::forbidden(
-                'VAL-124',
-                "Format ekspor {$format} tidak didukung atau tidak diizinkan untuk jenis dokumen dan peran Anda."
-            );
+            throw DomainValidationException::forbidden('VAL-124', $fmtMsg);
         }
     }
 
@@ -559,31 +564,22 @@ class WarehouseExportService
         if ($startDate !== '') {
             $parsedStart = DateTimeImmutable::createFromFormat('!Y-m-d', $startDate, $tz);
             if ($parsedStart === false || $parsedStart->format('Y-m-d') !== $startDate) {
-                throw DomainValidationException::unprocessable(
-                    'VAL-125',
-                    'Format tanggal awal periode harus YYYY-MM-DD.',
-                    ['start_date' => ['Format tanggal awal tidak valid.']]
-                );
+                $msg = D2ValidationHelper::msg('date_period_start_invalid', [], 'Format tanggal awal periode harus YYYY-MM-DD.');
+                throw DomainValidationException::unprocessable('VAL-125', $msg, ['start_date' => [$msg]]);
             }
         }
 
         if ($endDate !== '') {
             $parsedEnd = DateTimeImmutable::createFromFormat('!Y-m-d', $endDate, $tz);
             if ($parsedEnd === false || $parsedEnd->format('Y-m-d') !== $endDate) {
-                throw DomainValidationException::unprocessable(
-                    'VAL-125',
-                    'Format tanggal akhir periode harus YYYY-MM-DD.',
-                    ['end_date' => ['Format tanggal akhir tidak valid.']]
-                );
+                $msg = D2ValidationHelper::msg('date_period_end_invalid', [], 'Format tanggal akhir periode harus YYYY-MM-DD.');
+                throw DomainValidationException::unprocessable('VAL-125', $msg, ['end_date' => [$msg]]);
             }
         }
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
-            throw DomainValidationException::unprocessable(
-                'VAL-125',
-                'Tanggal awal periode tidak boleh lebih besar dari tanggal akhir.',
-                ['start_date' => ['Tanggal awal periode tidak boleh lebih besar dari tanggal akhir.']]
-            );
+            $msg = D2ValidationHelper::msg('date_period_range_invalid', [], 'Tanggal awal periode tidak boleh lebih besar dari tanggal akhir.');
+            throw DomainValidationException::unprocessable('VAL-125', $msg, ['start_date' => [$msg]]);
         }
     }
 
@@ -1138,14 +1134,14 @@ class WarehouseExportService
         if ($count <= 0) {
             throw DomainValidationException::unprocessable(
                 'VAL-126',
-                'Data tidak ditemukan untuk filter yang dipilih sehingga berkas ekspor tidak dapat dibuat.'
+                D2ValidationHelper::msg('export_empty', [], 'Data tidak ditemukan untuk filter yang dipilih sehingga berkas ekspor tidak dapat dibuat.')
             );
         }
 
         if ($count > $maxRows) {
             throw DomainValidationException::unprocessable(
                 'VAL-127',
-                'Jumlah data melebihi batas maksimum ekspor. Persempit rentang tanggal atau filter terlebih dahulu.'
+                D2ValidationHelper::msg('export_max_rows', [], 'Jumlah data melebihi batas maksimum ekspor. Persempit rentang tanggal atau filter terlebih dahulu.')
             );
         }
     }

@@ -230,6 +230,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
         <input type="text"
                id="receiptSearchQ"
                name="q"
+               maxlength="100"
                class="form-control"
                placeholder="<?= esc($activeTab === 'return_history' ? lang('Warehouse.receipts.filter_search_ph_reth') : ($activeTab === 'return_queue' ? lang('Warehouse.receipts.filter_search_ph_retq') : lang('Warehouse.receipts.filter_search_ph_ir')), 'attr') ?>"
                value="<?= esc($filters['q'] ?? '') ?>">

@@ -68,6 +68,8 @@ $formConfig = [
         'confirmMsg'      => lang('Warehouse.receipts.js_ir_confirm_msg'),
         'confirmOk'       => lang('Warehouse.receipts.js_ir_confirm_ok'),
         'postedSuccess'   => lang('Warehouse.receipts.js_ir_posted'),
+        'fgLocReq'        => lang('Warehouse.validation.ir_location_required', ['wh' => 'WH-FG']),
+        'defLocReq'       => lang('Warehouse.validation.ir_location_required', ['wh' => 'WH-DEFECT']),
     ],
 ];
 ?>
@@ -296,7 +298,8 @@ $formConfig = [
                   <?php if (bccomp((string) $dist['qty_received'], '0.0000', 4) > 0): ?>
                     <select class="form-select form-select-sm jfn-mono js-fg-loc-select"
                             data-so-id="<?= $soId ?>"
-                            aria-label="<?= esc(lang('Warehouse.receipts.ir_form_col_rack_fg') . ' ' . (string) $dist['so_number'], 'attr') ?>">
+                            aria-label="<?= esc(lang('Warehouse.receipts.ir_form_col_rack_fg') . ' ' . (string) $dist['so_number'], 'attr') ?>"
+                            required>
                       <?php foreach ($fgLocs as $loc): ?>
                         <option value="<?= (int) $loc['id'] ?>" data-code="<?= esc((string) $loc['code']) ?>">
                           <?= esc((string) $loc['code']) ?> &mdash; <?= esc((string) $loc['name']) ?>
@@ -377,7 +380,7 @@ $formConfig = [
               <td class="jfn-nowrap fw-semibold"><?= esc($unitCode) ?></td>
               <td class="jfn-mono jfn-nowrap">WH-DEFECT</td>
               <td>
-                <select id="selectDefectLocation" name="defect_location_id" class="form-select form-select-sm jfn-mono" aria-label="<?= esc(lang('Warehouse.receipts.ir_form_col_rack_def'), 'attr') ?>">
+                <select id="selectDefectLocation" name="defect_location_id" class="form-select form-select-sm jfn-mono" aria-label="<?= esc(lang('Warehouse.receipts.ir_form_col_rack_def'), 'attr') ?>" required>
                   <?php foreach ($defLocs as $loc): ?>
                     <option value="<?= (int) $loc['id'] ?>" data-code="<?= esc((string) $loc['code']) ?>">
                       <?= esc((string) $loc['code']) ?> &mdash; <?= esc((string) $loc['name']) ?>

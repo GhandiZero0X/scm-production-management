@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filters;
 
+use App\Modules\D2\Support\D2ValidationHelper;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
@@ -211,8 +212,8 @@ class WarehouseRbacFilter implements FilterInterface
     private function forbiddenMessage(string $errorCode): string
     {
         return match ($errorCode) {
-            'VAL-092' => 'Anda tidak memiliki hak akses untuk melihat informasi stok ini.',
-            default   => 'Anda tidak memiliki hak akses untuk aksi ini.',
+            'VAL-092' => D2ValidationHelper::msg('no_stock_access', [], 'Anda tidak memiliki hak akses untuk melihat informasi stok ini.'),
+            default   => D2ValidationHelper::msg('no_access', [], 'Anda tidak memiliki hak akses untuk aksi ini.'),
         };
     }
 

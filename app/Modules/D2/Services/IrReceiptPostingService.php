@@ -9,6 +9,7 @@ use App\Contracts\D4\InspectionReportQueryServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Contracts\Sys\DocumentSequenceServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D2\Support\D2ValidationHelper;
 use App\Modules\D3\Services\ProAllocationService;
 use App\Modules\D4\Services\InspectionReportQueryService;
 use CodeIgniter\Database\BaseConnection;
@@ -622,7 +623,7 @@ class IrReceiptPostingService
         if ($actorUserId <= 0) {
             throw DomainValidationException::unauthorized(
                 'VAL-009',
-                'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+                D2ValidationHelper::msg('session_expired', [], 'Sesi berakhir karena tidak aktif. Silakan login kembali.')
             );
         }
 
@@ -632,7 +633,7 @@ class IrReceiptPostingService
             'ir_receipts',
             $cleanKey,
             'VAL-086',
-            'Dokumen IR atau RET ini sudah pernah diposting sebelumnya.'
+            D2ValidationHelper::msg('ir_already_posted', [], 'Dokumen IR atau RET ini sudah pernah diposting sebelumnya.')
         );
 
         $irId             = (int) ($payload['inspection_report_id'] ?? 0);
@@ -641,18 +642,18 @@ class IrReceiptPostingService
             : null;
 
         if ($irId <= 0) {
-            throw DomainValidationException::unprocessable('VAL-002', 'inspection_report_id wajib valid.');
+            throw DomainValidationException::unprocessable(
+                'VAL-002',
+                D2ValidationHelper::msg('ir_id_invalid', [], 'Referensi Inspection Report wajib valid.')
+            );
         }
 
         $tz          = new DateTimeZone('Asia/Jakarta');
         $receiptDate = trim((string) ($payload['receipt_date'] ?? $this->resolveTodayDate()));
         $parsedRcv   = DateTimeImmutable::createFromFormat('!Y-m-d', $receiptDate, $tz);
         if ($parsedRcv === false || $parsedRcv->format('Y-m-d') !== $receiptDate) {
-            throw DomainValidationException::unprocessable(
-                'VAL-002',
-                'Tanggal penerimaan wajib diisi dengan format YYYY-MM-DD.',
-                ['receipt_date' => ['Format tanggal tidak valid.']]
-            );
+            $msg = D2ValidationHelper::msg('ir_receipt_date_invalid', [], 'Tanggal penerimaan wajib diisi dengan format YYYY-MM-DD.');
+            throw DomainValidationException::unprocessable('VAL-002', $msg, ['receipt_date' => [$msg]]);
         }
 
         $submittedExpiredDate    = trim((string) ($payload['expired_date'] ?? ''));
@@ -690,34 +691,22 @@ class IrReceiptPostingService
                 : '';
             $parsedOfficialExp = DateTimeImmutable::createFromFormat('!Y-m-d', $officialExpiredDate, $tz);
             if ($officialExpiredDate === '' || $parsedOfficialExp === false || $parsedOfficialExp->format('Y-m-d') !== $officialExpiredDate) {
-                throw DomainValidationException::unprocessable(
-                    'VAL-087',
-                    'Tanggal kedaluwarsa resmi produk jadi belum tercatat pada PRO Result.',
-                    ['expired_date' => ['Tanggal kedaluwarsa resmi pada PRO Result tidak ditemukan atau tidak valid.']]
-                );
+                $msg = D2ValidationHelper::msg('ir_expired_missing', [], 'Tanggal kedaluwarsa resmi produk jadi belum tercatat pada hasil produksi.');
+                throw DomainValidationException::unprocessable('VAL-087', $msg, ['expired_date' => [$msg]]);
             }
 
             if ($submittedExpiredDate !== '' && $submittedExpiredDate !== $officialExpiredDate) {
-                throw DomainValidationException::unprocessable(
-                    'VAL-087',
-                    'Tanggal kedaluwarsa produk jadi dikunci dari hasil produksi / PRO Result (' . $officialExpiredDate . ') dan tidak dapat diubah manual oleh Gudang.',
-                    ['expired_date' => ['Tanggal kedaluwarsa terkunci dari Produksi (' . $officialExpiredDate . ').']]
-                );
+                $msg = D2ValidationHelper::msg('ir_expired_locked_fg', ['date' => $officialExpiredDate], 'Tanggal kedaluwarsa produk jadi dikunci dari hasil produksi (' . $officialExpiredDate . ') dan tidak dapat diubah manual oleh Gudang.');
+                throw DomainValidationException::unprocessable('VAL-087', $msg, ['expired_date' => [$msg]]);
             }
             if ($submittedDefExpiredDate !== '' && $submittedDefExpiredDate !== $officialExpiredDate) {
-                throw DomainValidationException::unprocessable(
-                    'VAL-087',
-                    'Tanggal kedaluwarsa produk reject dikunci dari hasil produksi / PRO Result (' . $officialExpiredDate . ') dan tidak dapat diubah manual oleh Gudang.',
-                    ['defect_expired_date' => ['Tanggal kedaluwarsa terkunci dari Produksi (' . $officialExpiredDate . ').']]
-                );
+                $msg = D2ValidationHelper::msg('ir_expired_locked_defect', ['date' => $officialExpiredDate], 'Tanggal kedaluwarsa produk reject dikunci dari hasil produksi (' . $officialExpiredDate . ') dan tidak dapat diubah manual oleh Gudang.');
+                throw DomainValidationException::unprocessable('VAL-087', $msg, ['defect_expired_date' => [$msg]]);
             }
 
             if ($officialExpiredDate <= $receiptDate) {
-                throw DomainValidationException::unprocessable(
-                    'VAL-087',
-                    'Tanggal kedaluwarsa produk jadi (' . $officialExpiredDate . ') sudah melewati atau sama dengan tanggal terima (' . $receiptDate . ').',
-                    ['expired_date' => ['Tanggal kedaluwarsa produk jadi wajib lebih besar dari tanggal terima.']]
-                );
+                $msg = D2ValidationHelper::msg('ir_expired_gt_receipt', ['expired' => $officialExpiredDate, 'receipt' => $receiptDate], 'Tanggal kedaluwarsa produk jadi (' . $officialExpiredDate . ') wajib lebih besar dari tanggal terima (' . $receiptDate . ').');
+                throw DomainValidationException::unprocessable('VAL-087', $msg, ['expired_date' => [$msg]]);
             }
 
             $expiredDate       = $officialExpiredDate;
@@ -1041,6 +1030,39 @@ class IrReceiptPostingService
             ];
         } catch (Throwable $e) {
             $this->db->transRollback();
+
+            if ($e instanceof DomainValidationException) {
+                throw $e;
+            }
+
+            $msgLower = strtolower($e->getMessage());
+            if (str_contains($msgLower, 'idempotency_key') || str_contains($msgLower, 'uq_ir_receipts_initial_post')) {
+                throw DomainValidationException::conflict(
+                    'VAL-086',
+                    D2ValidationHelper::msg('ir_already_posted', [], 'Dokumen IR atau RET ini sudah pernah diposting sebelumnya.')
+                );
+            }
+
+            if (
+                $e instanceof \CodeIgniter\Database\Exceptions\DatabaseException
+                || str_contains($msgLower, 'sqlstate')
+                || str_contains($msgLower, 'pg_')
+                || str_contains($msgLower, 'violates')
+                || str_contains($msgLower, 'value too long')
+            ) {
+                if (function_exists('log_message')) {
+                    log_message('error', '[IrReceiptPostingService::postIrReceipt] {message}', ['message' => $e->getMessage()]);
+                }
+
+                throw new DomainValidationException(
+                    'VAL-004',
+                    D2ValidationHelper::msg('tx_failed', [], 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.'),
+                    500,
+                    [],
+                    $e
+                );
+            }
+
             throw $e;
         }
     }
@@ -1179,10 +1201,8 @@ class IrReceiptPostingService
     private function assertValidWarehouseLocation(int $locationId, int $warehouseId, string $whCode): void
     {
         if ($locationId <= 0) {
-            throw DomainValidationException::unprocessable(
-                'VAL-002',
-                "Lokasi rak gudang {$whCode} wajib dipilih."
-            );
+            $msg = D2ValidationHelper::msg('ir_location_required', ['wh' => $whCode], "Lokasi rak gudang {$whCode} wajib dipilih.");
+            throw DomainValidationException::unprocessable('VAL-002', $msg, ['location_id' => [$msg]]);
         }
 
         $row = $this->db->query(
@@ -1192,10 +1212,8 @@ class IrReceiptPostingService
 
         $isActive = $row !== null && ($row['is_active'] === true || $row['is_active'] === 1 || $row['is_active'] === '1' || $row['is_active'] === 't');
         if ($row === null || (int) $row['warehouse_id'] !== $warehouseId || ! $isActive) {
-            throw DomainValidationException::unprocessable(
-                'VAL-002',
-                "Lokasi rak tidak valid atau bukan milik gudang {$whCode} yang aktif."
-            );
+            $msg = D2ValidationHelper::msg('ir_location_invalid', ['wh' => $whCode], "Lokasi rak tidak valid atau bukan milik gudang {$whCode} yang aktif.");
+            throw DomainValidationException::unprocessable('VAL-002', $msg, ['location_id' => [$msg]]);
         }
     }
 
@@ -1205,21 +1223,20 @@ class IrReceiptPostingService
         if ($startDate !== '') {
             $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $startDate, $tz);
             if ($parsed === false || $parsed->format('Y-m-d') !== $startDate) {
-                throw DomainValidationException::badRequest('VAL-091', 'Format tanggal awal filter tidak valid.');
+                $msg = D2ValidationHelper::msg('date_start_invalid', [], 'Format tanggal awal filter harus YYYY-MM-DD.');
+                throw DomainValidationException::badRequest('VAL-091', $msg, ['start_date' => [$msg]]);
             }
         }
         if ($endDate !== '') {
             $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $endDate, $tz);
             if ($parsed === false || $parsed->format('Y-m-d') !== $endDate) {
-                throw DomainValidationException::badRequest('VAL-091', 'Format tanggal akhir filter tidak valid.');
+                $msg = D2ValidationHelper::msg('date_end_invalid', [], 'Format tanggal akhir filter harus YYYY-MM-DD.');
+                throw DomainValidationException::badRequest('VAL-091', $msg, ['end_date' => [$msg]]);
             }
         }
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
-            throw DomainValidationException::unprocessable(
-                'VAL-091',
-                'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.',
-                ['start_date' => ['Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.']]
-            );
+            $msg = D2ValidationHelper::msg('date_range_invalid', [], 'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.');
+            throw DomainValidationException::unprocessable('VAL-091', $msg, ['start_date' => [$msg]]);
         }
     }
 

@@ -81,6 +81,8 @@
       confirmMsg: 'Stok Accepted akan masuk ke WH-FG (terkunci per SO), Rejected ke WH-DEFECT, dan Hold tetap dikarantina QC.',
       confirmOk: 'Ya, Posting IR Receipt',
       postedSuccess: 'IR Receipt berhasil diposting.',
+      fgLocReq: 'Lokasi rak tujuan pada WH-FG wajib dipilih.',
+      defLocReq: 'Lokasi rak tujuan pada WH-DEFECT wajib dipilih.',
     }, config.i18n || {});
 
     const previewBody = document.getElementById('irMutationPreviewBody');
@@ -236,29 +238,49 @@
       e.preventDefault();
       if (isSubmitting) return;
 
+      JfnERP.clearFieldErrors(form);
+
       const receiptDate = receiptDateInp ? receiptDateInp.value : '';
       const expiredDate = expiredDateInp ? expiredDateInp.value : '';
       if (!receiptDate) {
+        receiptDateInp?.classList.add('is-invalid');
         JfnERP.toast(I18N.dateReq, 'warning');
         if (receiptDateInp) receiptDateInp.focus();
         return;
       }
 
       if (!expiredDate || expiredDate <= receiptDate) {
+        receiptDateInp?.classList.add('is-invalid');
         JfnERP.toast(I18N.expReq, 'warning');
         if (receiptDateInp) receiptDateInp.focus();
         return;
       }
 
       const fgLocations = {};
+      let missingFgLoc = null;
       form.querySelectorAll('.js-fg-loc-select').forEach((sel) => {
         const soId = sel.dataset.soId;
-        if (soId && sel.value) {
+        if (soId && sel.value && Number(sel.value) > 0) {
           fgLocations[soId] = Number(sel.value);
+        } else if (soId && !missingFgLoc) {
+          missingFgLoc = sel;
         }
       });
 
+      if (missingFgLoc) {
+        missingFgLoc.classList.add('is-invalid');
+        JfnERP.toast(I18N.fgLocReq, 'warning');
+        missingFgLoc.focus();
+        return;
+      }
+
       const defectLocId = defectSelect ? Number(defectSelect.value || 0) : null;
+      if (Number(config.postableRejected || 0) > 0 && (!defectLocId || defectLocId <= 0)) {
+        defectSelect?.classList.add('is-invalid');
+        JfnERP.toast(I18N.defLocReq, 'warning');
+        defectSelect?.focus();
+        return;
+      }
 
       const confirmed = await JfnERP.confirm({
         title: I18N.confirmTitle.replace('{doc}', String(config.previewIrReceiptNo || '')),
@@ -284,6 +306,7 @@
             fg_locations: fgLocations,
             defect_location_id: defectLocId,
           },
+          form,
         });
 
         JfnERP.toast(res.message || I18N.postedSuccess, 'success');
@@ -316,9 +339,11 @@
       expReq: 'Tanggal kedaluwarsa barang retur wajib diisi sesuai batch asal atau kemasan fisik.',
       locReq: 'Lokasi rak WH-DEFECT wajib dipilih.',
       confirmTitle: 'Posting Return Receipt {doc}?',
-      confirmMsg: 'Barang retur akan masuk ke WH-DEFECT, mengurangi progres terkirim SO (API-05), dan mengubah status RET menjadi Replacement In Progress (API-07).',
+      confirmMsg: 'Barang retur akan masuk ke WH-DEFECT, mengurangi progres terkirim Sales Order terkait, dan memperbarui status retur menjadi Dalam Penggantian.',
       confirmOk: 'Ya, Posting Return Receipt',
       postedSuccess: 'Return Receipt berhasil diposting.',
+      qtyDiscrete: 'Kuantitas untuk satuan {unit} harus berupa bilangan bulat tanpa desimal.',
+      notesMax: 'Catatan penerimaan retur maksimal 1000 karakter.',
     }, config.i18n || {});
 
     const previewBody = document.getElementById('rrMutationPreviewBody');
@@ -388,10 +413,21 @@
       e.preventDefault();
       if (isSubmitting) return;
 
+      JfnERP.clearFieldErrors(form);
+
       const receiptDate = receiptDateInp ? receiptDateInp.value : '';
       if (!receiptDate) {
+        receiptDateInp?.classList.add('is-invalid');
         JfnERP.toast(I18N.dateReq, 'warning');
         if (receiptDateInp) receiptDateInp.focus();
+        return;
+      }
+
+      const notesVal = notesInp ? notesInp.value.trim() : '';
+      if (notesVal.length > 1000) {
+        notesInp?.classList.add('is-invalid');
+        JfnERP.toast(I18N.notesMax, 'warning');
+        if (notesInp) notesInp.focus();
         return;
       }
 
@@ -402,15 +438,27 @@
         if (hasError) return;
         const sriId = Number(tr.dataset.sriId || 0);
         const maxQty = Number(tr.dataset.maxQty || 0);
+        const unitCode = String(tr.dataset.unitCode || 'PCS');
+        const isDiscrete = tr.dataset.discrete === '1';
         const qtyInp = tr.querySelector('.js-rr-qty-input');
         const locSel = tr.querySelector('.js-rr-loc-select');
         const srcBatchSel = tr.querySelector('.js-rr-src-batch-select');
         const srcBatchHidden = tr.querySelector('.js-rr-src-batch-hidden');
         const expInp = tr.querySelector('.js-rr-exp-input');
 
-        const qtyVal = qtyInp ? Number(qtyInp.value || 0) : 0;
-        if (!Number.isFinite(qtyVal) || qtyVal <= 0 || qtyVal > maxQty) {
+        const qtyRaw = qtyInp ? qtyInp.value.trim() : '';
+        const qtyVal = Number(qtyRaw);
+        if (qtyRaw === '' || !Number.isFinite(qtyVal) || qtyVal <= 0 || qtyVal > maxQty) {
+          qtyInp?.classList.add('is-invalid');
           JfnERP.toast(I18N.qtyInvalid.replace('{max}', formatIdQty(maxQty)), 'warning');
+          if (qtyInp) qtyInp.focus();
+          hasError = true;
+          return;
+        }
+
+        if (isDiscrete && !/^\d+(?:\.0+)?$/.test(qtyRaw)) {
+          qtyInp?.classList.add('is-invalid');
+          JfnERP.toast(I18N.qtyDiscrete.replace('{unit}', unitCode.toUpperCase()), 'warning');
           if (qtyInp) qtyInp.focus();
           hasError = true;
           return;
@@ -418,6 +466,7 @@
 
         const expVal = expInp ? expInp.value.trim() : '';
         if (!expVal) {
+          expInp?.classList.add('is-invalid');
           JfnERP.toast(I18N.expReq, 'warning');
           if (expInp) expInp.focus();
           hasError = true;
@@ -426,6 +475,7 @@
 
         const locId = locSel ? Number(locSel.value || 0) : 0;
         if (locId <= 0) {
+          locSel?.classList.add('is-invalid');
           JfnERP.toast(I18N.locReq, 'warning');
           if (locSel) locSel.focus();
           hasError = true;
@@ -438,7 +488,7 @@
 
         itemsPayload.push({
           sales_return_item_id: sriId,
-          qty_received: qtyVal.toFixed(4),
+          qty_received: isDiscrete ? String(Math.round(qtyVal)) : qtyVal.toFixed(4),
           location_id: locId,
           source_batch_id: srcBatchId,
           expired_date: expVal,
@@ -467,9 +517,10 @@
             sales_return_id: Number(config.salesReturnId),
             warehouse_code: 'WH-DEFECT',
             receipt_date: receiptDate,
-            notes: notesInp ? notesInp.value.trim() : '',
+            notes: notesVal,
             items: itemsPayload,
           },
+          form,
         });
 
         JfnERP.toast(res.message || I18N.postedSuccess, 'success');

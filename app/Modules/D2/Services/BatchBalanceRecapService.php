@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\D2\Services;
 
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D2\Support\D2ValidationHelper;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use DateTimeImmutable;
@@ -79,11 +80,8 @@ class BatchBalanceRecapService
         $rawWarehouse = strtoupper(trim((string) ($filter['warehouse_code'] ?? '')));
         $warehouseCode = ($rawWarehouse === '' || $rawWarehouse === 'ALL') ? '' : $rawWarehouse;
         if ($warehouseCode !== '' && ! in_array($warehouseCode, self::VALID_WAREHOUSE_CODES, true)) {
-            throw DomainValidationException::badRequest(
-                'VAL-002',
-                'Parameter warehouse_code tidak valid.',
-                ['warehouse_code' => ['Nilai warehouse_code harus WH-RM, WH-PROD, WH-FG, atau WH-DEFECT.']]
-            );
+            $msg = D2ValidationHelper::msg('param_warehouse_invalid', [], 'Parameter kode gudang tidak valid. Pilih WH-RM, WH-PROD, WH-FG, atau WH-DEFECT.');
+            throw DomainValidationException::badRequest('VAL-002', $msg, ['warehouse_code' => [$msg]]);
         }
 
         $search = trim((string) ($filter['search'] ?? $filter['q'] ?? ''));
@@ -91,21 +89,15 @@ class BatchBalanceRecapService
         $rawAgeStatus = strtoupper(str_replace('-', '_', trim((string) ($filter['age_status'] ?? ''))));
         $ageStatus    = ($rawAgeStatus === '' || $rawAgeStatus === 'ALL') ? '' : $rawAgeStatus;
         if ($ageStatus !== '' && ! in_array($ageStatus, self::VALID_AGE_STATUSES, true)) {
-            throw DomainValidationException::badRequest(
-                'VAL-002',
-                'Parameter age_status tidak valid.',
-                ['age_status' => ['Nilai age_status harus AKTIF, NEAR_EXPIRY, atau EXPIRED.']]
-            );
+            $msg = D2ValidationHelper::msg('param_age_status_invalid', [], 'Parameter status umur tidak valid. Pilih AKTIF, NEAR_EXPIRY, atau EXPIRED.');
+            throw DomainValidationException::badRequest('VAL-002', $msg, ['age_status' => [$msg]]);
         }
 
         $rawDisposition    = strtoupper(trim((string) ($filter['reject_disposition'] ?? '')));
         $rejectDisposition = ($rawDisposition === '' || $rawDisposition === 'ALL') ? '' : $rawDisposition;
         if ($rejectDisposition !== '' && ! in_array($rejectDisposition, self::VALID_DISPOSITIONS, true)) {
-            throw DomainValidationException::badRequest(
-                'VAL-002',
-                'Parameter reject_disposition tidak valid.',
-                ['reject_disposition' => ['Nilai reject_disposition harus NONE atau SIAP_JUAL_REJECT.']]
-            );
+            $msg = D2ValidationHelper::msg('param_disposition_invalid', [], 'Parameter disposisi reject tidak valid. Pilih NONE atau SIAP_JUAL_REJECT.');
+            throw DomainValidationException::badRequest('VAL-002', $msg, ['reject_disposition' => [$msg]]);
         }
 
         $nonWarehouseWhere  = ["i.item_type <> 'JASA'"];
