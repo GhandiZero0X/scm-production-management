@@ -232,21 +232,6 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
       </div>
     </div>
 
-    <?php if (($selectedWo['wo_type'] ?? '') === 'L3'): ?>
-    <fieldset <?= $formLocked ? 'disabled' : '' ?>>
-    <div class="row g-3 mb-2">
-      <div class="col-6 col-md-3">
-        <label class="form-label jfn-label" for="input-sample-min"><?= esc(lang('QualityLogistics.line_inspections.label_sample_min')) ?> <span class="text-danger fw-bold">*</span></label>
-        <input id="input-sample-min" type="number" min="0.1" step="0.1" required class="form-control" data-net-weight="<?= esc((string) ((float) ($selectedWo['net_weight_grams'] ?? 100) > 0 ? (float) ($selectedWo['net_weight_grams'] ?? 100) : 100), 'attr') ?>" placeholder="<?= esc(lang('QualityLogistics.line_inspections.ph_sample_min', ['weight' => number_format((float) ($selectedWo['net_weight_grams'] ?? 100), 0, ',', '.')]), 'attr') ?>">
-      </div>
-      <div class="col-6 col-md-3">
-        <label class="form-label jfn-label" for="input-sample-avg"><?= esc(lang('QualityLogistics.line_inspections.label_sample_avg')) ?> <span class="text-danger fw-bold">*</span></label>
-        <input id="input-sample-avg" type="number" min="0.1" step="0.1" required class="form-control">
-      </div>
-    </div>
-    <div id="sample-weight-hint" class="jfn-caption mb-3"><?= esc(lang('QualityLogistics.line_inspections.sample_weight_req_hint')) ?></div>
-    </fieldset>
-    <?php endif; ?>
     <div>
       <label for="input-qc-notes" class="form-label jfn-label">
         <?= esc(lang('QualityLogistics.line_inspections.label_qc_notes')) ?> <span id="notes-required-star" class="text-danger fw-semibold" hidden>*</span>
@@ -309,11 +294,6 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
         <div class="qci-confirm-block">
           <div class="jfn-kv-label mb-2"><?= esc(lang('QualityLogistics.line_inspections.modal_confirm_params')) ?></div>
           <div id="confirm-params-list" class="d-flex flex-column gap-1"></div>
-        </div>
-
-        <div class="qci-confirm-block" id="confirm-sample-block" hidden>
-          <div class="jfn-kv-label text-uppercase mb-1"><?= esc(lang('QualityLogistics.line_inspections.modal_confirm_sample_weight')) ?></div>
-          <div id="confirm-sample-text" class="jfn-mono small fw-semibold">-</div>
         </div>
 
         <div class="qci-confirm-block" id="confirm-qc-block" hidden>
@@ -389,5 +369,5 @@ window.QCI_FORM_I18N = <?= json_encode([
     'nextQciNumber'    => $nextQciNumber,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>
 </script>
-<script src="<?= base_url('assets/js/qc-line-inspection-form.js') ?>"></script>
+<script src="<?= base_url('assets/js/qc-line-inspection-form.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/qc-line-inspection-form.js') ?: '1') ?>"></script>
 <?= $this->endSection() ?>

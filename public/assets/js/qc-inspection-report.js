@@ -293,7 +293,7 @@
     if (state.pendingProResults.length === 0) {
       pendingProTableBody.innerHTML = `
         <tr>
-          <td colspan="7" class="text-center py-3 text-muted">
+          <td colspan="8" class="text-center py-3 text-muted">
             ${escapeHtml(t('pendingProEmpty', 'Tidak ada Hasil PRO berstatus Pending QC saat ini.'))}
           </td>
         </tr>
@@ -304,29 +304,30 @@
     pendingProTableBody.innerHTML = state.pendingProResults
       .map((pr) => {
         const woQcBadge = pr.wo_qc_number
-          ? `<div class="fw-semibold text-dark font-monospace">${escapeHtml(pr.wo_qc_number)}</div>
+          ? `<div class="fw-semibold text-dark font-monospace small">${escapeHtml(pr.wo_qc_number)}</div>
              <div class="text-muted small">${escapeHtml(pr.wo_qc_inspection_number || '-')} · ${escapeHtml(pr.wo_qc_result_status || 'LULUS')}</div>`
           : '<span class="text-muted small">-</span>';
 
         const batchHtml = pr.batch_number
-          ? `<span class="jfn-doc-pill jfn-doc-batch">${escapeHtml(pr.batch_number)}</span>`
+          ? `<span class="jfn-mono small fw-semibold">${escapeHtml(pr.batch_number)}</span>`
           : '<span class="text-muted small">-</span>';
         const expHtml = pr.expired_date
-          ? `<div class="mt-1"><span class="jfn-chip jfn-chip-blue jfn-mono"><i class="bi bi-lock-fill me-1"></i>${escapeHtml(formatDateOnly(pr.expired_date))}</span></div>`
-          : '';
+          ? `<span class="jfn-mono small">${escapeHtml(formatDateOnly(pr.expired_date))}</span>`
+          : '<span class="text-muted small">-</span>';
 
         return `
           <tr class="ir-pending-pro-row" data-select-pro-id="${pr.id}" style="cursor:pointer;">
-            <td><span class="jfn-doc-pill">${escapeHtml(pr.pro_number)}</span></td>
+            <td class="jfn-nowrap"><span class="jfn-doc-pill">${escapeHtml(pr.pro_number)}</span></td>
             <td>${woQcBadge}</td>
             <td>
               <div class="fw-semibold text-dark">${escapeHtml(pr.item_name)}</div>
               <div class="text-muted small">${escapeHtml(pr.item_code || '-')}</div>
             </td>
-            <td class="jfn-nowrap">${batchHtml}${expHtml}</td>
-            <td class="text-end fw-bold">${formatNumber(pr.qty_produced, 0)} ${escapeHtml(t('unitPack', 'pack'))}</td>
-            <td><span class="jfn-chip-warning">${escapeHtml(pr.status || 'Pending QC')}</span></td>
-            <td class="text-end">
+            <td class="jfn-nowrap">${batchHtml}</td>
+            <td class="jfn-nowrap">${expHtml}</td>
+            <td class="text-end fw-bold jfn-nowrap">${formatNumber(pr.qty_produced, 0)} <span class="text-muted fw-normal small">${escapeHtml(t('unitPack', 'pack'))}</span></td>
+            <td class="jfn-nowrap"><span class="jfn-chip-warning">${escapeHtml(pr.status || 'Pending QC')}</span></td>
+            <td class="text-end jfn-nowrap">
               <button type="button" class="btn-jfn-primary btn-sm" data-start-ir="${pr.id}">${escapeHtml(t('btnInputIr', 'Input IR'))}</button>
             </td>
           </tr>
@@ -379,10 +380,10 @@
     const shelfMonths = pro.shelf_life_months_snapshot || 6;
     if (proSummaryBatch) proSummaryBatch.textContent = batchText;
     if (proSummaryExpiry) {
-      proSummaryExpiry.innerHTML = `<i class="bi bi-lock-fill me-1"></i>${escapeHtml(expFormatted)}`;
+      proSummaryExpiry.textContent = expFormatted;
     }
     if (proSummaryExpirySource) {
-      proSummaryExpirySource.textContent = `${t('expiryLockedBadge', 'Terkunci dari Produksi')} · ${t('expirySourceMeta', 'WO L3 + {months} bulan', { months: shelfMonths })}`;
+      proSummaryExpirySource.textContent = '';
     }
     if (labelVerifyCallout) labelVerifyCallout.hidden = false;
     if (verifyBatchEl) verifyBatchEl.textContent = `${t('lblProdBatch', 'Batch Produksi')}: ${batchText}`;
@@ -678,7 +679,7 @@
     if (holdTargetProText) holdTargetProText.textContent = `${ir.pro_number} · ${ir.item_name}`;
     if (holdTargetBatchExp) {
       const bHtml = ir.batch_number ? `<span class="jfn-doc-pill jfn-doc-batch">${escapeHtml(ir.batch_number)}</span>` : '';
-      const eHtml = ir.expired_date ? `<span class="jfn-chip jfn-chip-blue jfn-mono"><i class="bi bi-lock-fill me-1"></i>${escapeHtml(t('lblOfficialExpiry', 'Kedaluwarsa'))}: ${escapeHtml(formatDateOnly(ir.expired_date))}</span>` : '';
+      const eHtml = ir.expired_date ? `<span class="text-muted small jfn-mono ms-2">${escapeHtml(t('lblOfficialExpiry', 'Kedaluwarsa'))}: ${escapeHtml(formatDateOnly(ir.expired_date))}</span>` : '';
       holdTargetBatchExp.innerHTML = `${bHtml}${eHtml}`;
     }
     if (holdTargetReason) holdTargetReason.textContent = ir.hold_notes || '-';
@@ -1113,11 +1114,10 @@
         <div class="col-md-4">
           <div class="p-3 rounded border bg-light h-100">
             <div class="text-muted small">${escapeHtml(t('detailBatchExp', 'Batch & Kedaluwarsa Resmi'))}</div>
-            <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
-              <span class="jfn-doc-pill jfn-doc-batch">${escapeHtml(ir.batch_number || '-')}</span>
-              <span class="jfn-chip jfn-chip-blue jfn-mono"><i class="bi bi-lock-fill me-1"></i>${escapeHtml(formatDateOnly(ir.expired_date))}</span>
+            <div class="mt-1">
+              <div class="fw-semibold jfn-mono">${escapeHtml(ir.batch_number || '-')}</div>
+              <div class="text-muted small jfn-mono">${escapeHtml(t('lblOfficialExpiry', 'Kedaluwarsa'))}: ${escapeHtml(formatDateOnly(ir.expired_date))}</div>
             </div>
-            <div class="jfn-caption mt-1">${escapeHtml(t('expirySourceMeta', 'WO L3 + {months} bulan', { months: ir.shelf_life_months_snapshot || 6 }))}</div>
           </div>
         </div>
         <div class="col-md-4">

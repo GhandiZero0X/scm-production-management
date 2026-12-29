@@ -491,24 +491,22 @@ class QcLineInspectionService
         if ((string) $wo['wo_type'] === 'L3') {
             $rawMin = $payload['sample_weight_min_g'] ?? null;
             $rawAvg = $payload['sample_weight_avg_g'] ?? null;
-            $sampleErrors = [];
-            if ($rawMin === null || trim((string) $rawMin) === '') {
-                $sampleErrors['sample_weight_min_g'] = 'Berat sampel minimum wajib diisi untuk tahap L3.';
-            }
-            if ($rawAvg === null || trim((string) $rawAvg) === '') {
-                $sampleErrors['sample_weight_avg_g'] = 'Berat sampel rata-rata wajib diisi untuk tahap L3.';
-            }
-            if ($sampleErrors !== []) {
-                throw new QcValidationException('Berat sampel minimum dan rata-rata wajib diisi untuk inspeksi L3.', $sampleErrors);
-            }
-            $sampleMin = bcadd($parseQty($rawMin, 'sample_weight_min_g'), '0', 2);
-            $sampleAvg = bcadd($parseQty($rawAvg, 'sample_weight_avg_g'), '0', 2);
-            foreach (['sample_weight_min_g' => $sampleMin, 'sample_weight_avg_g' => $sampleAvg] as $field => $value) {
-                if (bccomp($value, '0.00', 2) <= 0) {
-                    throw new QcValidationException($field . ' harus lebih dari 0.', [$field => 'Harus lebih dari 0.']);
+            $hasMin = $rawMin !== null && trim((string) $rawMin) !== '';
+            $hasAvg = $rawAvg !== null && trim((string) $rawAvg) !== '';
+
+            if ($hasMin) {
+                $sampleMin = bcadd($parseQty($rawMin, 'sample_weight_min_g'), '0', 2);
+                if (bccomp($sampleMin, '0.00', 2) <= 0) {
+                    throw new QcValidationException('sample_weight_min_g harus lebih dari 0.', ['sample_weight_min_g' => 'Harus lebih dari 0.']);
                 }
             }
-            if (bccomp($sampleAvg, $sampleMin, 2) < 0) {
+            if ($hasAvg) {
+                $sampleAvg = bcadd($parseQty($rawAvg, 'sample_weight_avg_g'), '0', 2);
+                if (bccomp($sampleAvg, '0.00', 2) <= 0) {
+                    throw new QcValidationException('sample_weight_avg_g harus lebih dari 0.', ['sample_weight_avg_g' => 'Harus lebih dari 0.']);
+                }
+            }
+            if ($sampleMin !== null && $sampleAvg !== null && bccomp($sampleAvg, $sampleMin, 2) < 0) {
                 throw new QcValidationException('Berat sampel rata rata tidak boleh lebih kecil dari minimum.', [
                     'sample_weight_avg_g' => 'Rata rata lebih kecil dari minimum.',
                 ]);
