@@ -385,13 +385,21 @@ class ProductionContractController extends BaseController
                 ]);
             }
 
+            $recordPayload = [
+                'pro_id'          => $proId,
+                'qty_produced'    => $input['qty_produced'],
+                'variance_reason' => is_scalar($input['variance_reason'] ?? null) ? (string) $input['variance_reason'] : '',
+            ];
+            if (array_key_exists('expired_date', $input)) {
+                $recordPayload['expired_date'] = $input['expired_date'];
+            }
+            if (array_key_exists('shelf_life_months_snapshot', $input)) {
+                $recordPayload['shelf_life_months_snapshot'] = $input['shelf_life_months_snapshot'];
+            }
+
             return $this->apiCreated(
                 FinancialVisibility::sanitize(Services::proResult()->recordResult(
-                    [
-                        'pro_id'          => $proId,
-                        'qty_produced'    => $input['qty_produced'],
-                        'variance_reason' => is_scalar($input['variance_reason'] ?? null) ? (string) $input['variance_reason'] : '',
-                    ],
+                    $recordPayload,
                     $this->actor(),
                     'api',
                     $key

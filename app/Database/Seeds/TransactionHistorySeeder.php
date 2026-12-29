@@ -242,9 +242,9 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 4, 'batch_number' => 'BTH-RM-202610-004', 'item_id' => 7, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2027-10-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-10-02 08:00:00+07', 'updated_at' => '2026-10-02 08:00:00+07'],
             ['id' => 5, 'batch_number' => 'BTH-RM-202610-005', 'item_id' => 8, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2028-10-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-10-02 08:00:00+07', 'updated_at' => '2026-10-02 08:00:00+07'],
             // Oktober 2026 FG (6-8) - nomor batch diupdate ke BTH-PRO-... di seedProductionAndWorkOrders()
-            ['id' => 6, 'batch_number' => 'BTH-FG-202610-001', 'item_id' => 1, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-04-06', 'reject_disposition' => 'NONE', 'created_at' => '2026-10-06 15:00:00+07', 'updated_at' => '2026-10-06 15:00:00+07'],
-            ['id' => 7, 'batch_number' => 'BTH-FG-202610-002', 'item_id' => 2, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-04-12', 'reject_disposition' => 'NONE', 'created_at' => '2026-10-12 15:00:00+07', 'updated_at' => '2026-10-12 15:00:00+07'],
-            ['id' => 8, 'batch_number' => 'BTH-FG-202610-003', 'item_id' => 3, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-04-18', 'reject_disposition' => 'NONE', 'created_at' => '2026-10-18 15:00:00+07', 'updated_at' => '2026-10-18 15:00:00+07'],
+            ['id' => 6, 'batch_number' => 'BTH-FG-202610-001', 'item_id' => 1, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-04-04', 'reject_disposition' => 'NONE', 'created_at' => '2026-10-06 15:00:00+07', 'updated_at' => '2026-10-06 15:00:00+07'],
+            ['id' => 7, 'batch_number' => 'BTH-FG-202610-002', 'item_id' => 2, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-04-10', 'reject_disposition' => 'NONE', 'created_at' => '2026-10-12 15:00:00+07', 'updated_at' => '2026-10-12 15:00:00+07'],
+            ['id' => 8, 'batch_number' => 'BTH-FG-202610-003', 'item_id' => 3, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-04-16', 'reject_disposition' => 'NONE', 'created_at' => '2026-10-18 15:00:00+07', 'updated_at' => '2026-10-18 15:00:00+07'],
             // November 2026 RM (9-13)
             ['id' => 9, 'batch_number' => 'BTH-RM-202611-001', 'item_id' => 4, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2027-05-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-11-02 08:00:00+07', 'updated_at' => '2026-11-02 08:00:00+07'],
             ['id' => 10, 'batch_number' => 'BTH-RM-202611-002', 'item_id' => 5, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2027-11-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-11-02 08:00:00+07', 'updated_at' => '2026-11-02 08:00:00+07'],
@@ -252,9 +252,9 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 12, 'batch_number' => 'BTH-RM-202611-004', 'item_id' => 7, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2027-11-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-11-02 08:00:00+07', 'updated_at' => '2026-11-02 08:00:00+07'],
             ['id' => 13, 'batch_number' => 'BTH-RM-202611-005', 'item_id' => 8, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2028-11-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-11-02 08:00:00+07', 'updated_at' => '2026-11-02 08:00:00+07'],
             // November 2026 FG & DEFECT (14-16)
-            ['id' => 14, 'batch_number' => 'BTH-FG-202611-001', 'item_id' => 1, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-05-08', 'reject_disposition' => 'NONE', 'created_at' => '2026-11-08 15:00:00+07', 'updated_at' => '2026-11-08 15:00:00+07'],
-            ['id' => 15, 'batch_number' => 'BTH-DEF-202611-001', 'item_id' => 1, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-05-08', 'reject_disposition' => 'SIAP_JUAL_REJECT', 'created_at' => '2026-11-08 15:00:00+07', 'updated_at' => '2026-11-09 10:00:00+07'],
-            ['id' => 16, 'batch_number' => 'BTH-FG-202611-002', 'item_id' => 2, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-05-15', 'reject_disposition' => 'NONE', 'created_at' => '2026-11-15 15:00:00+07', 'updated_at' => '2026-11-15 15:00:00+07'],
+            ['id' => 14, 'batch_number' => 'BTH-FG-202611-001', 'item_id' => 1, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-05-04', 'reject_disposition' => 'NONE', 'created_at' => '2026-11-08 15:00:00+07', 'updated_at' => '2026-11-08 15:00:00+07'],
+            ['id' => 15, 'batch_number' => 'BTH-DEF-202611-001', 'item_id' => 1, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-05-04', 'reject_disposition' => 'SIAP_JUAL_REJECT', 'created_at' => '2026-11-08 15:00:00+07', 'updated_at' => '2026-11-09 10:00:00+07'],
+            ['id' => 16, 'batch_number' => 'BTH-FG-202611-002', 'item_id' => 2, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-05-13', 'reject_disposition' => 'NONE', 'created_at' => '2026-11-15 15:00:00+07', 'updated_at' => '2026-11-15 15:00:00+07'],
             // Desember 2026 RM: Near-Expiry (17: 2026-12-22) & Expired (18: 2026-12-10) & Fresh (19-21)
             ['id' => 17, 'batch_number' => 'BTH-RM-202612-001', 'item_id' => 4, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2026-12-22', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-01 08:00:00+07', 'updated_at' => '2026-12-01 08:00:00+07'],
             ['id' => 18, 'batch_number' => 'BTH-RM-202612-002', 'item_id' => 6, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2026-12-10', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-01 08:00:00+07', 'updated_at' => '2026-12-01 08:00:00+07'],
@@ -262,9 +262,9 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 20, 'batch_number' => 'BTH-RM-202612-004', 'item_id' => 7, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2027-12-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-01 08:00:00+07', 'updated_at' => '2026-12-01 08:00:00+07'],
             ['id' => 21, 'batch_number' => 'BTH-RM-202612-005', 'item_id' => 8, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2028-12-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-01 08:00:00+07', 'updated_at' => '2026-12-01 08:00:00+07'],
             // Desember 2026 FG & Return (22-24)
-            ['id' => 22, 'batch_number' => 'BTH-FG-202612-001', 'item_id' => 1, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-06-04', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-04 15:00:00+07', 'updated_at' => '2026-12-04 15:00:00+07'],
-            ['id' => 23, 'batch_number' => 'BTH-RET-202612-001', 'item_id' => 1, 'source_type' => 'RETURN_RECEIPT', 'expired_date' => '2027-06-04', 'reject_disposition' => 'SIAP_JUAL_REJECT', 'created_at' => '2026-12-06 10:00:00+07', 'updated_at' => '2026-12-06 15:00:00+07'],
-            ['id' => 24, 'batch_number' => 'BTH-FG-202612-002', 'item_id' => 1, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-06-08', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-08 15:00:00+07', 'updated_at' => '2026-12-08 15:00:00+07'],
+            ['id' => 22, 'batch_number' => 'BTH-FG-202612-001', 'item_id' => 1, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-06-03', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-04 15:00:00+07', 'updated_at' => '2026-12-04 15:00:00+07'],
+            ['id' => 23, 'batch_number' => 'BTH-RET-202612-001', 'item_id' => 1, 'source_type' => 'RETURN_RECEIPT', 'expired_date' => '2027-06-03', 'reject_disposition' => 'SIAP_JUAL_REJECT', 'created_at' => '2026-12-06 10:00:00+07', 'updated_at' => '2026-12-06 15:00:00+07'],
+            ['id' => 24, 'batch_number' => 'BTH-FG-202612-002', 'item_id' => 1, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-06-07', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-08 15:00:00+07', 'updated_at' => '2026-12-08 15:00:00+07'],
             ['id' => 25, 'batch_number' => 'BTH-QC-202612-001', 'item_id' => 12, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2028-12-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-01 08:00:00+07', 'updated_at' => '2026-12-01 08:00:00+07'],
             // Tambahan Batch QC Consumable & RM Bumbu baru (26-31)
             ['id' => 26, 'batch_number' => 'BTH-QC-202610-001', 'item_id' => 12, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2028-10-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-10-02 08:00:00+07', 'updated_at' => '2026-10-02 08:00:00+07'],
@@ -1548,18 +1548,18 @@ class TransactionHistorySeeder extends Seeder
             ]);
         }
 
-        // 3. Insert PRO Results (for PRO 1..7) memakai snapshot HPP hasil perhitungan aktual
+        // 3. Insert PRO Results (for PRO 1..7) memakai snapshot HPP hasil perhitungan aktual & expired_date terkunci dari WO L3 + 6 bulan
         $proResMeta = [
-            1 => ['800.0000', '2026-10-06 12:00:00+07'],
-            2 => ['800.0000', '2026-10-12 12:00:00+07'],
-            3 => ['400.0000', '2026-10-18 12:00:00+07'],
-            4 => ['1000.0000', '2026-11-08 12:00:00+07'],
-            5 => ['400.0000', '2026-11-15 12:00:00+07'],
-            6 => ['400.0000', '2026-12-04 12:00:00+07'],
-            7 => ['20.0000', '2026-12-08 12:00:00+07'],
+            1 => ['800.0000', '2026-10-06 12:00:00+07', 6, '2027-04-04'],
+            2 => ['800.0000', '2026-10-12 12:00:00+07', 6, '2027-04-10'],
+            3 => ['400.0000', '2026-10-18 12:00:00+07', 6, '2027-04-16'],
+            4 => ['1000.0000', '2026-11-08 12:00:00+07', 6, '2027-05-04'],
+            5 => ['400.0000', '2026-11-15 12:00:00+07', 6, '2027-05-13'],
+            6 => ['400.0000', '2026-12-04 12:00:00+07', 6, '2027-06-03'],
+            7 => ['20.0000', '2026-12-08 12:00:00+07', 6, '2027-06-07'],
         ];
         $proResRows = [];
-        foreach ($proResMeta as $proId => [$qtyProduced, $ts]) {
+        foreach ($proResMeta as $proId => [$qtyProduced, $ts, $shelfLifeMonths, $expiredDate]) {
             $pro = $this->db->table('production_orders')
                 ->select('total_hpp, hpp_per_unit')
                 ->where('id', $proId)
@@ -1567,17 +1567,19 @@ class TransactionHistorySeeder extends Seeder
                 ->getRowArray();
 
             $proResRows[] = [
-                'id'                    => $proId,
-                'pro_id'                => $proId,
-                'qty_produced'          => $qtyProduced,
-                'qty_good'              => $qtyProduced,
-                'qty_reject'            => '0.0000',
-                'qty_rework'            => '0.0000',
-                'status'                => 'Inspected',
-                'total_hpp_snapshot'    => (string) $pro['total_hpp'],
-                'hpp_per_unit_snapshot' => (string) $pro['hpp_per_unit'],
-                'created_by'            => 5,
-                'created_at'            => $ts,
+                'id'                         => $proId,
+                'pro_id'                     => $proId,
+                'qty_produced'               => $qtyProduced,
+                'qty_good'                   => $qtyProduced,
+                'qty_reject'                 => '0.0000',
+                'qty_rework'                 => '0.0000',
+                'status'                     => 'Inspected',
+                'total_hpp_snapshot'         => (string) $pro['total_hpp'],
+                'hpp_per_unit_snapshot'      => (string) $pro['hpp_per_unit'],
+                'shelf_life_months_snapshot' => $shelfLifeMonths,
+                'expired_date'               => $expiredDate,
+                'created_by'                 => 5,
+                'created_at'                 => $ts,
             ];
         }
         $this->db->table('pro_results')->insertBatch($proResRows);
@@ -1622,16 +1624,16 @@ class TransactionHistorySeeder extends Seeder
         ]);
 
         $items = [
-            [1, 1, 1, 'ACCEPTED', 1, 3, 6, 6, 800.0, '2027-04-06', 'IRR-RCV-202610-0001', '2026-10-06 15:00:00+07'],
-            [2, 2, 2, 'ACCEPTED', 2, 3, 6, 7, 800.0, '2027-04-12', 'IRR-RCV-202610-0002', '2026-10-12 15:00:00+07'],
-            [3, 3, 3, 'ACCEPTED', 3, 3, 7, 8, 400.0, '2027-04-18', 'IRR-RCV-202610-0003', '2026-10-18 15:00:00+07'],
-            [4, 4, 1, 'ACCEPTED', 4, 3, 6, 14, 640.0, '2027-05-08', 'IRR-RCV-202611-0001', '2026-11-08 15:00:00+07'],
-            [5, 4, 1, 'ACCEPTED', 5, 3, 6, 14, 280.0, '2027-05-08', 'IRR-RCV-202611-0001', '2026-11-08 15:00:00+07'],
-            [6, 4, 1, 'REJECTED', null, 4, 8, 15, 40.0, '2027-05-08', 'IRR-RCV-202611-0001', '2026-11-08 15:00:00+07'],
-            [7, 5, 1, 'ACCEPTED', 5, 3, 6, 14, 40.0, '2027-05-08', 'IRR-RCV-202611-0002', '2026-11-09 09:30:00+07'],
-            [8, 6, 2, 'ACCEPTED', 6, 3, 6, 16, 400.0, '2027-05-15', 'IRR-RCV-202611-0003', '2026-11-15 15:00:00+07'],
-            [9, 7, 1, 'ACCEPTED', 8, 3, 6, 22, 400.0, '2027-06-04', 'IRR-RCV-202612-0001', '2026-12-04 15:00:00+07'],
-            [10, 8, 1, 'ACCEPTED', 8, 3, 6, 24, 20.0, '2027-06-08', 'IRR-RCV-202612-0002', '2026-12-08 15:00:00+07'],
+            [1, 1, 1, 'ACCEPTED', 1, 3, 6, 6, 800.0, '2027-04-04', 'IRR-RCV-202610-0001', '2026-10-06 15:00:00+07'],
+            [2, 2, 2, 'ACCEPTED', 2, 3, 6, 7, 800.0, '2027-04-10', 'IRR-RCV-202610-0002', '2026-10-12 15:00:00+07'],
+            [3, 3, 3, 'ACCEPTED', 3, 3, 7, 8, 400.0, '2027-04-16', 'IRR-RCV-202610-0003', '2026-10-18 15:00:00+07'],
+            [4, 4, 1, 'ACCEPTED', 4, 3, 6, 14, 640.0, '2027-05-04', 'IRR-RCV-202611-0001', '2026-11-08 15:00:00+07'],
+            [5, 4, 1, 'ACCEPTED', 5, 3, 6, 14, 280.0, '2027-05-04', 'IRR-RCV-202611-0001', '2026-11-08 15:00:00+07'],
+            [6, 4, 1, 'REJECTED', null, 4, 8, 15, 40.0, '2027-05-04', 'IRR-RCV-202611-0001', '2026-11-08 15:00:00+07'],
+            [7, 5, 1, 'ACCEPTED', 5, 3, 6, 14, 40.0, '2027-05-04', 'IRR-RCV-202611-0002', '2026-11-09 09:30:00+07'],
+            [8, 6, 2, 'ACCEPTED', 6, 3, 6, 16, 400.0, '2027-05-13', 'IRR-RCV-202611-0003', '2026-11-15 15:00:00+07'],
+            [9, 7, 1, 'ACCEPTED', 8, 3, 6, 22, 400.0, '2027-06-03', 'IRR-RCV-202612-0001', '2026-12-04 15:00:00+07'],
+            [10, 8, 1, 'ACCEPTED', 8, 3, 6, 24, 20.0, '2027-06-07', 'IRR-RCV-202612-0002', '2026-12-08 15:00:00+07'],
         ];
 
         $rows = [];
@@ -1729,7 +1731,7 @@ class TransactionHistorySeeder extends Seeder
         ]);
 
         $this->db->table('return_receipt_items')->insertBatch([
-            ['id' => 1, 'return_receipt_id' => 1, 'sales_return_item_id' => 1, 'item_id' => 1, 'location_id' => 8, 'source_batch_id' => 22, 'batch_id' => 23, 'qty_received' => '20.0000', 'expired_date' => '2027-06-04'],
+            ['id' => 1, 'return_receipt_id' => 1, 'sales_return_item_id' => 1, 'item_id' => 1, 'location_id' => 8, 'source_batch_id' => 22, 'batch_id' => 23, 'qty_received' => '20.0000', 'expired_date' => '2027-06-03'],
         ]);
 
         $this->addStockLedger('IN', 1, 4, 8, 23, null, 20.0, 'RETURN_RECEIPT', 1, 'RR-202612-0001', 'Retur defect ke WH-DEFECT', 6, '2026-12-06 10:00:00+07');

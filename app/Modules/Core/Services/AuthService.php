@@ -172,7 +172,7 @@ class AuthService
         if ($identity === '' || $password === '' || strlen($identity) > 120) {
             throw DomainValidationException::unprocessable(
                 'VAL-005',
-                'Username dan kata sandi wajib diisi.'
+                lang('Auth.errors.credentials_required')
             );
         }
 
@@ -200,7 +200,7 @@ class AuthService
 
             throw DomainValidationException::unauthorized(
                 'VAL-006',
-                'Username atau kata sandi salah.'
+                lang('Auth.errors.invalid_credentials')
             );
         }
 
@@ -218,7 +218,7 @@ class AuthService
 
             throw DomainValidationException::unauthorized(
                 'VAL-007c',
-                'Akun terkunci sementara karena terlalu banyak percobaan gagal. Coba lagi nanti atau hubungi Admin Master Data.'
+                lang('Auth.errors.account_locked')
             );
         }
 
@@ -256,7 +256,7 @@ class AuthService
 
             throw DomainValidationException::unauthorized(
                 'VAL-006',
-                'Username atau kata sandi salah.'
+                lang('Auth.errors.invalid_credentials')
             );
         }
 
@@ -292,7 +292,7 @@ class AuthService
         if (preg_match('/^\d{6}$/', $pin) !== 1 || $pin !== $pinConfirmation) {
             throw DomainValidationException::unprocessable(
                 'VAL-007b',
-                'PIN wajib berupa 6 digit angka dan konfirmasi PIN harus sesuai.'
+                lang('Auth.errors.pin_format_mismatch')
             );
         }
 
@@ -304,14 +304,14 @@ class AuthService
             if ($user === null || ! $this->isUserActive($user)) {
                 throw DomainValidationException::unauthorized(
                     'VAL-009',
-                    'Sesi verifikasi berakhir. Silakan masuk kembali.'
+                    lang('Auth.errors.verify_session_expired')
                 );
             }
 
             if (! $this->needsFirstLoginPinSetup($user)) {
                 throw DomainValidationException::forbidden(
                     'VAL-003',
-                    'Akun ini sudah menyelesaikan pengaturan PIN awal.'
+                    lang('Auth.errors.pin_already_configured')
                 );
             }
 
@@ -397,7 +397,7 @@ class AuthService
         if (! in_array($method, ['pin', 'recovery', 'otp', 'email_otp', 'totp'], true)) {
             throw DomainValidationException::unprocessable(
                 'VAL-007',
-                'Metode verifikasi tidak valid.'
+                lang('Auth.errors.invalid_method')
             );
         }
 
@@ -454,7 +454,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unauthorized(
                         'VAL-009',
-                        'Sesi verifikasi berakhir. Silakan masuk kembali.'
+                        lang('Auth.errors.verify_session_expired')
                     ),
                 ];
             }
@@ -479,7 +479,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::forbidden(
                         'VAL-014',
-                        'Fitur Kode Pemulihan hanya tersedia untuk peran Admin Master Data.'
+                        lang('Auth.errors.recovery_admin_only')
                     ),
                 ];
             }
@@ -500,7 +500,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unauthorized(
                         'VAL-007c',
-                        'Akun terkunci sementara karena terlalu banyak percobaan gagal. Coba lagi nanti atau hubungi Admin Master Data.'
+                        lang('Auth.errors.account_locked')
                     ),
                 ];
             }
@@ -566,11 +566,11 @@ class AuthService
                 $exception = $method === 'pin'
                     ? DomainValidationException::unprocessable(
                         'VAL-007',
-                        'PIN tidak valid. Silakan coba kembali.'
+                        lang('Auth.errors.pin_invalid')
                     )
                     : DomainValidationException::unprocessable(
                         'VAL-008',
-                        'Recovery code tidak valid atau sudah digunakan.'
+                        lang('Auth.errors.recovery_invalid')
                     );
 
                 return [
@@ -631,7 +631,7 @@ class AuthService
         if ($user === null) {
             throw DomainValidationException::unauthorized(
                 'VAL-009',
-                'Sesi verifikasi berakhir. Silakan masuk kembali.'
+                lang('Auth.errors.verify_session_expired')
             );
         }
 
@@ -804,7 +804,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unauthorized(
                         'VAL-009',
-                        'Sesi pengguna tidak valid. Silakan masuk kembali.'
+                        lang('Auth.errors.session_invalid')
                     ),
                 ];
             }
@@ -829,7 +829,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::forbidden(
                         'VAL-014',
-                        'Fitur Kode Pemulihan hanya tersedia untuk peran Admin Master Data.'
+                        lang('Auth.errors.recovery_admin_only')
                     ),
                 ];
             }
@@ -913,7 +913,7 @@ class AuthService
 
         throw DomainValidationException::unauthorized(
             'VAL-009',
-            'Sesi masuk Anda telah mencapai batas maksimal 1 hari. Silakan masuk kembali.'
+            lang('Auth.errors.session_max_24h')
         );
     }
 
@@ -970,7 +970,7 @@ class AuthService
         if (preg_match('/^\d{6}$/', $pin) !== 1) {
             throw DomainValidationException::unprocessable(
                 'VAL-007b',
-                'PIN wajib terdiri dari 6 digit angka.'
+                lang('Auth.errors.pin_6_digits_only')
             );
         }
 
@@ -983,7 +983,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unauthorized(
                         'VAL-009',
-                        'Akun tidak aktif atau sesi tidak valid. Silakan masuk kembali.'
+                        lang('Auth.errors.session_inactive_account')
                     ),
                 ];
             }
@@ -1006,7 +1006,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unauthorized(
                         'VAL-007c',
-                        'Akun terkunci sementara karena terlalu banyak percobaan gagal. Coba lagi nanti atau hubungi Admin Master Data.'
+                        lang('Auth.errors.account_locked')
                     ),
                 ];
             }
@@ -1017,7 +1017,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unauthorized(
                         'VAL-009',
-                        'PIN 6 digit belum diatur pada akun Anda. Silakan keluar dan masuk kembali.'
+                        lang('Auth.errors.pin_not_configured')
                     ),
                 ];
             }
@@ -1066,7 +1066,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unprocessable(
                         'VAL-007',
-                        "PIN salah. Sisa percobaan: {$remaining}."
+                        lang('Auth.errors.pin_wrong_remaining', ['remaining' => $remaining])
                     ),
                 ];
             }
@@ -1131,7 +1131,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unauthorized(
                         'VAL-009',
-                        'Sesi pengguna tidak valid. Silakan masuk kembali.'
+                        lang('Auth.errors.session_invalid')
                     ),
                 ];
             }
@@ -1163,7 +1163,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unprocessable(
                         'VAL-006',
-                        'PIN saat ini tidak sesuai.'
+                        lang('Auth.errors.pin_current_mismatch')
                     ),
                 ];
             }
@@ -1173,7 +1173,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unprocessable(
                         'VAL-007b',
-                        'PIN baru wajib berupa 6 digit angka dan konfirmasi PIN harus sesuai.'
+                        lang('Auth.errors.pin_format_mismatch')
                     ),
                 ];
             }
@@ -1183,7 +1183,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unprocessable(
                         'VAL-007b',
-                        'PIN baru tidak boleh sama dengan PIN saat ini.'
+                        lang('Auth.errors.pin_same_as_current')
                     ),
                 ];
             }
@@ -1249,7 +1249,7 @@ class AuthService
             if ($user === null || ! $this->isUserActive($user)) {
                 throw DomainValidationException::unauthorized(
                     'VAL-009',
-                    'Sesi pengguna tidak valid. Silakan masuk kembali.'
+                    lang('Auth.errors.session_invalid')
                 );
             }
 
@@ -1461,7 +1461,7 @@ class AuthService
         if ($userId <= 0 || $stage !== $expectedStage || $expiresAt <= $nowTs) {
             throw DomainValidationException::unauthorized(
                 'VAL-009',
-                'Sesi verifikasi berakhir. Silakan masuk kembali.'
+                lang('Auth.errors.verify_session_expired')
             );
         }
 

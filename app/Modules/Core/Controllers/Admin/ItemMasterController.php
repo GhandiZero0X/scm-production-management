@@ -79,6 +79,7 @@ class ItemMasterController extends BaseController
 
     public function store()
     {
+        $itemType = strtoupper(trim((string) $this->request->getPost('item_type')));
         $rules = [
             'item_type' => 'required|in_list[FG,RM,JASA,QC_CONSUMABLE]',
             'name'      => 'required|max_length[150]',
@@ -90,6 +91,14 @@ class ItemMasterController extends BaseController
             'name'      => ['required' => lang('Admin.items.val_name_req')],
             'unit_id'   => ['required' => lang('Admin.items.val_unit_req'), 'is_not_unique' => lang('Admin.items.val_unit_req')],
         ];
+
+        if ($itemType === 'FG') {
+            $rules['shelf_life_months']    = 'required|is_natural_no_zero';
+            $messages['shelf_life_months'] = [
+                'required'           => lang('Admin.items.val_shelf_life_req'),
+                'is_natural_no_zero' => lang('Admin.items.val_shelf_life_invalid'),
+            ];
+        }
 
         if (! $this->validate($rules, $messages)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
@@ -130,6 +139,7 @@ class ItemMasterController extends BaseController
 
     public function update(int $id)
     {
+        $itemType = strtoupper(trim((string) $this->request->getPost('item_type')));
         $rules = [
             'item_type' => 'required|in_list[FG,RM,JASA,QC_CONSUMABLE]',
             'name'      => 'required|max_length[150]',
@@ -141,6 +151,14 @@ class ItemMasterController extends BaseController
             'name'      => ['required' => lang('Admin.items.val_name_req')],
             'unit_id'   => ['required' => lang('Admin.items.val_unit_req'), 'is_not_unique' => lang('Admin.items.val_unit_req')],
         ];
+
+        if ($itemType === 'FG') {
+            $rules['shelf_life_months']    = 'required|is_natural_no_zero';
+            $messages['shelf_life_months'] = [
+                'required'           => lang('Admin.items.val_shelf_life_req'),
+                'is_natural_no_zero' => lang('Admin.items.val_shelf_life_invalid'),
+            ];
+        }
 
         if (! $this->validate($rules, $messages)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());

@@ -15,12 +15,11 @@ use Throwable;
 class ItemSellingPriceService
 {
     /**
-     * SRS Tabel 2.3 (UC-03): admin_master CRUD, sales..logistics R, manajemen -.
+     * Dikelola oleh manager_sales (admin_master tidak memiliki akses harga/diskon).
      *
      * @var list<string>
      */
     public const READ_ROLES = [
-        'admin_master',
         'sales',
         'manager_sales',
         'ppic_manager',
@@ -33,7 +32,7 @@ class ItemSellingPriceService
     /**
      * @var list<string>
      */
-    public const WRITE_ROLES = ['admin_master'];
+    public const WRITE_ROLES = ['manager_sales'];
 
     private ItemSellingPriceRepositoryInterface $repo;
     private HppEstimateServiceInterface $hppEstimate;

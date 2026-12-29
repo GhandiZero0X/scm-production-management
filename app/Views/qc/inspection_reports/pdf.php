@@ -101,6 +101,12 @@ $logoDataUri = $logoDataUri ?? '';
             <td>
               <div class="mono"><strong><?= esc((string) ($r['pro_number'] ?? '-')) ?></strong></div>
               <div class="muted"><?= esc((string) ($r['item_name'] ?? '-')) ?></div>
+              <?php if (! empty($r['batch_number']) || ! empty($r['expired_date'])): ?>
+                <div class="muted mono">
+                  <?= ! empty($r['batch_number']) ? esc((string) $r['batch_number']) : '-' ?>
+                  <?= ! empty($r['expired_date']) ? ' · Exp: ' . esc(date('d/m/Y', strtotime((string) $r['expired_date']))) : '' ?>
+                </div>
+              <?php endif; ?>
             </td>
             <td>
               <?php if (! empty($r['parameters'])) : ?>

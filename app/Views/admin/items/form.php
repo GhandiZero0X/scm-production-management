@@ -22,6 +22,7 @@ $oldType = (string) old('item_type', $item['item_type'] ?? 'FG');
 $oldCode = (string) old('code', $item['code'] ?? ($nextCodes[$oldType] ?? 'FG-0001'));
 $oldName = (string) old('name', $item['name'] ?? '');
 $oldUnit = (string) old('unit_id', (string) ($item['unit_id'] ?? ''));
+$oldShelfLife = (string) old('shelf_life_months', isset($item['shelf_life_months']) && $item['shelf_life_months'] !== null ? (string) $item['shelf_life_months'] : ($oldType === 'FG' ? '6' : ''));
 $oldActRaw = old('is_active') !== null ? old('is_active') : ($item['is_active'] ?? true);
 $oldAct    = is_bool($oldActRaw)
     ? $oldActRaw
@@ -95,6 +96,18 @@ $oldAct    = is_bool($oldActRaw)
                 </select>
                 <div class="form-text"><?= esc(lang('Admin.items.base_unit_hint')) ?></div>
             </div>
+            <div class="col-md-6 <?= $oldType === 'FG' ? '' : 'd-none' ?>" id="fgShelfLifeGroup">
+                <label for="shelf_life_months" class="form-label jfn-label"><?= esc(lang('Admin.items.label_shelf_life')) ?> <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <input type="number" id="shelf_life_months" name="shelf_life_months"
+                        class="form-control <?= isset($errors['shelf_life_months']) ? 'is-invalid' : '' ?>"
+                        value="<?= esc($oldType === 'FG' ? ($oldShelfLife !== '' ? $oldShelfLife : '6') : '') ?>"
+                        min="1" max="120" step="1"
+                        <?= $oldType === 'FG' ? 'required' : 'disabled' ?>>
+                    <span class="input-group-text"><?= esc(lang('Admin.items.shelf_life_unit_suffix')) ?></span>
+                </div>
+                <div class="form-text"><?= esc(lang('Admin.items.shelf_life_hint')) ?></div>
+            </div>
             <div class="col-12">
                 <input type="hidden" name="is_active" value="0">
                 <div class="p-3 jfn-switch-box d-flex align-items-center justify-content-between">
@@ -123,25 +136,44 @@ $oldAct    = is_bool($oldActRaw)
 
 <?php $this->endSection(); ?>
 
-<?php if (! $isEdit): ?>
-    <?php $this->section('scripts'); ?>
-    <script>
-        (function() {
-            const nextCodes = <?= json_encode($nextCodes) ?>;
-            const typeSelect = document.getElementById('item_type');
-            const codeInput = document.getElementById('code');
-            let userEditedCode = false;
+<?php $this->section('scripts'); ?>
+<script>
+    (function() {
+        const isEdit = <?= json_encode($isEdit) ?>;
+        const nextCodes = <?= json_encode($nextCodes) ?>;
+        const typeSelect = document.getElementById('item_type');
+        const codeInput = document.getElementById('code');
+        const shelfGroup = document.getElementById('fgShelfLifeGroup');
+        const shelfInput = document.getElementById('shelf_life_months');
+        let userEditedCode = false;
 
+        if (!isEdit && codeInput) {
             codeInput.addEventListener('input', () => {
                 userEditedCode = codeInput.value.trim() !== '';
             });
+        }
 
-            typeSelect.addEventListener('change', () => {
-                if (!userEditedCode && nextCodes[typeSelect.value]) {
-                    codeInput.value = nextCodes[typeSelect.value];
+        function syncFgFields() {
+            const isFg = typeSelect && typeSelect.value === 'FG';
+            if (shelfGroup) {
+                shelfGroup.classList.toggle('d-none', !isFg);
+            }
+            if (shelfInput) {
+                shelfInput.disabled = !isFg;
+                shelfInput.required = isFg;
+                if (isFg && shelfInput.value.trim() === '') {
+                    shelfInput.value = '6';
                 }
-            });
-        })();
-    </script>
-    <?php $this->endSection(); ?>
-<?php endif; ?>
+            }
+            if (!isEdit && !userEditedCode && codeInput && typeSelect && nextCodes[typeSelect.value]) {
+                codeInput.value = nextCodes[typeSelect.value];
+            }
+        }
+
+        if (typeSelect) {
+            typeSelect.addEventListener('change', syncFgFields);
+        }
+        syncFgFields();
+    })();
+</script>
+<?php $this->endSection(); ?>

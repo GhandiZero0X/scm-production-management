@@ -65,8 +65,9 @@ class PgProResultRepository implements ProResultRepositoryInterface
                    po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
                    COALESCE((SELECT wo.execution_notes FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3'), '') AS l3_execution_notes,
+                   (SELECT wo.completed_at FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3') AS l3_completed_at,
                    COALESCE((SELECT STRING_AGG(DISTINCT so.so_number, ', ' ORDER BY so.so_number) FROM pro_so_allocations psa INNER JOIN sales_orders so ON so.id = psa.sales_order_id WHERE psa.pro_id = po.id), '') AS so_numbers,
-                   i.code AS item_code, i.name AS item_name, i.net_weight_grams, un.code AS unit_code,
+                   i.code AS item_code, i.name AS item_name, i.net_weight_grams, i.shelf_life_months, un.code AS unit_code,
                    u.full_name AS created_by_name
             FROM pro_results pr
             INNER JOIN production_orders po ON po.id = pr.pro_id
@@ -106,10 +107,11 @@ class PgProResultRepository implements ProResultRepositoryInterface
                    COALESCE((SELECT wo.qty_output FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3'), po.qty_target) AS qty_good,
                    0 AS qty_reject,
                    COALESCE((SELECT wo.execution_notes FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3'), '') AS variance_reason,
+                   (SELECT wo.completed_at FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3') AS l3_completed_at,
                    po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
                    po.total_hpp, po.hpp_per_unit,
-                   i.code AS item_code, i.name AS item_name, un.code AS unit_code
+                   i.code AS item_code, i.name AS item_name, i.shelf_life_months, un.code AS unit_code
             FROM production_orders po
             INNER JOIN items i ON i.id = po.item_fg_id
             INNER JOIN units un ON un.id = i.unit_id
@@ -133,8 +135,9 @@ class PgProResultRepository implements ProResultRepositoryInterface
                    po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
                    COALESCE((SELECT wo.execution_notes FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3'), '') AS l3_execution_notes,
+                   (SELECT wo.completed_at FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3') AS l3_completed_at,
                    COALESCE((SELECT STRING_AGG(DISTINCT so.so_number, ', ' ORDER BY so.so_number) FROM pro_so_allocations psa INNER JOIN sales_orders so ON so.id = psa.sales_order_id WHERE psa.pro_id = po.id), '') AS so_numbers,
-                   i.code AS item_code, i.name AS item_name, i.net_weight_grams, un.code AS unit_code,
+                   i.code AS item_code, i.name AS item_name, i.net_weight_grams, i.shelf_life_months, un.code AS unit_code,
                    u.full_name AS created_by_name
             FROM pro_results pr
             INNER JOIN production_orders po ON po.id = pr.pro_id
@@ -152,7 +155,14 @@ class PgProResultRepository implements ProResultRepositoryInterface
 
     public function lockPro(int $proId): ?array
     {
-        $row = $this->db->query('SELECT * FROM production_orders WHERE id = ? FOR UPDATE', [$proId])->getRowArray();
+        $row = $this->db->query(
+            'SELECT po.*, i.shelf_life_months
+             FROM production_orders po
+             INNER JOIN items i ON i.id = po.item_fg_id
+             WHERE po.id = ?
+             FOR UPDATE OF po',
+            [$proId]
+        )->getRowArray();
 
         return $row ?: null;
     }

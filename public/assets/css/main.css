@@ -2302,8 +2302,31 @@ button.jfn-chip:hover {
   border-radius: 3px;
 }
 .form-check-input:checked {
-  background: var(--jfn-primary-gradient);
+  background-color: var(--accent-primary);
   border-color: var(--accent-primary);
+}
+.form-switch .form-check-input {
+  width: 2.5em;
+  height: 1.35em;
+  border-radius: 999px;
+  cursor: pointer;
+  background-color: #CBD5E1;
+  border-color: #94A3B8;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23FFFFFF'/%3e%3c/svg%3e");
+  background-position: left center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  transition: background-position 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
+}
+.form-switch .form-check-input:checked {
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  background-position: right center;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23FFFFFF'/%3e%3c/svg%3e");
+}
+html[data-theme="dark"] .form-switch .form-check-input:not(:checked) {
+  background-color: #475569;
+  border-color: #64748B;
 }
 
 /* ============================================================================
@@ -2499,10 +2522,48 @@ html[data-theme="dark"] .jfn-sidebar-backdrop {
   gap: 14px;
 }
 
+.jfn-lang-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1199.98px) {
+  .jfn-lang-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 991.98px) {
   .jfn-theme-grid {
     grid-template-columns: 1fr;
   }
+}
+
+@media (max-width: 767.98px) {
+  .jfn-lang-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.jfn-lang-card__exp {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+/* Font fallback for Japanese (Kanji/Kana) UI */
+html[data-ui-locale="ja"] body,
+html[lang="ja"] body {
+  font-family: "Plus Jakarta Sans", "Noto Sans JP", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Meiryo", system-ui, -apple-system, sans-serif;
+}
+
+html[data-ui-locale="ja"] .jfn-nav-link,
+html[data-ui-locale="ja"] .jfn-chip,
+html[data-ui-locale="ja"] .btn-jfn-primary,
+html[data-ui-locale="ja"] .btn-jfn-secondary,
+html[data-ui-locale="ja"] .btn-jfn-ghost {
+  line-height: 1.4;
 }
 
 .jfn-theme-card {

@@ -13,7 +13,7 @@ use Config\Services;
 class LocaleFilter implements FilterInterface
 {
     /** @var list<string> */
-    public const SUPPORTED_LOCALES = ['default', 'id', 'en'];
+    public const SUPPORTED_LOCALES = ['default', 'id', 'en', 'ja'];
 
     public const DEFAULT_LOCALE = 'default';
     public const SESSION_KEY    = 'ui_locale';

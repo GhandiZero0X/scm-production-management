@@ -36,26 +36,39 @@ final class ReceiptsTest extends CIUnitTestCase
     {
         $h = $this->createHarness();
 
-        // VAL-087: expired_date <= receipt_date rejected
+        // VAL-087: client tampering with expired_date different from locked pro_results.expired_date
         try {
             $h['irPosting']->postIrReceipt([
                 'inspection_report_id' => 10,
                 'receipt_date'         => self::CLOCK_DATE,
-                'expired_date'         => self::CLOCK_DATE,
+                'expired_date'         => '2027-07-01',
                 'fg_locations'         => [1 => 6, 2 => 6],
                 'defect_location_id'   => 8,
-            ], 6, 'idem-tc-09-1-exp');
-            $this->fail('Expected VAL-087 when expired_date <= receipt_date');
+            ], 6, 'idem-tc-09-1-tamper');
+            $this->fail('Expected VAL-087 when client tampers with locked expired_date');
         } catch (DomainValidationException $e) {
             $this->assertSame('VAL-087', $e->getErrorCode());
             $this->assertSame(422, $e->getHttpStatus());
         }
 
-        // Valid IR #10: Accepted=900, Hold=50, Rejected=50
+        // VAL-087: official pro_results.expired_date <= receipt_date rejected
+        try {
+            $h['irPosting']->postIrReceipt([
+                'inspection_report_id' => 10,
+                'receipt_date'         => '2027-06-15',
+                'fg_locations'         => [1 => 6, 2 => 6],
+                'defect_location_id'   => 8,
+            ], 6, 'idem-tc-09-1-exp');
+            $this->fail('Expected VAL-087 when official expired_date <= receipt_date');
+        } catch (DomainValidationException $e) {
+            $this->assertSame('VAL-087', $e->getErrorCode());
+            $this->assertSame(422, $e->getHttpStatus());
+        }
+
+        // Valid IR #10: Accepted=900, Hold=50, Rejected=50 (official expired_date locked from pro_results)
         $res = $h['irPosting']->postIrReceipt([
             'inspection_report_id' => 10,
             'receipt_date'         => self::CLOCK_DATE,
-            'expired_date'         => '2027-06-15',
             'fg_locations'         => [1 => 6, 2 => 6],
             'defect_location_id'   => 8,
         ], 6, 'idem-tc-09-1-ok');
@@ -63,6 +76,10 @@ final class ReceiptsTest extends CIUnitTestCase
         $this->assertSame('IRR-RCV-202612-0001', $res['ir_receipt_number']);
         $this->assertSame('900.0000', $res['qty_accepted_posted']);
         $this->assertSame('50.0000', $res['qty_rejected_posted']);
+        $this->assertSame('2027-06-15', $res['expired_date']);
+        foreach ($h['db']->irReceiptItems as $ri) {
+            $this->assertSame('2027-06-15', $ri['expired_date']);
+        }
 
         // Total stock ledger IN = 950 (50 Hold is NEVER posted)
         $sumIn = '0.0000';
@@ -591,7 +608,7 @@ final class ReceiptsFeatureDb extends AbstractFakeDbConnection
 
     /** @var array<int, array<string, mixed>> */
     public array $inspectionReports = [
-        10 => ['id' => 10, 'ir_number' => 'IR-202612-0010', 'pro_result_id' => 10, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0010', 'item_fg_id' => 1, 'qty_accepted' => '900.0000', 'qty_hold' => '50.0000', 'qty_rejected' => '50.0000'],
+        10 => ['id' => 10, 'ir_number' => 'IR-202612-0010', 'pro_result_id' => 10, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0010', 'batch_number' => 'BTH-PRO-202612-0010', 'item_fg_id' => 1, 'pro_expired_date' => '2027-06-15', 'shelf_life_months_snapshot' => 6, 'qty_accepted' => '900.0000', 'qty_hold' => '50.0000', 'qty_rejected' => '50.0000'],
     ];
 
     /** @var array<int, array<string, mixed>> */

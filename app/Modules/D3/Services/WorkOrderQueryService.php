@@ -85,7 +85,7 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
         $rows = $this->db->query(
             "SELECT wo.id, wo.pro_id, po.pro_number, po.pro_type, po.status AS pro_status,
                     po.qty_target AS pro_qty_target, po.item_fg_id, po.batch_number, po.batch_started_at,
-                    fg.code AS fg_code, fg.name AS fg_name, fg.net_weight_grams,
+                    fg.code AS fg_code, fg.name AS fg_name, fg.net_weight_grams, fg.shelf_life_months,
                     wo.wo_number, wo.wo_type, wo.level_name,
                     wo.status, wo.qc_status, wo.qty_target, wo.qty_output, wo.execution_notes,
                     wo.output_uom, wo.output_item_name, wo.created_at, wo.completed_at,
@@ -124,7 +124,7 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
         $header = $this->db->query(
             'SELECT wo.*, po.pro_number, po.pro_type, po.status AS pro_status,
                     po.qty_target AS pro_qty_target, po.item_fg_id, po.batch_number, po.batch_started_at,
-                    fg.code AS fg_code, fg.name AS fg_name, fg.net_weight_grams,
+                    fg.code AS fg_code, fg.name AS fg_name, fg.net_weight_grams, fg.shelf_life_months,
                     l3.status AS l3_status, l3.qc_status AS l3_qc_status, l3.qty_output AS l3_qty_output
              FROM work_orders wo
              INNER JOIN production_orders po ON po.id = wo.pro_id
@@ -244,6 +244,11 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
         $row['pro_id']             = (int) $row['pro_id'];
         $row['item_fg_id']         = isset($row['item_fg_id']) ? (int) $row['item_fg_id'] : null;
         $row['net_weight_grams']   = $netWeight;
+        $shelfLifeMonths           = \App\Modules\D3\Support\FgExpiryCalculator::resolveShelfLifeMonths($row['shelf_life_months'] ?? null);
+        $row['shelf_life_months']  = $shelfLifeMonths;
+        $row['calculated_expired_date'] = ($woType === 'L3' && ! empty($row['completed_at']))
+            ? \App\Modules\D3\Support\FgExpiryCalculator::calculateOrNull((string) $row['completed_at'], $shelfLifeMonths)
+            : null;
         $row['output_uom']         = $outputUom;
         $row['output_item_name']   = $outputName;
         $row['qty_target']         = PpicMasterService::decimal($row['qty_target'] ?? '0', 4);

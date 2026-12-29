@@ -24,7 +24,11 @@ if (! function_exists('ui_locale')) {
 if (! function_exists('ui_html_lang')) {
     function ui_html_lang(): string
     {
-        return ui_locale() === 'en' ? 'en' : 'id';
+        return match (ui_locale()) {
+            'en'    => 'en',
+            'ja'    => 'ja',
+            default => 'id',
+        };
     }
 }
 

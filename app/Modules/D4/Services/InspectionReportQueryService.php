@@ -55,9 +55,10 @@ class InspectionReportQueryService implements InspectionReportQueryServiceInterf
                    ir.qty_hold, ir.hold_notes, ir.qty_rejected, ir.qty_hold_remaining,
                    ir.status, ir.inspector_id, u_ins.full_name AS inspector_name,
                    ir.inspected_at,
-                   pr.pro_id, pr.qty_produced,
-                   po.pro_number, po.pro_type, po.item_fg_id, po.item_fg_id AS item_id,
+                   pr.pro_id, pr.qty_produced, pr.expired_date, pr.shelf_life_months_snapshot,
+                   po.pro_number, po.pro_type, po.batch_number, po.item_fg_id, po.item_fg_id AS item_id,
                    po.qty_target,
+                   (SELECT wo.completed_at FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3') AS l3_completed_at,
                    i.code AS item_code, i.name AS item_name, un.code AS unit_code
             FROM inspection_reports ir
             INNER JOIN pro_results pr ON pr.id = ir.pro_result_id
@@ -104,9 +105,10 @@ class InspectionReportQueryService implements InspectionReportQueryServiceInterf
         $row = $this->db->query(
             <<<'SQL'
             SELECT ir.*,
-                   pr.pro_id, pr.qty_produced,
-                   po.pro_number, po.pro_type, po.item_fg_id, po.item_fg_id AS item_id,
+                   pr.pro_id, pr.qty_produced, pr.expired_date, pr.shelf_life_months_snapshot,
+                   po.pro_number, po.pro_type, po.batch_number, po.item_fg_id, po.item_fg_id AS item_id,
                    po.qty_target,
+                   (SELECT wo.completed_at FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3') AS l3_completed_at,
                    i.code AS item_code, i.name AS item_name, un.code AS unit_code,
                    u_ins.full_name AS inspector_name
             FROM inspection_reports ir
@@ -179,11 +181,15 @@ class InspectionReportQueryService implements InspectionReportQueryServiceInterf
                    NULL::varchar AS resolved_by_name,
                    pr.pro_id,
                    pr.qty_produced,
+                   pr.expired_date,
+                   pr.shelf_life_months_snapshot,
                    po.pro_number,
                    po.pro_type,
+                   po.batch_number,
                    po.item_fg_id,
                    po.item_fg_id AS item_id,
                    po.qty_target,
+                   (SELECT wo.completed_at FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3') AS l3_completed_at,
                    i.code AS item_code,
                    i.name AS item_name,
                    un.code AS unit_code,
@@ -231,11 +237,15 @@ class InspectionReportQueryService implements InspectionReportQueryServiceInterf
                    u_res.full_name AS resolved_by_name,
                    pr.pro_id,
                    pr.qty_produced,
+                   pr.expired_date,
+                   pr.shelf_life_months_snapshot,
                    po.pro_number,
                    po.pro_type,
+                   po.batch_number,
                    po.item_fg_id,
                    po.item_fg_id AS item_id,
                    po.qty_target,
+                   (SELECT wo.completed_at FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3') AS l3_completed_at,
                    i.code AS item_code,
                    i.name AS item_name,
                    un.code AS unit_code,

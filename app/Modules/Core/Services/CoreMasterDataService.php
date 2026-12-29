@@ -568,9 +568,11 @@ class CoreMasterDataService
             throw DomainValidationException::unprocessable('VAL-016', 'Nama wajib diisi.');
         }
 
+        $shelfLifeMonths = $this->resolveItemShelfLifeMonths($itemType, $input);
+
         $this->assertActiveUnit($unitId);
 
-        return $this->runInTransaction(function (BaseConnection $db) use ($itemType, $code, $name, $unitId, $isActive, $actor): int {
+        return $this->runInTransaction(function (BaseConnection $db) use ($itemType, $code, $name, $unitId, $shelfLifeMonths, $isActive, $actor): int {
             $finalCode = $code !== '' ? $code : $this->repo->nextItemCode($itemType);
             if ($finalCode === '') {
                 throw DomainValidationException::unprocessable('VAL-015', 'Kode sudah digunakan atau belum diisi.');
@@ -583,17 +585,18 @@ class CoreMasterDataService
 
             $now = \App\Libraries\AppClock::dbNowWib();
             $row = $db->query(
-                'INSERT INTO items (code, name, item_type, unit_id, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
-                [$finalCode, $name, $itemType, $unitId, $isActive, $now, $now]
+                'INSERT INTO items (code, name, item_type, unit_id, shelf_life_months, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
+                [$finalCode, $name, $itemType, $unitId, $shelfLifeMonths, $isActive, $now, $now]
             )->getRowArray();
 
             $id = (int) ($row['id'] ?? 0);
             $this->recordAudit('CREATE', 'items', $id, "{$finalCode} - {$name}", null, [
-                'code'      => $finalCode,
-                'name'      => $name,
-                'item_type' => $itemType,
-                'unit_id'   => $unitId,
-                'is_active' => $isActive,
+                'code'              => $finalCode,
+                'name'              => $name,
+                'item_type'         => $itemType,
+                'unit_id'           => $unitId,
+                'shelf_life_months' => $shelfLifeMonths,
+                'is_active'         => $isActive,
             ], $actor);
 
             return $id;
@@ -623,26 +626,71 @@ class CoreMasterDataService
             throw DomainValidationException::unprocessable('VAL-016', 'Nama wajib diisi.');
         }
 
+        $existingShelfLife = isset($existing['shelf_life_months']) && $existing['shelf_life_months'] !== null
+            ? (int) $existing['shelf_life_months']
+            : null;
+        $shelfLifeMonths = $this->resolveItemShelfLifeMonths($itemType, $input, $existingShelfLife);
+
         $this->assertActiveUnit($unitId);
 
-        $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $name, $itemType, $unitId, $isActive, $actor): void {
+        $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $name, $itemType, $unitId, $shelfLifeMonths, $existingShelfLife, $isActive, $actor): void {
             $db->query(
-                'UPDATE items SET name = ?, item_type = ?, unit_id = ?, is_active = ?, updated_at = ? WHERE id = ?',
-                [$name, $itemType, $unitId, $isActive, \App\Libraries\AppClock::dbNowWib(), $id]
+                'UPDATE items SET name = ?, item_type = ?, unit_id = ?, shelf_life_months = ?, is_active = ?, updated_at = ? WHERE id = ?',
+                [$name, $itemType, $unitId, $shelfLifeMonths, $isActive, \App\Libraries\AppClock::dbNowWib(), $id]
             );
 
             $this->recordAudit('UPDATE', 'items', $id, "{$existing['code']} - {$name}", [
-                'name'      => $existing['name'],
-                'item_type' => $existing['item_type'],
-                'unit_id'   => (int) $existing['unit_id'],
-                'is_active' => $this->toBool($existing['is_active']),
+                'name'              => $existing['name'],
+                'item_type'         => $existing['item_type'],
+                'unit_id'           => (int) $existing['unit_id'],
+                'shelf_life_months' => $existingShelfLife,
+                'is_active'         => $this->toBool($existing['is_active']),
             ], [
-                'name'      => $name,
-                'item_type' => $itemType,
-                'unit_id'   => $unitId,
-                'is_active' => $isActive,
+                'name'              => $name,
+                'item_type'         => $itemType,
+                'unit_id'           => $unitId,
+                'shelf_life_months' => $shelfLifeMonths,
+                'is_active'         => $isActive,
             ], $actor);
         }, $this->db);
+    }
+
+    /**
+     * Validasi & normalisasi shelf_life_months:
+     * - FG: wajib bilangan bulat >= 1 (default 6 jika tidak dikirim saat pembuatan baru).
+     * - Non-FG (RM, JASA, QC_CONSUMABLE): dipaksa NULL.
+     *
+     * @param array<string, mixed> $input
+     */
+    private function resolveItemShelfLifeMonths(string $itemType, array $input, ?int $existing = null): ?int
+    {
+        if ($itemType !== 'FG') {
+            return null;
+        }
+
+        if (! array_key_exists('shelf_life_months', $input)) {
+            return ($existing !== null && $existing >= 1) ? $existing : 6;
+        }
+
+        $raw = $input['shelf_life_months'];
+        if (is_bool($raw) || is_array($raw) || is_object($raw)) {
+            throw DomainValidationException::unprocessable(
+                'VAL-002',
+                'Masa simpan (bulan) untuk Barang Jadi (FG) wajib berupa bilangan bulat minimal 1 bulan.',
+                ['shelf_life_months' => ['Masa simpan (bulan) wajib berupa bilangan bulat minimal 1.']]
+            );
+        }
+
+        $str = trim((string) $raw);
+        if ($str === '' || preg_match('/^\d+$/', $str) !== 1 || (int) $str < 1) {
+            throw DomainValidationException::unprocessable(
+                'VAL-002',
+                'Masa simpan (bulan) untuk Barang Jadi (FG) wajib berupa bilangan bulat minimal 1 bulan.',
+                ['shelf_life_months' => ['Masa simpan (bulan) wajib berupa bilangan bulat minimal 1.']]
+            );
+        }
+
+        return (int) $str;
     }
 
     /**

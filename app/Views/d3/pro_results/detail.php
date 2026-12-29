@@ -99,6 +99,26 @@ $soList = array_values(array_filter(array_map('trim', explode(',', (string) ($re
           <div class="jfn-kv-label"><?= esc(lang('Production.pro_results.lbl_product')) ?></div>
           <div class="jfn-kv-value fw-semibold"><?= esc($res['item_code'] . ' - ' . $res['item_name']) ?></div>
         </div>
+        <div class="col-12">
+          <div class="jfn-kv-label"><?= esc(lang('Production.pro_results.lbl_expired_locked')) ?></div>
+          <div class="jfn-kv-value d-flex flex-wrap align-items-center gap-2">
+            <?php
+            $resExpDate   = (string) ($res['expired_date'] ?? '');
+            $resShelfLife = (int) ($res['shelf_life_months_snapshot'] ?? 6);
+            $resPackDate  = (string) ($res['packaging_date'] ?? '');
+            ?>
+            <?php if ($resExpDate !== ''): ?>
+              <span class="jfn-chip jfn-chip-blue jfn-mono fw-semibold"><i class="bi bi-lock-fill me-1"></i><?= esc(date('d/m/Y', strtotime($resExpDate))) ?></span>
+              <span class="jfn-caption">
+                <?= esc($resPackDate !== ''
+                    ? lang('Production.pro_results.expired_source_hint', ['date' => date('d/m/Y', strtotime($resPackDate)), 'months' => $resShelfLife])
+                    : lang('Production.pro_results.expired_source_short', ['months' => $resShelfLife])) ?>
+              </span>
+            <?php else: ?>
+              <span class="text-muted">-</span>
+            <?php endif; ?>
+          </div>
+        </div>
       </div>
     </section>
   </div>

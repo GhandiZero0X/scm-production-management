@@ -434,7 +434,7 @@
     state.doPage = pg.page;
 
     if (rows.length === 0) {
-      doTableBody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-muted">${escapeHtml(t('doEmpty', 'Tidak ada Surat Jalan yang sesuai filter.'))}</td></tr>`;
+      doTableBody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-muted">${escapeHtml(t('doEmpty', 'Tidak ada Surat Jalan yang sesuai filter.'))}</td></tr>`;
       return;
     }
 
@@ -484,7 +484,6 @@
           <td>${typeChip(d.do_type)}</td>
           <td>${refHtml}</td>
           <td class="fw-medium text-dark">${escapeHtml(d.customer_name || '-')}</td>
-          <td>${billHtml}</td>
           <td class="text-nowrap">${dispatchedCell}</td>
           <td class="text-nowrap">${receivedCell}</td>
           <td>${statusChip(d.status)}</td>

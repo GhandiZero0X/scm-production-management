@@ -95,6 +95,14 @@ if ($inspDateFormatted !== '-') {
         <span class="do-print-k"><?= esc(lang('QualityLogistics.inspection_reports.print_item_code')) ?></span>
         <span class="do-print-v do-print-mono"><?= esc((string) ($ir['item_code'] ?? '-')) ?></span>
       </div>
+      <div class="do-print-kv">
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.inspection_reports.print_batch_label')) ?></span>
+        <span class="do-print-v do-print-mono"><?= esc((string) ($ir['batch_number'] ?? '-')) ?></span>
+      </div>
+      <div class="do-print-kv">
+        <span class="do-print-k"><?= esc(lang('QualityLogistics.inspection_reports.print_expiry_label')) ?></span>
+        <span class="do-print-v do-print-mono"><?= ! empty($ir['expired_date']) ? esc(date('d/m/Y', strtotime((string) $ir['expired_date']))) : '-' ?></span>
+      </div>
     </div>
 
     <div class="do-print-box">
