@@ -8,11 +8,11 @@ use CodeIgniter\Router\RouteCollection;
 $routes->get('dashboard/ppic', 'Dashboard::role/ppic', ['filter' => 'auth']);
 $routes->get('dashboard/production', 'Dashboard::role/production', ['filter' => 'auth']);
 
-// Harga Standar, UC-30, FR-D3-02, VAL-133
-$scReadFilter   = 'd3_standard_cost_rbac:err=VAL-133,admin_master,ppic_manager';
-$scWriteFilter  = 'd3_standard_cost_rbac:err=VAL-133,admin_master,ppic_manager';
-$scDeleteFilter = 'd3_standard_cost_rbac:err=VAL-133,admin_master';
-$scCsvFilter    = 'd3_standard_cost_rbac:err=VAL-133,admin_master,ppic_manager';
+// Harga Standar, UC-30, FR-D3-02, VAL-133 — hanya ppic_manager
+$scReadFilter   = 'd3_standard_cost_rbac:err=VAL-133,ppic_manager';
+$scWriteFilter  = 'd3_standard_cost_rbac:err=VAL-133,ppic_manager';
+$scDeleteFilter = 'd3_standard_cost_rbac:err=VAL-133,ppic_manager';
+$scCsvFilter    = 'd3_standard_cost_rbac:err=VAL-133,ppic_manager';
 $scPdfFilter    = 'd3_standard_cost_rbac:err=VAL-133,ppic_manager';
 
 $routes->get('master/standard-costs', '\App\Modules\D3\Controllers\StandardCosts::index', ['filter' => $scReadFilter]);

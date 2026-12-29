@@ -24,21 +24,21 @@ use DateTimeZone;
 class ItemStandardCostService
 {
     /**
-     * UC-30 dan VAL-133: admin_master (CRUD), ppic_manager (CRU). Production tidak melihat harga standar.
+     * Harga standar item hanya dikelola oleh ppic_manager (CRUD).
      *
      * @var list<string>
      */
-    public const READ_ROLES = ['admin_master', 'ppic_manager'];
+    public const READ_ROLES = ['ppic_manager'];
 
     /**
      * @var list<string>
      */
-    public const WRITE_ROLES = ['admin_master', 'ppic_manager'];
+    public const WRITE_ROLES = ['ppic_manager'];
 
     /**
      * @var list<string>
      */
-    public const DELETE_ROLES = ['admin_master'];
+    public const DELETE_ROLES = ['ppic_manager'];
 
     /**
      * @var list<string>
