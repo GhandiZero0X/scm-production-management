@@ -13,21 +13,21 @@ use Config\Services;
 class RejectPriceSchemeService
 {
     /**
-     * SRS Tabel 2.3 (UC-05): admin_master (CRUD), manager_sales (CRU), sales (R).
+     * Dikelola oleh manager_sales (CRUD), sales (R); admin_master tidak memiliki akses.
      *
      * @var list<string>
      */
-    public const READ_ROLES = ['admin_master', 'manager_sales', 'sales'];
+    public const READ_ROLES = ['manager_sales', 'sales'];
 
     /**
      * @var list<string>
      */
-    public const WRITE_ROLES = ['admin_master', 'manager_sales'];
+    public const WRITE_ROLES = ['manager_sales'];
 
     /**
      * @var list<string>
      */
-    public const DELETE_ROLES = ['admin_master'];
+    public const DELETE_ROLES = ['manager_sales'];
 
     private RejectPriceSchemeRepositoryInterface $repo;
     private AuditLogServiceInterface $auditLog;

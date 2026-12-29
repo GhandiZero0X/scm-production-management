@@ -47,7 +47,7 @@ class SellingPriceController extends BaseController
             'title'       => lang('Admin.pricing.selling_page_title'),
             'pageTitle'   => lang('Admin.pricing.tab_selling'),
             'domainCode'  => 'D1',
-            'activeMenu'  => 'admin_margin',
+            'activeMenu'  => 'mso_margin',
             'breadcrumbs' => [
                 ['label' => lang('Admin.pricing.bc_group')],
                 ['label' => lang('Admin.pricing.tab_selling')],
@@ -64,7 +64,7 @@ class SellingPriceController extends BaseController
             'title'       => lang('Admin.pricing.selling_create_page_title'),
             'pageTitle'   => lang('Admin.pricing.selling_create_title'),
             'domainCode'  => 'D1',
-            'activeMenu'  => 'admin_margin',
+            'activeMenu'  => 'mso_margin',
             'breadcrumbs' => [
                 ['label' => lang('Admin.pricing.bc_group')],
                 ['label' => lang('Admin.pricing.tab_selling'), 'url' => site_url('master/selling-prices')],
@@ -115,7 +115,7 @@ class SellingPriceController extends BaseController
             'title'       => lang('Admin.pricing.selling_edit_page_title'),
             'pageTitle'   => lang('Admin.pricing.selling_edit_title'),
             'domainCode'  => 'D1',
-            'activeMenu'  => 'admin_margin',
+            'activeMenu'  => 'mso_margin',
             'breadcrumbs' => [
                 ['label' => lang('Admin.pricing.bc_group')],
                 ['label' => lang('Admin.pricing.tab_selling'), 'url' => site_url('master/selling-prices')],

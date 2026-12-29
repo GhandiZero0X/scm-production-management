@@ -279,7 +279,7 @@ class StandardCosts extends BaseController
             'canWrite'     => in_array($roleCode, ItemStandardCostService::WRITE_ROLES, true),
             'canDelete'    => in_array($roleCode, ItemStandardCostService::DELETE_ROLES, true),
             'canManage'    => in_array($roleCode, ItemStandardCostService::WRITE_ROLES, true),
-            'canExportCsv' => in_array($roleCode, ['admin_master', 'ppic_manager'], true),
+            'canExportCsv' => $roleCode === 'ppic_manager',
             'canExportPdf' => $roleCode === 'ppic_manager',
             'success'      => session()->getFlashdata('success'),
             'error'        => session()->getFlashdata('error'),

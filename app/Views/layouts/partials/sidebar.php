@@ -137,17 +137,12 @@ $menuGroups = [
     ],
     [
         'label' => lang('Nav.groups.pricing_discount'),
-        'items' => [
-            ['key' => 'admin_margin',    'icon' => 'chart_line', 'label' => lang('Nav.items.admin_margin'),    'url' => 'master/selling-prices',   'available' => true, 'roles' => ['admin_master'], 'permissions' => ['sys.master.manage']],
-            ['key' => 'admin_rej_price', 'icon' => 'tag',        'label' => lang('Nav.items.admin_rej_price'), 'url' => 'master/reject-prices',    'available' => true, 'roles' => ['admin_master'], 'permissions' => ['sys.master.manage']],
-            ['key' => 'admin_discounts', 'icon' => 'percent',    'label' => lang('Nav.items.admin_discounts'), 'url' => 'master/discount-schemes', 'available' => true, 'roles' => ['admin_master'], 'permissions' => ['sys.master.manage']],
-        ],
+        'items' => [],
     ],
     [
         'label' => lang('Nav.groups.operational_master'),
         'items' => [
             ['key' => 'admin_warehouses',    'icon' => 'warehouse', 'label' => lang('Nav.items.admin_warehouses'),    'url' => 'master/warehouses',     'available' => true, 'roles' => ['admin_master'], 'permissions' => ['sys.master.manage']],
-            ['key' => 'admin_standard_cost', 'icon' => 'tag',       'label' => lang('Nav.items.admin_standard_cost'), 'url' => 'master/standard-costs', 'available' => true, 'roles' => ['admin_master'], 'permissions' => ['sys.master.manage']],
             ['key' => 'admin_qc_params',     'icon' => 'sliders',   'label' => lang('Nav.items.admin_qc_params'),     'url' => 'qc/parameters',         'available' => true, 'roles' => ['admin_master'], 'permissions' => ['sys.master.manage']],
         ],
     ],
@@ -180,8 +175,9 @@ $menuGroups = [
     [
         'label' => lang('Nav.groups.pricing_settings'),
         'items' => [
-            ['key' => 'mso_discount_3zona', 'icon' => 'sliders', 'label' => lang('Nav.items.mso_discount_3zona'), 'url' => 'master/discount-schemes', 'available' => true, 'roles' => ['manager_sales'], 'permissions' => ['d1.so.approve']],
-            ['key' => 'mso_rej_price',      'icon' => 'tag',     'label' => lang('Nav.items.mso_rej_price'),      'url' => 'master/reject-prices',    'available' => true, 'roles' => ['manager_sales'], 'permissions' => ['d1.so.approve']],
+            ['key' => 'mso_margin',         'icon' => 'chart_line', 'label' => lang('Nav.items.admin_margin'),       'url' => 'master/selling-prices',   'available' => true, 'roles' => ['manager_sales'], 'permissions' => ['d1.so.approve']],
+            ['key' => 'mso_discount_3zona', 'icon' => 'sliders',    'label' => lang('Nav.items.mso_discount_3zona'), 'url' => 'master/discount-schemes', 'available' => true, 'roles' => ['manager_sales'], 'permissions' => ['d1.so.approve']],
+            ['key' => 'mso_rej_price',      'icon' => 'tag',        'label' => lang('Nav.items.mso_rej_price'),      'url' => 'master/reject-prices',    'available' => true, 'roles' => ['manager_sales'], 'permissions' => ['d1.so.approve']],
         ],
     ],
     [
