@@ -606,7 +606,7 @@
           recalcEstimate();
         },
       });
-      form.addEventListener('submit', () => bomDraft?.clear());
+      // Draft kept until the server accepts the submit; a rejected submit must not lose it.
     }
 
     document.querySelectorAll('[data-apply-reserve]').forEach((btn) => {

@@ -124,7 +124,7 @@ class Bom extends BaseController
         $status = (string) $this->request->getGet('status');
         $version = (int) $this->request->getGet('version');
         return [
-            'q' => trim((string) $this->request->getGet('q')),
+            'q' => mb_substr(trim(is_scalar($this->request->getGet('q')) ? (string) $this->request->getGet('q') : ''), 0, 100),
             'status' => in_array($status, ['active', 'inactive', 'belum_default'], true) ? $status : '',
             'version' => $version > 0 ? (string) $version : '',
         ];

@@ -9,6 +9,7 @@ use App\Modules\D2\Services\IdempotencyGuard;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use App\Modules\D3\Exceptions\DomainValidationException;
+use App\Modules\D3\Support\D3ValidationHelper;
 use App\Modules\D3\Repositories\ItemStandardCostRepositoryInterface;
 use App\Modules\D3\Repositories\PgItemStandardCostRepository;
 use Config\Services;
@@ -470,7 +471,7 @@ class ItemStandardCostService
      */
     private function validatePayload(array $input, bool $isUpdate, ?array $existing = null): array
     {
-        $itemId = (int) ($input['item_id'] ?? 0);
+        $itemId = D3ValidationHelper::optionalPositiveInt($input['item_id'] ?? null, 'item_id', 'Item') ?? 0;
         if ($itemId <= 0) {
             throw DomainValidationException::unprocessable(
                 'VAL-130',
@@ -507,7 +508,7 @@ class ItemStandardCostService
         }
 
         if (array_key_exists('effective_date', $input)) {
-            $effectiveDate = trim((string) $input['effective_date']);
+            $effectiveDate = D3ValidationHelper::date($input['effective_date'], 'effective_date', 'Tanggal berlaku', true);
         } elseif ($isUpdate && $existing !== null) {
             $effectiveDate = trim((string) ($existing['effective_date'] ?? ''));
         } else {
@@ -524,7 +525,7 @@ class ItemStandardCostService
         }
 
         $isActive = array_key_exists('is_active', $input)
-            ? $this->toBool($input['is_active'])
+            ? D3ValidationHelper::strictBool($input['is_active'], 'is_active', 'Status aktif')
             : ($isUpdate && $existing !== null ? $this->toBool($existing['is_active'] ?? true) : true);
         // Harga terjadwal masa depan tidak langsung aktif dan tidak
         // menonaktifkan harga yang sedang berlaku.
@@ -544,29 +545,7 @@ class ItemStandardCostService
 
     private function parseMoney(mixed $value): ?string
     {
-        if (is_int($value) || is_float($value)) {
-            return bcadd((string) $value, '0', 2);
-        }
-
-        if (! is_string($value) && ! is_numeric($value)) {
-            return null;
-        }
-
-        $raw = str_replace(' ', '', trim((string) $value));
-        if ($raw === '') {
-            return null;
-        }
-
-        if (str_contains($raw, ',')) {
-            $raw = str_replace('.', '', $raw);
-            $raw = str_replace(',', '.', $raw);
-        }
-
-        if (! is_numeric($raw)) {
-            return null;
-        }
-
-        return bcadd($raw, '0', 2);
+        return PpicMasterService::parseMoney($value);
     }
 
     /**
@@ -686,6 +665,6 @@ class ItemStandardCostService
 
     private function toBool(mixed $value): bool
     {
-        return $value === true || $value === 1 || $value === '1' || $value === 't' || $value === 'true';
+        return $value === true || $value === 1 || $value === '1' || $value === 't' || $value === 'true' || $value === 'TRUE';
     }
 }

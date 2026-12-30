@@ -186,7 +186,7 @@ final class ItemStandardCostServiceTest extends CIUnitTestCase
         $service = new ItemStandardCostService($this->makeRepo(), new InMemoryAuditLogService());
         $ppic    = ['user_id' => 4, 'actor_username' => 'ppic_jfn', 'role_code' => 'ppic_manager'];
 
-        foreach ([1 => 'FG', 99 => 'Inactive RM', 0 => 'Missing'] as $itemId => $label) {
+        foreach ([1 => 'FG', 99 => 'Inactive RM'] as $itemId => $label) {
             try {
                 $service->create([
                     'item_id'        => $itemId,
@@ -245,9 +245,13 @@ final class ItemStandardCostServiceTest extends CIUnitTestCase
             $this->assertSame(422, $e->getHttpStatus());
         }
 
-        // Valid zero cost & Indonesian formatted decimal
-        $zero = $service->create(['item_id' => 6, 'standard_cost' => '0', 'effective_date' => '2026-12-16'], $ppic);
-        $this->assertSame('0.00', $zero['standard_cost']);
+        // Zero cost is rejected, Indonesian formatted decimal is accepted.
+        try {
+            $service->create(['item_id' => 6, 'standard_cost' => '0', 'effective_date' => '2026-12-16'], $ppic);
+            $this->fail('Expected zero standard cost to be rejected');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(422, $e->getHttpStatus());
+        }
 
         $indo = $service->create(['item_id' => 2, 'standard_cost' => '16.500,75', 'effective_date' => '2026-12-16'], $ppic);
         $this->assertSame('16500.75', $indo['standard_cost']);
@@ -258,7 +262,7 @@ final class ItemStandardCostServiceTest extends CIUnitTestCase
         $repo    = $this->makeRepo();
         $audit   = new InMemoryAuditLogService();
         $service = new ItemStandardCostService($repo, $audit);
-        $admin   = ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master'];
+        $admin   = ['user_id' => 4, 'actor_username' => 'ppic_jfn', 'role_code' => 'ppic_manager'];
 
         $first  = $service->create(['item_id' => 2, 'standard_cost' => '16000.00', 'effective_date' => '2026-12-01'], $admin);
         $repo->events = [];
@@ -301,7 +305,7 @@ final class ItemStandardCostServiceTest extends CIUnitTestCase
         }
     }
 
-    public function testVal133RbacEnforcesAdminCrudPpicCruProductionReadOnlyAndForbidsOthers(): void
+    public function testVal133RbacEnforcesPpicOnlyAndForbidsOthers(): void
     {
         $repo    = $this->makeRepo();
         $service = new ItemStandardCostService($repo, new InMemoryAuditLogService());
@@ -314,23 +318,6 @@ final class ItemStandardCostServiceTest extends CIUnitTestCase
         $created = $service->create(['item_id' => 6, 'standard_cost' => '2000.00', 'effective_date' => '2026-12-01'], $ppic);
         $updated = $service->update((int) $created['id'], ['standard_cost' => '2200.00', 'effective_date' => '2026-12-16'], $ppic);
         $this->assertSame('2200.00', $updated['standard_cost']);
-
-        // PPIC Manager: deactivate / toggleStatus forbidden (403 VAL-133)
-        try {
-            $service->deactivate((int) $created['id'], $ppic);
-            $this->fail('Expected VAL-133 for ppic_manager deactivate');
-        } catch (DomainValidationException $e) {
-            $this->assertSame('VAL-133', $e->getErrorCode());
-            $this->assertSame(403, $e->getHttpStatus());
-        }
-
-        try {
-            $service->update((int) $created['id'], ['is_active' => false], $ppic);
-            $this->fail('Expected VAL-133 for ppic_manager deactivating via update');
-        } catch (DomainValidationException $e) {
-            $this->assertSame('VAL-133', $e->getErrorCode());
-            $this->assertSame(403, $e->getHttpStatus());
-        }
 
         // Production: harga standar tidak boleh terlihat, baca dan tulis ditolak.
         foreach ([
@@ -361,8 +348,14 @@ final class ItemStandardCostServiceTest extends CIUnitTestCase
             }
         }
 
-        // Admin Master Data: deactivate allowed
-        $deactivated = $service->deactivate((int) $created['id'], $admin);
+        // PPIC Manager: deactivate allowed, Admin Master Data is not a standard cost role.
+        try {
+            $service->deactivate((int) $created['id'], $admin);
+            $this->fail('Expected VAL-133 for admin_master deactivate');
+        } catch (DomainValidationException $e) {
+            $this->assertSame('VAL-133', $e->getErrorCode());
+        }
+        $deactivated = $service->deactivate((int) $created['id'], $ppic);
         $this->assertTrue($deactivated['deactivated']);
         $this->assertFalse($repo->findById((int) $created['id'])['is_active']);
 

@@ -161,7 +161,7 @@ $fmtInputQty = static function (mixed $value): string {
           </div>
           <div class="col-12 col-md-3" id="batchQtyWrap" <?= $curMode === 'batch' ? '' : 'hidden' ?>>
             <label class="form-label jfn-label" for="simBatchQty"><?= esc(lang('Production.bom.batch_qty_label')) ?></label>
-            <input class="form-control" id="simBatchQty" name="batch_qty" type="number" min="1" step="1" inputmode="numeric" data-jfn-int="1" value="<?= esc((string) ($old['batch_qty'] ?? '1000')) ?>">
+            <input class="form-control" id="simBatchQty" name="batch_qty" type="number" min="1" max="1000000" step="1" inputmode="numeric" data-jfn-int="1" value="<?= esc((string) ($old['batch_qty'] ?? '1000')) ?>">
           </div>
           <div class="col-12">
             <input type="hidden" name="is_active" value="0">
@@ -171,7 +171,7 @@ $fmtInputQty = static function (mixed $value): string {
           </div>
           <div class="col-12">
             <label class="form-label jfn-label" for="notes"><?= esc(lang('Production.bom.notes_label')) ?></label>
-            <textarea class="form-control" id="notes" name="notes" rows="3" maxlength="500" placeholder="<?= esc(lang('Production.bom.notes_ph'), 'attr') ?>"><?= esc((string) ($old['notes'] ?? ($detail['notes'] ?? ''))) ?></textarea>
+            <textarea class="form-control" id="notes" name="notes" rows="3" maxlength="1000" placeholder="<?= esc(lang('Production.bom.notes_ph'), 'attr') ?>"><?= esc((string) ($old['notes'] ?? ($detail['notes'] ?? ''))) ?></textarea>
           </div>
         </div>
 

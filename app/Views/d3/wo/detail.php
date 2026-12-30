@@ -542,7 +542,7 @@ foreach ($siblings as $s) {
             <td class="jfn-num"><?= esc($fmtNum($rmMaxAlloc, 2)) ?></td>
             <td class="jfn-num d3-col-150">
               <?php $rmIsInt = in_array(strtoupper(trim((string) ($rm['unit_code'] ?? ''))), ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'], true); ?>
-              <input class="form-control form-control-sm text-end wo-consumed-input<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="<?= esc(lang('Production.wo.col_used') . ' ' . $rm['item_name'], 'attr') ?>" name="rm[<?= (int) $rm['id'] ?>][qty_consumed]" type="number" step="<?= $rmIsInt ? '1' : '0.01' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-d3-skip-validate data-max-consumed="<?= esc($rmMaxAlloc, 'attr') ?>" placeholder="<?= esc(lang('Production.wo.ph_not_filled'), 'attr') ?>" value="<?= esc(isset($oldRm[$rm['id']]['qty_consumed']) ? $fmtInput($oldRm[$rm['id']]['qty_consumed']) : ($rmRecorded ? $fmtInput($rm['qty_consumed']) : ''), 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
+              <input class="form-control form-control-sm text-end wo-consumed-input<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="<?= esc(lang('Production.wo.col_used') . ' ' . $rm['item_name'], 'attr') ?>" name="rm[<?= (int) $rm['id'] ?>][qty_consumed]" type="number" min="0" max="99999999999.9999" step="<?= $rmIsInt ? '1' : '0.0001' ?>" data-d3-decimals="<?= $rmIsInt ? '0' : '4' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-d3-skip-validate data-max-consumed="<?= esc($rmMaxAlloc, 'attr') ?>" placeholder="<?= esc(lang('Production.wo.ph_not_filled'), 'attr') ?>" value="<?= esc(isset($oldRm[$rm['id']]['qty_consumed']) ? $fmtInput($oldRm[$rm['id']]['qty_consumed']) : ($rmRecorded ? $fmtInput($rm['qty_consumed']) : ''), 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
               <div class="invalid-feedback d-block d-none rm-consumed-err"></div>
             </td>
             <td class="jfn-num fw-semibold rm-leftover"><?= esc($fmtNum($rm['qty_leftover'] ?? 0, 4)) ?></td>
@@ -679,8 +679,8 @@ foreach ($siblings as $s) {
                   </div>
                 </td>
                 <td class="jfn-num fw-semibold"><?= esc($fmtNum($jExpected, 2)) ?> <?= esc($j['unit_code']) ?></td>
-                <td class="d3-col-110"><input class="form-control form-control-sm text-end meter-start<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Meter awal <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>></td>
-                <td class="d3-col-110"><input class="form-control form-control-sm text-end meter-end<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Meter akhir <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>></td>
+                <td class="d3-col-110"><input class="form-control form-control-sm text-end meter-start<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Meter awal <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.0001" data-d3-decimals="4" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>></td>
+                <td class="d3-col-110"><input class="form-control form-control-sm text-end meter-end<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Meter akhir <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.0001" data-d3-decimals="4" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>></td>
                 <td class="jfn-num jasa-used<?= $jOver ? ' text-danger fw-semibold' : '' ?>"><?= esc($fmtNum($initUsed, 2)) ?> <?= esc($j['unit_code']) ?></td>
                 <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money"><?= esc($fmtRp($j['standard_cost_snapshot'] ?? 0)) ?></td>
                 <td class="jfn-num d3-money fw-semibold jasa-sub"><?= esc($fmtRp($initSub)) ?></td><?php endif; ?>
@@ -722,7 +722,7 @@ foreach ($siblings as $s) {
                   ? ($woUom === 'KG' ? round($woTargetFloat * 2, 2) : (int) ceil($woTargetFloat * 2))
                   : ($woUom === 'KG' ? 10000 : 100000);
               ?>
-              <input class="form-control text-end<?= $canExecute ? '' : ' d3-locked-control' ?>" id="qty_output" name="qty_output" type="number" data-d3-skip-validate step="<?= $woUom === 'KG' ? '0.01' : '1' ?>" <?= $woUom === 'KG' ? 'inputmode="decimal"' : 'inputmode="numeric" data-jfn-int="1"' ?> data-wip-gauge-input data-qty-target="<?= esc((string) $woTargetFloat, 'attr') ?>" data-qty-max="<?= esc((string) $maxQtyOut, 'attr') ?>" data-uom="<?= esc($woUomLower, 'attr') ?>" value="<?= esc($dispOutVal, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs . ($isWaitingQc ? ' aria-describedby="qtyOutputLockNote"' : '') ?>>
+              <input class="form-control text-end<?= $canExecute ? '' : ' d3-locked-control' ?>" id="qty_output" name="qty_output" type="number" min="0" data-d3-skip-validate step="<?= $woUom === 'KG' ? '0.0001' : '1' ?>" data-d3-decimals="<?= $woUom === 'KG' ? '4' : '0' ?>" <?= $woUom === 'KG' ? 'inputmode="decimal"' : 'inputmode="numeric" data-jfn-int="1"' ?> data-wip-gauge-input data-qty-target="<?= esc((string) $woTargetFloat, 'attr') ?>" data-qty-max="<?= esc((string) $maxQtyOut, 'attr') ?>" data-uom="<?= esc($woUomLower, 'attr') ?>" value="<?= esc($dispOutVal, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs . ($isWaitingQc ? ' aria-describedby="qtyOutputLockNote"' : '') ?>>
               <span class="input-group-text"><?= esc($woUomLower) ?></span>
             </div>
             <?php if ($isWaitingQc): ?><div class="jfn-caption mt-1" id="qtyOutputLockNote"><?= esc(lang('Production.wo.qc_lock_note')) ?></div><?php endif; ?>
@@ -757,7 +757,7 @@ foreach ($siblings as $s) {
                 $dispOperator = (string) $userName;
             }
             ?>
-            <input class="form-control d3-locked-control" id="operator_name" name="operator_name" maxlength="120" value="<?= esc($dispOperator, 'attr') ?>" <?= $lockedAttrs ?>>
+            <input class="form-control d3-locked-control" id="operator_name" name="operator_name" maxlength="100" value="<?= esc($dispOperator, 'attr') ?>" <?= $lockedAttrs ?>>
           </div>
           <div class="d3-wo-field d3-wo-field--full">
             <label class="form-label jfn-label" for="execution_notes"><?= esc(lang('Production.wo.lbl_notes')) ?></label>

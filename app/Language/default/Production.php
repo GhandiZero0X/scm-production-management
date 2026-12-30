@@ -1081,4 +1081,18 @@ return [
         'mat_basis_batch'      => 'per batch',
         'mat_empty'            => 'Belum ada pemakaian sesuai filter.',
     ],
+    'validation' => [
+        'required' => '{field} is required.',
+        'number_invalid' => '{field} must be a valid number.',
+        'number_precision' => '{field} may have at most {scale} decimal places.',
+        'number_positive' => '{field} must be greater than 0.',
+        'number_overflow' => '{field} exceeds the maximum value allowed by the system.',
+        'qty_discrete' => '{field} for unit {unit} must be a whole number, decimals are not allowed.',
+        'integer_positive' => '{field} must be a whole number greater than 0.',
+        'boolean_invalid' => '{field} must be a valid yes or no choice.',
+        'text_invalid' => '{field} must be text.',
+        'text_max' => '{field} may contain at most {max} characters.',
+        'enum_invalid' => '{field} is not valid.',
+        'date_invalid' => '{field} must be a valid date.',
+    ],
 ];

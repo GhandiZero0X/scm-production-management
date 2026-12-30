@@ -28,8 +28,8 @@ class PgProRepository implements ProRepositoryInterface
         $params = [];
 
         if (! empty($filters['q'])) {
-            $like     = '%' . trim((string) $filters['q']) . '%';
-            $where[]  = '(po.pro_number ILIKE ? OR po.batch_number ILIKE ? OR i.code ILIKE ? OR i.name ILIKE ?)';
+            $like     = '%' . addcslashes(mb_substr(trim((string) $filters['q']), 0, 100), '\\%_') . '%';
+            $where[]  = '(po.pro_number ILIKE ? ESCAPE \'\\\' OR po.batch_number ILIKE ? ESCAPE \'\\\' OR i.code ILIKE ? ESCAPE \'\\\' OR i.name ILIKE ? ESCAPE \'\\\')';
             $params[] = $like;
             $params[] = $like;
             $params[] = $like;
@@ -80,6 +80,7 @@ class PgProRepository implements ProRepositoryInterface
             WHERE {$whereSql}
             GROUP BY po.id, i.code, i.name, bh.version, u.full_name
             ORDER BY po.created_at DESC, po.id DESC
+            LIMIT 1000
             SQL,
             $params
         )->getResultArray();

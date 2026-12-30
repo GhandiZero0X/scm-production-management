@@ -388,7 +388,6 @@
         execForm.dataset.jfnSubmitting = 'false';
         return;
       }
-      woDraft?.clear();
     });
   }
 
@@ -492,7 +491,6 @@
       actionInput.value = 'complete';
       delete execForm.dataset.jfnDirty;
       execForm.dataset.jfnSubmitting = 'true';
-      woDraft?.clear();
       execForm.submit();
     });
   }

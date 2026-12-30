@@ -93,7 +93,7 @@ class WorkOrders extends BaseController
         $status = (string) $this->request->getGet('status');
         $qcStatus = (string) $this->request->getGet('qc_status');
         return [
-            'q'         => trim((string) $this->request->getGet('q')),
+            'q'         => mb_substr(trim(is_scalar($this->request->getGet('q')) ? (string) $this->request->getGet('q') : ''), 0, 100),
             'wo_type'   => in_array($woType, ['L1', 'L2', 'L3'], true) ? $woType : '',
             'status'    => implode(',', array_values(array_intersect(
                 array_map('trim', explode(',', $status)),
