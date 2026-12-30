@@ -349,7 +349,7 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
         $expectedDenials = 0;
         foreach ($allowedMatrix as $role => $types) {
             $actor = [
-                'user_id'        => 100,
+                'user_id'        => 6,
                 'username'       => $role . '_user',
                 'actor_username' => $role . '_user',
                 'full_name'      => strtoupper($role),
@@ -600,13 +600,8 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
             $this->assertStringContainsString('jfn-lh-rule-top', $html);
             $this->assertStringContainsString('jfn-lh-rule-bottom', $html);
             $this->assertStringContainsString('height: 80px;', $html, "Mode {$scope} must have >=75px signature space");
-            if ($scope === WarehouseExportService::SCOPE_RECAP_BY_PRO) {
-                $this->assertStringContainsString('Tim Quality Control', $html);
-                $this->assertStringContainsString('( ............................ )', $html, "Mode {$scope} must not print production user in QC slot");
-            } else {
-                $this->assertStringContainsString('Staff Produksi', $html);
-                $this->assertStringNotContainsString('Tim Quality Control', $html);
-            }
+            $this->assertStringContainsString('Staff Produksi', $html);
+            $this->assertStringNotContainsString('Tim Quality Control', $html);
             $this->assertStringContainsString('&#8594;', $html);
 
             // Must NOT leak internal technical labels

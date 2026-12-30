@@ -441,6 +441,15 @@ class Services extends BaseService
         return new \App\Modules\D2\Services\StockLedgerQueryService(null, static::stockMutation());
     }
 
+    public static function stockReconciliation(bool $getShared = true): \App\Modules\D2\Services\StockReconciliationService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('stockReconciliation');
+        }
+
+        return new \App\Modules\D2\Services\StockReconciliationService();
+    }
+
     public static function returnReceiptQuery(bool $getShared = true): \App\Contracts\D2\ReturnReceiptQueryServiceInterface
     {
         if ($getShared) {

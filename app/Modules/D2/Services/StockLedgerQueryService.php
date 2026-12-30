@@ -91,11 +91,16 @@ class StockLedgerQueryService implements StockLedgerQueryServiceInterface
         $where  = ['1=1'];
         $params = [];
 
+        $openingWhere  = ['1=1'];
+        $openingParams = [];
+
         $itemId = null;
         if (! empty($filter['item_id'])) {
-            $itemId   = (int) $filter['item_id'];
-            $where[]  = 'l.item_id = ?';
-            $params[] = $itemId;
+            $itemId          = (int) $filter['item_id'];
+            $where[]         = 'l.item_id = ?';
+            $params[]        = $itemId;
+            $openingWhere[]  = 'l.item_id = ?';
+            $openingParams[] = $itemId;
         }
 
         if (! empty($filter['warehouse_code'])) {
@@ -104,33 +109,50 @@ class StockLedgerQueryService implements StockLedgerQueryServiceInterface
                 $msg = D2ValidationHelper::msg('param_warehouse_invalid', [], 'Parameter kode gudang tidak valid. Pilih WH-RM, WH-PROD, WH-FG, atau WH-DEFECT.');
                 throw DomainValidationException::badRequest('VAL-002', $msg, ['warehouse_code' => [$msg]]);
             }
-            $where[]  = 'w.code = ?';
-            $params[] = $whCode;
+            $where[]         = 'w.code = ?';
+            $params[]        = $whCode;
+            $openingWhere[]  = 'w.code = ?';
+            $openingParams[] = $whCode;
         }
 
         if (! empty($filter['warehouse_id'])) {
-            $where[]  = 'l.warehouse_id = ?';
-            $params[] = (int) $filter['warehouse_id'];
+            $whId            = (int) $filter['warehouse_id'];
+            $where[]         = 'l.warehouse_id = ?';
+            $params[]        = $whId;
+            $openingWhere[]  = 'l.warehouse_id = ?';
+            $openingParams[] = $whId;
         }
 
         if (! empty($filter['location_id'])) {
-            $where[]  = 'l.location_id = ?';
-            $params[] = (int) $filter['location_id'];
+            $locId           = (int) $filter['location_id'];
+            $where[]         = 'l.location_id = ?';
+            $params[]        = $locId;
+            $openingWhere[]  = 'l.location_id = ?';
+            $openingParams[] = $locId;
         }
 
         if (! empty($filter['batch_id'])) {
-            $where[]  = 'l.batch_id = ?';
-            $params[] = (int) $filter['batch_id'];
+            $batchId         = (int) $filter['batch_id'];
+            $where[]         = 'l.batch_id = ?';
+            $params[]        = $batchId;
+            $openingWhere[]  = 'l.batch_id = ?';
+            $openingParams[] = $batchId;
         }
 
         if (! empty($filter['batch_number'])) {
-            $where[]  = 'b.batch_number ILIKE ?';
-            $params[] = '%' . trim((string) $filter['batch_number']) . '%';
+            $batchLike       = '%' . trim((string) $filter['batch_number']) . '%';
+            $where[]         = 'b.batch_number ILIKE ?';
+            $params[]        = $batchLike;
+            $openingWhere[]  = 'b.batch_number ILIKE ?';
+            $openingParams[] = $batchLike;
         }
 
         if (! empty($filter['sales_order_id'])) {
-            $where[]  = 'l.sales_order_id = ?';
-            $params[] = (int) $filter['sales_order_id'];
+            $soId            = (int) $filter['sales_order_id'];
+            $where[]         = 'l.sales_order_id = ?';
+            $params[]        = $soId;
+            $openingWhere[]  = 'l.sales_order_id = ?';
+            $openingParams[] = $soId;
         }
 
         if (! empty($filter['movement_type'])) {
@@ -160,15 +182,22 @@ class StockLedgerQueryService implements StockLedgerQueryServiceInterface
                 throw DomainValidationException::badRequest('VAL-002', $msg, ['age_status' => [$msg]]);
             }
             if ($ageStatus === StockMutationService::AGE_EXPIRED) {
-                $where[]  = 'b.expired_date <= ?';
-                $params[] = $todayStr;
+                $where[]         = 'b.expired_date <= ?';
+                $params[]        = $todayStr;
+                $openingWhere[]  = 'b.expired_date <= ?';
+                $openingParams[] = $todayStr;
             } elseif ($ageStatus === StockMutationService::AGE_NEAR_EXPIRY) {
-                $where[]  = 'b.expired_date > ? AND b.expired_date <= ?';
-                $params[] = $todayStr;
-                $params[] = $nearEndStr;
+                $where[]         = 'b.expired_date > ? AND b.expired_date <= ?';
+                $params[]        = $todayStr;
+                $params[]        = $nearEndStr;
+                $openingWhere[]  = 'b.expired_date > ? AND b.expired_date <= ?';
+                $openingParams[] = $todayStr;
+                $openingParams[] = $nearEndStr;
             } else {
-                $where[]  = 'b.expired_date > ?';
-                $params[] = $nearEndStr;
+                $where[]         = 'b.expired_date > ?';
+                $params[]        = $nearEndStr;
+                $openingWhere[]  = 'b.expired_date > ?';
+                $openingParams[] = $nearEndStr;
             }
         }
 
@@ -184,17 +213,37 @@ class StockLedgerQueryService implements StockLedgerQueryServiceInterface
 
         $search = trim((string) ($filter['q'] ?? ''));
         if ($search !== '') {
-            $like     = '%' . $search . '%';
-            $where[]  = "(l.reference_number ILIKE ? OR b.batch_number ILIKE ? OR i.code ILIKE ? OR i.name ILIKE ? OR COALESCE(so.so_number, '') ILIKE ? OR COALESCE(l.notes, '') ILIKE ?)";
-            $params[] = $like;
-            $params[] = $like;
-            $params[] = $like;
-            $params[] = $like;
-            $params[] = $like;
-            $params[] = $like;
+            $like           = '%' . $search . '%';
+            $searchClause   = "(l.reference_number ILIKE ? OR b.batch_number ILIKE ? OR i.code ILIKE ? OR i.name ILIKE ? OR COALESCE(so.so_number, '') ILIKE ? OR COALESCE(l.notes, '') ILIKE ?)";
+            $where[]        = $searchClause;
+            $openingWhere[] = $searchClause;
+            array_push($params, $like, $like, $like, $like, $like, $like);
+            array_push($openingParams, $like, $like, $like, $like, $like, $like);
         }
 
         $whereSql = implode(' AND ', $where);
+
+        $openingBalance = '0.0000';
+        if ($startDate !== '') {
+            $openingWhere[]  = 'l.created_at < ?';
+            $openingParams[] = $startDate . ' 00:00:00+07';
+            $openingWhereSql = implode(' AND ', $openingWhere);
+
+            $openingRow = $this->db->query(
+                <<<SQL
+                SELECT COALESCE(SUM(l.qty_change), 0) AS opening_balance
+                FROM stock_ledger l
+                INNER JOIN items i ON i.id = l.item_id
+                INNER JOIN warehouses w ON w.id = l.warehouse_id
+                INNER JOIN batches b ON b.id = l.batch_id
+                LEFT JOIN sales_orders so ON so.id = l.sales_order_id
+                WHERE {$openingWhereSql}
+                SQL,
+                $openingParams
+            )->getRowArray();
+
+            $openingBalance = bcadd((string) ($openingRow['opening_balance'] ?? '0'), '0', 4);
+        }
 
         $cteSql = <<<'SQL'
         WITH ledger_running AS (
@@ -225,7 +274,9 @@ class StockLedgerQueryService implements StockLedgerQueryServiceInterface
         $countRow = $this->db->query(
             <<<SQL
             {$cteSql}
-            SELECT COUNT(*) AS total
+            SELECT COUNT(*) AS total,
+                   COALESCE(SUM(CASE WHEN l.movement_type = 'IN' THEN l.qty_change ELSE 0 END), 0) AS total_in,
+                   COALESCE(SUM(CASE WHEN l.movement_type = 'OUT' THEN ABS(l.qty_change) ELSE 0 END), 0) AS total_out
             FROM ledger_running l
             INNER JOIN items i ON i.id = l.item_id
             INNER JOIN warehouses w ON w.id = l.warehouse_id
@@ -236,7 +287,10 @@ class StockLedgerQueryService implements StockLedgerQueryServiceInterface
             $params
         )->getRowArray();
 
-        $total = (int) ($countRow['total'] ?? 0);
+        $total          = (int) ($countRow['total'] ?? 0);
+        $totalIn        = bcadd((string) ($countRow['total_in'] ?? '0'), '0', 4);
+        $totalOut       = bcadd((string) ($countRow['total_out'] ?? '0'), '0', 4);
+        $closingBalance = bcsub(bcadd($openingBalance, $totalIn, 4), $totalOut, 4);
 
         $rows = $this->db->query(
             <<<SQL
@@ -313,10 +367,23 @@ class StockLedgerQueryService implements StockLedgerQueryServiceInterface
         $unitBase = count($unitList) === 1 ? (string) array_key_first($unitList) : null;
 
         return [
-            'item_id'    => $itemId,
-            'unit_base'  => $unitBase,
-            'movements'  => $movements,
-            'pagination' => [
+            'item_id'         => $itemId,
+            'unit_base'       => $unitBase,
+            'opening_balance' => $openingBalance,
+            'total_in'        => $totalIn,
+            'total_out'       => $totalOut,
+            'closing_balance' => $closingBalance,
+            'summary'         => [
+                'opening_balance' => $openingBalance,
+                'total_in'        => $totalIn,
+                'total_out'       => $totalOut,
+                'closing_balance' => $closingBalance,
+                'unit_base'       => $unitBase,
+                'start_date'      => $startDate !== '' ? $startDate : null,
+                'end_date'        => $endDate !== '' ? $endDate : null,
+            ],
+            'movements'       => $movements,
+            'pagination'      => [
                 'page'        => $page,
                 'per_page'    => $perPage,
                 'total'       => $total,

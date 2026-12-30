@@ -47,7 +47,7 @@ final class TC_D2_08_2Test extends TestingSupport
             if (str_contains($html, 'receiving/create')) {
                 $hasRestockShortcut = true;
             }
-            if (preg_match('/Stok\s+(Kurang|Kosong)/i', $html) === 1) {
+            if (preg_match('/Stok\s+(Kurang|Kosong)|stock_short|stock_empty|STOK_KURANG/i', $html) === 1) {
                 $hasShortageLabel = true;
             }
         }

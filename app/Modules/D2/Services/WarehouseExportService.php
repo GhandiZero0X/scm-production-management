@@ -527,6 +527,27 @@ class WarehouseExportService
             throw DomainValidationException::forbidden('VAL-123', $forbMsg);
         }
 
+        if (isset($actor['permissions']) && is_array($actor['permissions']) && $actor['permissions'] !== []
+            && ! in_array('sys.export.report', $actor['permissions'], true)
+        ) {
+            $forbMsg = D2ValidationHelper::msg('export_forbidden', [], 'Anda tidak memiliki hak akses untuk mengekspor laporan atau dokumen ini.');
+            $this->recordAudit(
+                'ACCESS_DENIED',
+                'FAILED',
+                $type,
+                $format,
+                $scope,
+                null,
+                null,
+                $cleanFilters,
+                $actor,
+                'VAL-123',
+                $forbMsg
+            );
+
+            throw DomainValidationException::forbidden('VAL-123', $forbMsg);
+        }
+
         $allowedFormats = $roleMatrix[$type];
         if (! in_array($format, [self::FORMAT_XLSX, self::FORMAT_PDF], true) || ! in_array($format, $allowedFormats, true)) {
             $fmtMsg = D2ValidationHelper::msg(
@@ -683,9 +704,18 @@ class WarehouseExportService
             ];
         }
 
+        $subtitle = 'Riwayat Mutasi Keluar-Masuk Persediaan';
+        if (isset($firstPage['opening_balance'], $firstPage['total_in'], $firstPage['total_out'], $firstPage['closing_balance'])) {
+            $unitSuffix = ! empty($firstPage['unit_base']) ? ' ' . (string) $firstPage['unit_base'] : '';
+            $subtitle  .= ' • Saldo Awal: ' . $this->formatIdNumberPdf($firstPage['opening_balance']) . $unitSuffix
+                . ' | IN: ' . $this->formatIdNumberPdf($firstPage['total_in']) . $unitSuffix
+                . ' | OUT: ' . $this->formatIdNumberPdf($firstPage['total_out']) . $unitSuffix
+                . ' | Saldo Akhir: ' . $this->formatIdNumberPdf($firstPage['closing_balance']) . $unitSuffix;
+        }
+
         return [
             'title'           => self::EXPORT_TITLES[self::TYPE_STOCK_CARD],
-            'subtitle'        => 'Riwayat Mutasi Keluar-Masuk Persediaan',
+            'subtitle'        => $subtitle,
             'headers'         => $headers,
             'rows'            => $rows,
             'raw_rows'        => $movements,
@@ -1229,7 +1259,7 @@ class WarehouseExportService
         <body>
           {$letterheadHtml}
           <div class="jfn-filter-strip">
-            <strong>Filter Aktif:</strong> {$safeFilter}
+            <strong>Filter Aktif:</strong> {$safeFilter} &nbsp;|&nbsp; <strong>Dicetak oleh:</strong> {$this->esc($downloaderName)} ({$this->esc($printedAt)})
           </div>
           {$tableHtml}
         </body>

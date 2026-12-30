@@ -146,8 +146,9 @@ class WarehouseRbacFilter implements FilterInterface
             return $lockResponse;
         }
 
-        $errCode = 'VAL-003';
-        $allowed = [];
+        $errCode       = 'VAL-003';
+        $requiredPerms = [];
+        $allowed       = [];
 
         if (is_array($arguments)) {
             foreach ($arguments as $arg) {
@@ -157,6 +158,13 @@ class WarehouseRbacFilter implements FilterInterface
                 }
                 if (str_starts_with($item, 'err=')) {
                     $errCode = substr($item, 4) ?: 'VAL-003';
+                    continue;
+                }
+                if (str_starts_with($item, 'perm=')) {
+                    $permCode = trim(substr($item, 5));
+                    if ($permCode !== '') {
+                        $requiredPerms[] = $permCode;
+                    }
                     continue;
                 }
                 $allowed[] = $item;
@@ -183,6 +191,20 @@ class WarehouseRbacFilter implements FilterInterface
             $message = $this->forbiddenMessage($errCode);
 
             return $this->forbiddenResponse($isJson, $errCode, $message);
+        }
+
+        if ($requiredPerms !== []) {
+            $sessionPerms = $session->get('permissions');
+            if (is_array($sessionPerms) && $sessionPerms !== []) {
+                foreach ($requiredPerms as $permCode) {
+                    if ($permCode === 'd2.inventory.post' && $roleCode === 'admin_master') {
+                        continue;
+                    }
+                    if (! in_array($permCode, $sessionPerms, true)) {
+                        return $this->forbiddenResponse($isJson, $errCode, $this->forbiddenMessage($errCode));
+                    }
+                }
+            }
         }
 
         return null;

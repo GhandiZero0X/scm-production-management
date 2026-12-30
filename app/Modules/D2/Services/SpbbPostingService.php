@@ -817,6 +817,14 @@ class SpbbPostingService
         $this->db->transBegin();
 
         try {
+            $this->idempotency->claimInAuditLog(
+                'D2',
+                'POST_SPBB',
+                $cleanKey,
+                'VAL-086',
+                $dupIdemMsg
+            );
+
             $doc = $this->db->query(
                 'SELECT * FROM spbb_documents WHERE id = ? FOR UPDATE',
                 [$spbbId]

@@ -371,7 +371,7 @@ final class SpbbFefoTest extends CIUnitTestCase
         // Consume 135 KG neto -> skips 101 Expired, consumes 100 from 102 + 35 from 103, leaving 25 KG leftover on Batch 103
         $consume = $h['whProdService']->consumeNet([
             'work_order_id' => 100,
-            'wo_number'     => 'WO-202612-0001',
+            'wo_number'     => 'WO-202612-0001-L1',
             'consumed_by'   => 5,
             'items'         => [
                 [
@@ -595,9 +595,27 @@ final class SpbbFeatureDbConnection extends AbstractFakeDbConnection
 
     /** @var array<int, array<string, mixed>> */
     public array $workOrders = [
-        100 => ['work_order_id' => 100, 'id' => 100, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0001', 'pro_qty_target' => '1000.0000', 'wo_number' => 'WO-202612-0001-L1', 'wo_type' => 'L1', 'status' => 'Released', 'level_name' => 'Penggorengan'],
-        101 => ['work_order_id' => 101, 'id' => 101, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0001', 'pro_qty_target' => '1000.0000', 'wo_number' => 'WO-202612-0001-L2', 'wo_type' => 'L2', 'status' => 'In Progress', 'level_name' => 'Pembumbuan'],
-        102 => ['work_order_id' => 102, 'id' => 102, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0001', 'pro_qty_target' => '1000.0000', 'wo_number' => 'WO-202612-0001-L3', 'wo_type' => 'L3', 'status' => 'Released', 'level_name' => 'Pengemasan'],
+        100 => ['work_order_id' => 100, 'id' => 100, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0001', 'pro_qty_target' => '1000.0000', 'wo_number' => 'WO-202612-0001-L1', 'wo_type' => 'L1', 'status' => 'Released', 'qc_status' => 'PENDING', 'level_name' => 'Penggorengan'],
+        101 => ['work_order_id' => 101, 'id' => 101, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0001', 'pro_qty_target' => '1000.0000', 'wo_number' => 'WO-202612-0001-L2', 'wo_type' => 'L2', 'status' => 'In Progress', 'qc_status' => 'PENDING', 'level_name' => 'Pembumbuan'],
+        102 => ['work_order_id' => 102, 'id' => 102, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0001', 'pro_qty_target' => '1000.0000', 'wo_number' => 'WO-202612-0001-L3', 'wo_type' => 'L3', 'status' => 'Released', 'qc_status' => 'PENDING', 'level_name' => 'Pengemasan'],
+    ];
+
+    /** @var list<array<string, mixed>> */
+    public array $woBomSnapshots = [
+        [
+            'work_order_id'      => 100,
+            'item_id'            => 4,
+            'item_type_snapshot' => 'RM',
+            'qty_required'       => '200.0000',
+            'qty_additional'     => '0.0000',
+            'qty_from_wh_prod'   => '0.0000',
+            'qty_recipe'         => '200.0000',
+            'qty_reserve'        => '0.0000',
+            'qty_reserve_used'   => '0.0000',
+            'qty_consumed'           => '135.0000',
+            'qty_leftover'           => '25.0000',
+            'standard_cost_snapshot' => '14000.00',
+        ],
     ];
 
     /** @var array<int, array<string, mixed>> */
@@ -802,6 +820,64 @@ final class SpbbFeatureDbConnection extends AbstractFakeDbConnection
             return new TestDbResult(($doc !== null && $doc['spbb_type'] === 'AWAL') ? [$doc] : []);
         }
 
+        if (str_contains($sql, '/*spbb-sync-lock*/')) {
+            return new TestDbResult([['pg_advisory_xact_lock' => null]]);
+        }
+
+        if (str_contains($sql, '/*spbb-sync-doc*/')) {
+            $id = (int) ($binds[0] ?? 0);
+
+            return new TestDbResult(isset($this->spbbDocuments[$id]) ? [$this->spbbDocuments[$id]] : []);
+        }
+
+        if (str_contains($sql, '/*spbb-sync-used*/')) {
+            $spbbId = (string) ($binds[0] ?? '');
+            foreach ($this->auditLogs as $log) {
+                if (($log['domain_code'] ?? '') === 'D3' && ($log['action'] ?? '') === 'SPBB_SYNC' && (string) ($log['payload']['spbb_id'] ?? '') === $spbbId) {
+                    return new TestDbResult([['id' => $log['id']]]);
+                }
+            }
+
+            return new TestDbResult([]);
+        }
+
+        if (str_contains($sql, '/*spbb-sync-items*/')) {
+            $spbbId = (int) ($binds[0] ?? 0);
+            $byItem = [];
+            foreach ($this->spbbItems as $si) {
+                if ((int) $si['spbb_id'] !== $spbbId) {
+                    continue;
+                }
+                $iid = (int) $si['item_id'];
+                if (! isset($byItem[$iid])) {
+                    $byItem[$iid] = [
+                        'item_id'    => $iid,
+                        'item_type'  => $this->items[$iid]['item_type'] ?? 'RM',
+                        'qty_issued' => '0.0000',
+                    ];
+                }
+                $byItem[$iid]['qty_issued'] = bcadd($byItem[$iid]['qty_issued'], (string) $si['qty_issued'], 4);
+            }
+            ksort($byItem);
+
+            return new TestDbResult(array_values($byItem));
+        }
+
+        if (str_contains($sql, '/*spbb-sync-snapshot-cost*/')) {
+            $woId   = (int) ($binds[0] ?? 0);
+            $itemId = (int) ($binds[1] ?? 0);
+            foreach ($this->woBomSnapshots as $snap) {
+                if ((int) $snap['work_order_id'] === $woId && (int) $snap['item_id'] === $itemId) {
+                    return new TestDbResult([[
+                        'item_type_snapshot'     => $snap['item_type_snapshot'],
+                        'standard_cost_snapshot' => $snap['standard_cost_snapshot'] ?? '18000.00',
+                    ]]);
+                }
+            }
+
+            return new TestDbResult([]);
+        }
+
         if (str_contains($sql, 'SELECT * FROM spbb_documents WHERE id = ? FOR UPDATE')) {
             $id = (int) ($binds[0] ?? 0);
 
@@ -997,14 +1073,41 @@ final class SpbbFeatureDbConnection extends AbstractFakeDbConnection
             return new TestDbResult([['id' => $id]]);
         }
 
+        if (str_contains($sql, '/*spbb-snapshot-check*/') || str_contains($sql, '/*wh-prod-snapshots*/')) {
+            $woId = (int) ($binds[0] ?? 0);
+            $rows = array_values(array_filter(
+                $this->woBomSnapshots,
+                static fn (array $s): bool => (int) $s['work_order_id'] === $woId
+            ));
+
+            return new TestDbResult($rows);
+        }
+
+        if (str_contains($sql, '/*wh-prod-used*/')) {
+            $woId = (int) ($binds[0] ?? 0);
+            foreach ($this->auditLogs as $log) {
+                if (($log['action'] ?? '') === 'PROD_CONSUME' && (int) ($log['entity_id'] ?? 0) === $woId) {
+                    return new TestDbResult([['id' => $log['id'] ?? 1]]);
+                }
+            }
+
+            return new TestDbResult([]);
+        }
+
         if (str_contains($sql, 'UPDATE spbb_documents')) {
-            $spbbId = (int) $binds[5];
+            $spbbId = (int) $binds[count($binds) - 1];
             if (isset($this->spbbDocuments[$spbbId])) {
-                $this->spbbDocuments[$spbbId]['request_notes']   = $binds[0];
-                $this->spbbDocuments[$spbbId]['idempotency_key'] = $binds[1];
-                $this->spbbDocuments[$spbbId]['posted_by']       = $binds[2];
-                $this->spbbDocuments[$spbbId]['posted_at']       = $binds[3];
-                $this->spbbDocuments[$spbbId]['status']          = 'Posted';
+                if (count($binds) >= 6) {
+                    $this->spbbDocuments[$spbbId]['request_notes']   = $binds[0];
+                    $this->spbbDocuments[$spbbId]['idempotency_key'] = $binds[1];
+                    $this->spbbDocuments[$spbbId]['posted_by']       = $binds[2];
+                    $this->spbbDocuments[$spbbId]['posted_at']       = $binds[3];
+                } else {
+                    $this->spbbDocuments[$spbbId]['idempotency_key'] = $binds[0];
+                    $this->spbbDocuments[$spbbId]['posted_by']       = $binds[1];
+                    $this->spbbDocuments[$spbbId]['posted_at']       = $binds[2];
+                }
+                $this->spbbDocuments[$spbbId]['status'] = 'Posted';
             }
 
             return new TestDbResult([]);

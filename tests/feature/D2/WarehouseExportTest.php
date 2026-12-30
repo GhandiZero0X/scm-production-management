@@ -171,7 +171,7 @@ final class WarehouseExportTest extends CIUnitTestCase
         $this->assertStringContainsString('SPBB-202612-0003', (string) $recap['html_preview']);
         $this->assertStringContainsString('Staff Gudang (WH-RM)', (string) $recap['html_preview']);
         $this->assertStringContainsString('Staff Produksi', (string) $recap['html_preview']);
-        $this->assertStringContainsString('Tim Quality Control', (string) $recap['html_preview']);
+        $this->assertStringNotContainsString('Tim Quality Control', (string) $recap['html_preview']);
 
         // 3. scope=PER_SPBB_BY_PRO (semua SPBB pada 1 PRO dalam 1 PDF, terpisah per lembar)
         $perSpbb = $service->export('spbb', 'pdf', ['scope' => 'PER_SPBB_BY_PRO', 'pro_id' => 1], $actor);
@@ -239,7 +239,7 @@ final class WarehouseExportTest extends CIUnitTestCase
         $fromRecap = $this->withSession($session)->get('warehouse/spbb/1?mode=single&origin=pro');
         $fromRecap->assertStatus(200);
         $fromRecapBody = (string) $fromRecap->response()->getBody();
-        $this->assertStringContainsString('Pratinjau Cetak SPBB &mdash; PRO-202612-0001', $fromRecapBody);
+        $this->assertStringContainsString('Pratinjau Cetak SPBB — PRO-202612-0001', $fromRecapBody);
         $this->assertStringContainsString('warehouse/spbb/pro/1/export/pdf?mode=per_spbb', $fromRecapBody);
         $this->assertStringContainsString('mode=single&origin=pro', $fromRecapBody);
 
@@ -247,7 +247,7 @@ final class WarehouseExportTest extends CIUnitTestCase
         $fromDetail = $this->withSession($session)->get('warehouse/spbb/1?mode=single');
         $fromDetail->assertStatus(200);
         $fromDetailBody = (string) $fromDetail->response()->getBody();
-        $this->assertStringContainsString('Pratinjau Cetak SPBB &mdash; SPBB-202612-0001', $fromDetailBody);
+        $this->assertStringContainsString('Pratinjau Cetak SPBB — SPBB-202612-0001', $fromDetailBody);
         $this->assertStringContainsString('warehouse/spbb/1/export/pdf?mode=single', $fromDetailBody);
         $this->assertStringNotContainsString('mode=per_spbb', $fromDetailBody);
     }

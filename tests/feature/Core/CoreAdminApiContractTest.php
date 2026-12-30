@@ -99,8 +99,8 @@ final class CoreAdminApiContractTest extends CIUnitTestCase
         $jsonBadDates = json_decode($resBadDates->getJSON(), true);
         $this->assertSame('VAL-120', $jsonBadDates['error_code']);
 
-        // 200 OK for admin_master, manager_so, manajemen
-        foreach (['admin_master', 'manager_so', 'manajemen'] as $role) {
+        // 200 OK for admin_master, manager_sales, manajemen
+        foreach (['admin_master', 'manager_sales', 'manajemen'] as $role) {
             $resOk = $this->withSession(['user_id' => 1, 'role_code' => $role, 'last_activity' => time()])
                 ->get('api/v1/logs/activities');
             $resOk->assertStatus(200);

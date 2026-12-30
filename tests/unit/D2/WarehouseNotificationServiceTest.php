@@ -123,13 +123,14 @@ final class WarehouseNotificationServiceTest extends CIUnitTestCase
 
     public function testAuthFilterDoesNotRefreshLastActivityForPollingEndpoint(): void
     {
+        $now      = time();
         $authMock = $this->createMock(AuthService::class);
+        $authMock->method('now')->willReturn($now);
         $authMock->method('getSessionMaxLifetimeSeconds')->willReturn(86400);
         $authMock->method('getIdleLockSeconds')->willReturn(60);
         Services::injectMock('authService', $authMock);
 
         $session        = Services::session();
-        $now            = time();
         $initialLastAct = $now - 5;
 
         $session->set([
@@ -162,14 +163,15 @@ final class WarehouseNotificationServiceTest extends CIUnitTestCase
     public function testAuthFilterReturns423JsonWhenIdleLockExceededOnPoll(): void
     {
         $idleLock = 60;
+        $now      = time();
         $authMock = $this->createMock(AuthService::class);
+        $authMock->method('now')->willReturn($now);
         $authMock->method('getSessionMaxLifetimeSeconds')->willReturn(86400);
         $authMock->method('getIdleLockSeconds')->willReturn($idleLock);
         $authMock->method('formatIdleDurationLabel')->willReturn('1 menit');
         Services::injectMock('authService', $authMock);
 
         $session = Services::session();
-        $now     = time();
 
         $session->set([
             'user_id'          => 6,
