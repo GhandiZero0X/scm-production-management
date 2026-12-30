@@ -139,7 +139,7 @@ final class WarehouseApiContractTest extends CIUnitTestCase
         $this->assertSuccessEnvelope($json11);
         $this->assertMatchesRegularExpression(self::WIB_REGEX, (string) $json11['data'][0]['posted_at']);
         $this->assertSame('50.0000', $json11['data'][0]['items'][0]['qty_requested']);
-        $this->assertSame('18000.00', $json11['data'][0]['items'][0]['standard_cost_snapshot']);
+        $this->assertArrayNotHasKey('standard_cost_snapshot', $json11['data'][0]['items'][0]);
 
         // API-12: POST /api/v1/inventory/wh-prod/consume (WO 103 Completed & LULUS)
         $res12 = $this->withSession($this->sessionFor('production', 5))
@@ -412,7 +412,7 @@ final class WarehouseApiContractTest extends CIUnitTestCase
                 'work_order_id' => 103,
                 'wo_number'     => 'WO-202612-0004',
                 'consumed_by'   => 5,
-                'items'         => [['item_id' => 4, 'qty_consumed' => '10.0000', 'qty_leftover' => '0.0000']],
+                'items'         => [['item_id' => 4, 'qty_consumed' => '60.0000', 'qty_leftover' => '40.0000']],
             ]);
         $resExpired12->assertStatus(422);
         $this->assertErrorEnvelope($this->decodeJson($resExpired12->getJSON()), 'VAL-063b');
@@ -770,8 +770,46 @@ final class ContractTestDb extends AbstractFakeDbConnection
 
     /** @var array<int, array<string, mixed>> */
     public array $workOrders = [
-        100 => ['id' => 100, 'work_order_id' => 100, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0001', 'wo_number' => 'WO-202612-0001', 'wo_type' => 'PRODUCTION', 'status' => 'Released'],
-        103 => ['id' => 103, 'work_order_id' => 103, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0001', 'wo_number' => 'WO-202612-0004', 'wo_type' => 'PRODUCTION', 'status' => 'Completed', 'qc_status' => 'LULUS'],
+        100 => ['id' => 100, 'work_order_id' => 100, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0001', 'wo_number' => 'WO-202612-0001', 'wo_type' => 'L1', 'status' => 'Released', 'qc_status' => 'PENDING'],
+        103 => ['id' => 103, 'work_order_id' => 103, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0001', 'wo_number' => 'WO-202612-0004', 'wo_type' => 'L1', 'status' => 'Completed', 'qc_status' => 'LULUS'],
+    ];
+
+    /** @var list<array<string, mixed>> */
+    public array $woBomSnapshots = [
+        [
+            'work_order_id'      => 100,
+            'item_id'            => 4,
+            'item_type_snapshot' => 'RM',
+            'qty_required'       => '100.0000',
+            'qty_additional'     => '0.0000',
+            'qty_from_wh_prod'   => '0.0000',
+            'qty_recipe'         => '100.0000',
+            'qty_reserve'        => '0.0000',
+            'qty_reserve_used'   => '0.0000',
+            'qty_consumed'       => '0.0000',
+            'qty_leftover'       => '0.0000',
+        ],
+        [
+            'work_order_id'      => 103,
+            'item_id'            => 4,
+            'item_type_snapshot' => 'RM',
+            'qty_required'       => '100.0000',
+            'qty_additional'     => '0.0000',
+            'qty_from_wh_prod'   => '100.0000',
+            'qty_recipe'         => '100.0000',
+            'qty_reserve'        => '0.0000',
+            'qty_reserve_used'   => '0.0000',
+            'qty_consumed'       => '60.0000',
+            'qty_leftover'       => '40.0000',
+        ],
+    ];
+
+    /** @var array<int, array<string, mixed>> */
+    public array $inspectionReports = [
+        50 => ['id' => 50, 'ir_number' => 'IR-202612-0050', 'qty_accepted' => '800.0000', 'qty_hold' => '50.0000', 'qty_rejected' => '20.0000', 'expired_date' => '2027-06-15', 'shelf_life_months_snapshot' => 6, 'batch_number' => 'BTH-PRO-202612-0050'],
+        51 => ['id' => 51, 'ir_number' => 'IR-202612-0051', 'qty_accepted' => '100.0000', 'qty_hold' => '0.0000', 'qty_rejected' => '0.0000', 'expired_date' => '2027-06-15', 'shelf_life_months_snapshot' => 6, 'batch_number' => 'BTH-PRO-202612-0051'],
+        52 => ['id' => 52, 'ir_number' => 'IR-202612-0052', 'qty_accepted' => '100.0000', 'qty_hold' => '0.0000', 'qty_rejected' => '0.0000', 'expired_date' => '2027-06-15', 'shelf_life_months_snapshot' => 6, 'batch_number' => 'BTH-PRO-202612-0052'],
+        53 => ['id' => 53, 'ir_number' => 'IR-202612-0053', 'qty_accepted' => '100.0000', 'qty_hold' => '10.0000', 'qty_rejected' => '0.0000', 'expired_date' => '2027-06-15', 'shelf_life_months_snapshot' => 6, 'batch_number' => 'BTH-PRO-202612-0053'],
     ];
 
     /** @var array<int, array<string, mixed>> */
@@ -986,6 +1024,28 @@ final class ContractTestDb extends AbstractFakeDbConnection
         }
 
         // Idempotency checks
+        if (str_contains($sql, '/*spbb-snapshot-check*/') || str_contains($sql, '/*wh-prod-snapshots*/')) {
+            $woId = (int) ($binds[0] ?? 0);
+            $rows = array_values(array_filter(
+                $this->woBomSnapshots,
+                static fn (array $s): bool => (int) $s['work_order_id'] === $woId
+            ));
+
+            return new TestDbResult($rows);
+        }
+        if (str_contains($sql, '/*wh-prod-wo-lock*/')) {
+            $woId = (int) ($binds[0] ?? 0);
+
+            return new TestDbResult(isset($this->workOrders[$woId]) ? [$this->workOrders[$woId]] : []);
+        }
+        if (str_contains($sql, '/*wh-prod-used*/')) {
+            return new TestDbResult([]);
+        }
+        if (str_contains($sql, 'FROM inspection_reports ir')) {
+            $irId = (int) ($binds[0] ?? 0);
+
+            return new TestDbResult(isset($this->inspectionReports[$irId]) ? [$this->inspectionReports[$irId]] : []);
+        }
         if (str_contains($sql, 'FROM spbb_documents WHERE idempotency_key')) {
             $key = (string) ($binds[0] ?? '');
             foreach ($this->spbbDocuments as $doc) {

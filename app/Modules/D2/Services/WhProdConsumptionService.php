@@ -148,6 +148,16 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
                 if ($iid <= 0 || isset($payloadByItem[$iid])) {
                     throw DomainValidationException::unprocessable('VAL-002', 'Item konsumsi WH-PROD tidak boleh dobel.');
                 }
+                $itemRow = $this->db->query(
+                    'SELECT id, item_type, is_active FROM items WHERE id = ? LIMIT 1',
+                    [$iid]
+                )->getRowArray();
+                if ($itemRow !== null && in_array(strtoupper((string) ($itemRow['item_type'] ?? '')), ['JASA', 'FG'], true)) {
+                    throw DomainValidationException::unprocessable(
+                        'VAL-077',
+                        'Item tipe JASA adalah non-inventori dan tidak boleh dicatat pada transaksi stok gudang.'
+                    );
+                }
                 $payloadByItem[$iid] = $entry;
             }
             foreach ($derived as $iid => $d) {

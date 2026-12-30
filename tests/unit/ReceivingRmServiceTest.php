@@ -605,13 +605,14 @@ final class FakeReceivingDbConnection extends BaseConnection
             $this->receivings[$id] = [
                 'id'               => $id,
                 'receiving_number' => $binds[0],
-                'supplier_doc_ref' => $binds[1],
-                'receipt_date'     => $binds[2],
-                'warehouse_id'     => $binds[3],
-                'notes'            => $binds[4],
-                'idempotency_key'  => $binds[5],
-                'created_by'       => $binds[6],
-                'created_at'       => $binds[7],
+                'supplier_type'    => $binds[1],
+                'supplier_doc_ref' => $binds[2],
+                'receipt_date'     => $binds[3],
+                'warehouse_id'     => $binds[4],
+                'notes'            => $binds[5],
+                'idempotency_key'  => $binds[6],
+                'created_by'       => $binds[7],
+                'created_at'       => $binds[8],
             ];
 
             return $this->makeResult([['id' => $id]]);

@@ -21,7 +21,7 @@ class SpbbController extends BaseController
 {
     use ApiResponseTrait;
 
-    private const VALID_TABS = ['queue', 'awal', 'lanjutan', 'wo_qc', 'history'];
+    private const VALID_TABS = ['queue', 'awal', 'lanjutan', 'history'];
 
     public function index(): string
     {

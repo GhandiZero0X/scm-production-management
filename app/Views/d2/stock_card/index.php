@@ -7,6 +7,11 @@
 $activeTab       = $filters['tab'] ?? 'ledger';
 $movements       = $ledgerData['movements'] ?? [];
 $ledgerPager     = $ledgerData['pagination'] ?? ['page' => 1, 'per_page' => 25, 'total' => 0, 'total_pages' => 0];
+$openingBalance  = (string) ($ledgerData['opening_balance'] ?? '0.0000');
+$totalInSum      = (string) ($ledgerData['total_in'] ?? '0.0000');
+$totalOutSum     = (string) ($ledgerData['total_out'] ?? '0.0000');
+$closingBalance  = (string) ($ledgerData['closing_balance'] ?? bcsub(bcadd($openingBalance, $totalInSum, 4), $totalOutSum, 4));
+$summaryUnit     = $ledgerData['unit_base'] ?? null;
 $balanceDetails  = $balanceData['details'] ?? [];
 $balancePager    = $balanceData['pagination'] ?? ['page' => 1, 'per_page' => 25, 'total' => 0, 'total_pages' => 0];
 
@@ -51,6 +56,7 @@ $refLabelMap = [
     'SPBB_OUT_RM'    => lang('Warehouse.stock_card.ref_spbb_out_rm'),
     'SPBB_IN_PROD'   => lang('Warehouse.stock_card.ref_spbb_in_prod'),
     'PROD_CONSUME'   => lang('Warehouse.stock_card.ref_prod_consume'),
+    'QC_CONSUME'     => lang('Warehouse.stock_card.ref_qc_consume'),
     'IR_RECEIPT'     => lang('Warehouse.stock_card.ref_ir_receipt'),
     'RETURN_RECEIPT' => lang('Warehouse.stock_card.ref_return_receipt'),
     'DO_OUT'         => lang('Warehouse.stock_card.ref_do_out'),
@@ -314,6 +320,42 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
       <div>
         <h2 class="jfn-h3"><?= esc(lang('Warehouse.stock_card.ledger_title')) ?></h2>
         <div class="jfn-caption"><?= esc(lang('Warehouse.stock_card.ledger_subtitle')) ?></div>
+      </div>
+    </div>
+
+    <!-- Ringkasan Rekonsiliasi Saldo Kartu Stok: Saldo Awal + Masuk (IN) - Keluar (OUT) = Saldo Akhir -->
+    <div class="row g-2 mb-3">
+      <div class="col-6 col-lg-3">
+        <div class="border rounded-3 px-3 py-2 bg-body-tertiary h-100">
+          <div class="jfn-caption"><?= esc(lang('Warehouse.stock_card.summary_opening')) ?></div>
+          <div class="fw-bold fs-6 jfn-mono">
+            <?= esc($fmtQty($openingBalance)) ?><?= $summaryUnit !== null ? ' ' . esc($summaryUnit) : '' ?>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="border rounded-3 px-3 py-2 bg-body-tertiary h-100">
+          <div class="jfn-caption"><?= esc(lang('Warehouse.stock_card.summary_in')) ?></div>
+          <div class="fw-bold fs-6 jfn-mono text-success">
+            +<?= esc($fmtQty($totalInSum)) ?><?= $summaryUnit !== null ? ' ' . esc($summaryUnit) : '' ?>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="border rounded-3 px-3 py-2 bg-body-tertiary h-100">
+          <div class="jfn-caption"><?= esc(lang('Warehouse.stock_card.summary_out')) ?></div>
+          <div class="fw-bold fs-6 jfn-mono text-danger">
+            -<?= esc($fmtQty($totalOutSum)) ?><?= $summaryUnit !== null ? ' ' . esc($summaryUnit) : '' ?>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="border rounded-3 px-3 py-2 bg-body-tertiary h-100">
+          <div class="jfn-caption"><?= esc(lang('Warehouse.stock_card.summary_closing')) ?></div>
+          <div class="fw-bold fs-6 jfn-mono">
+            <?= esc($fmtQty($closingBalance)) ?><?= $summaryUnit !== null ? ' ' . esc($summaryUnit) : '' ?>
+          </div>
+        </div>
       </div>
     </div>
 

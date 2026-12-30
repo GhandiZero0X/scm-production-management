@@ -188,6 +188,7 @@ class WarehouseExportController extends BaseController
             'actor_username' => (string) ($session->get('username') ?? ''),
             'full_name'      => (string) ($session->get('full_name') ?? ''),
             'role_code'      => (string) ($session->get('role_code') ?? ''),
+            'permissions'    => is_array($session->get('permissions')) ? $session->get('permissions') : [],
             'ip_address'     => $this->request->getIPAddress(),
             'user_agent'     => $this->request->getUserAgent()->getAgentString(),
             'source'         => $source,

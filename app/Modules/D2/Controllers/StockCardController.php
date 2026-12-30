@@ -45,10 +45,14 @@ class StockCardController extends BaseController
 
         $filterError = null;
         $ledgerData  = [
-            'item_id'    => null,
-            'unit_base'  => null,
-            'movements'  => [],
-            'pagination' => ['page' => 1, 'per_page' => 25, 'total' => 0, 'total_pages' => 0],
+            'item_id'         => null,
+            'unit_base'       => null,
+            'opening_balance' => '0.0000',
+            'total_in'        => '0.0000',
+            'total_out'       => '0.0000',
+            'closing_balance' => '0.0000',
+            'movements'       => [],
+            'pagination'      => ['page' => 1, 'per_page' => 25, 'total' => 0, 'total_pages' => 0],
         ];
         $balanceData = [
             'warehouse_code'    => null,

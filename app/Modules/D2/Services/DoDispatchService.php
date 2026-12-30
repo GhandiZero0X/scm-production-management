@@ -594,6 +594,26 @@ class DoDispatchService
         $this->db->transBegin();
 
         try {
+            $this->idempotency->claimInAuditLog(
+                'D2',
+                'DISPATCH',
+                $cleanKey,
+                'VAL-086',
+                D2ValidationHelper::msg('do_duplicate_idem', [], 'Dokumen DO dengan Idempotency-Key ini sudah pernah diposting sebelumnya.')
+            );
+
+            $lockedDo = $this->db->query(
+                '/*do-dispatch-lock*/ SELECT id, status FROM delivery_orders WHERE id = ? FOR UPDATE',
+                [$doId]
+            )->getRowArray();
+
+            if ($lockedDo !== null && (string) ($lockedDo['status'] ?? '') !== 'Siap Kirim') {
+                throw DomainValidationException::conflict(
+                    'VAL-093',
+                    D2ValidationHelper::msg('do_already_dispatched', [], 'Dokumen DO sudah berstatus Kirim/Diterima dan tidak dapat diposting ulang.')
+                );
+            }
+
             $existingAlloc = $this->db->query(
                 'SELECT id FROM do_dispatch_allocations WHERE delivery_order_id = ? LIMIT 1',
                 [$doId]
