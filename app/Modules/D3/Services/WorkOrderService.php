@@ -1090,7 +1090,9 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             }
 
             // Berat sampel hanya dicatat pada inspeksi L3. Sampel minimum
-            // di bawah berat bersih standar menggagalkan seluruh batch.
+            // di bawah berat bersih standar tidak mengubah hasil QC yang
+            // dipilih QC Inspector, lulus tetap lulus dan tidak lulus
+            // tetap tidak lulus.
             $sampleMin = null;
             $sampleAvg = null;
             if ((string) $wo['wo_type'] === 'L3') {
@@ -1107,16 +1109,6 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 }
                 if ($sampleMin !== null && $sampleAvg !== null && bccomp($sampleAvg, $sampleMin, 2) < 0) {
                     throw DomainValidationException::unprocessable('VAL-002', 'Berat sampel rata rata tidak boleh lebih kecil dari berat sampel minimum.');
-                }
-                $netWeight = PpicMasterService::decimal($wo['net_weight_grams'] ?? '100', 2);
-                if (bccomp($netWeight, '0.00', 2) <= 0) {
-                    $netWeight = '100.00';
-                }
-                if ($sampleMin !== null && bccomp($sampleMin, $netWeight, 2) < 0) {
-                    $qcStatus = 'TIDAK_LULUS';
-                    if ($notes === '') {
-                        $notes = 'Berat sampel minimum ' . $sampleMin . 'g di bawah standar ' . $netWeight . 'g.';
-                    }
                 }
             }
 

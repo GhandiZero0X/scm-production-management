@@ -352,6 +352,42 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         $this->assertStringStartsWith('prod-consume-wo-1-delta-', $consume->calls[0][1]);
     }
 
+    public function testQcGateL3SampleBelowStandardDoesNotFlipInspectorDecision(): void
+    {
+        $repo = new InMemoryWorkOrderRepository();
+        $repo->workOrders[1] = ['id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-L3', 'wo_type' => 'L3', 'status' => 'Completed', 'qc_status' => 'PENDING', 'qty_target' => '400', 'qty_output' => '398', 'net_weight_grams' => '100.00', 'overhead_rate_snapshot' => '0', 'pro_number' => 'PRO-1'];
+        $service = new WorkOrderService($repo, $this->fakeAudit(), null, null, $this->emptySpbbQuery(), null, null, $this->fakeWhProdConsumption());
+
+        // Sampel minimum 95g di bawah standar 100g hanya dicatat.
+        // QC Inspector memilih LULUS tanpa catatan, hasilnya tetap LULUS.
+        $pass = $service->updateQcStatus(1, [
+            'qc_status' => 'LULUS', 'inspector_id' => 7, 'role_code' => 'qc_inspector',
+            'check_sequence' => 1, 'wo_qc_inspection_id' => 701, 'inspection_number' => 'QCI-701',
+            'sample_weight_min_g' => '95.00', 'sample_weight_avg_g' => '98.50',
+        ]);
+        $this->assertSame('LULUS', $pass['qc_status']);
+        $this->assertSame('Completed', $pass['wo_status']);
+        $this->assertSame('LULUS', $repo->workOrders[1]['qc_status']);
+        $this->assertSame('95.00', $pass['sample_weight_min_g']);
+        $this->assertSame('98.50', $pass['sample_weight_avg_g']);
+
+        // Arah sebaliknya juga tetap, TIDAK_LULUS tidak berubah jadi lulus
+        // hanya karena berat sampel dicatat.
+        $repo->workOrders[1]['status'] = 'Completed';
+        $repo->workOrders[1]['qc_status'] = 'PENDING';
+        $fail = $service->updateQcStatus(1, [
+            'qc_status' => 'TIDAK_LULUS', 'notes' => 'Segel kemasan bocor', 'inspector_id' => 7,
+            'role_code' => 'qc_inspector', 'check_sequence' => 2,
+            'wo_qc_inspection_id' => 702, 'inspection_number' => 'QCI-702',
+            'sample_weight_min_g' => '95.00', 'sample_weight_avg_g' => '98.50',
+        ]);
+        $this->assertSame('TIDAK_LULUS', $fail['qc_status']);
+        $this->assertSame('Rework', $fail['wo_status']);
+        $this->assertSame('TIDAK_LULUS', $repo->workOrders[1]['qc_status']);
+        $this->assertSame('95.00', $fail['sample_weight_min_g']);
+        $this->assertSame('98.50', $fail['sample_weight_avg_g']);
+    }
+
     public function testExecuteRejectsWhenSpbbAwalNotPosted(): void
     {
         $repo = new InMemoryWorkOrderRepository();
@@ -535,6 +571,8 @@ final class InMemoryWorkOrderRepository implements WorkOrderRepositoryInterface
         502 => ['id' => 502, 'work_order_id' => 1, 'pro_id' => 1, 'inspection_number' => 'QCI-2', 'check_sequence' => 2, 'result_status' => 'LULUS', 'inspector_id' => 7],
         601 => ['id' => 601, 'work_order_id' => 1, 'pro_id' => 1, 'inspection_number' => 'QCI-601', 'check_sequence' => 1, 'result_status' => 'TIDAK_LULUS', 'inspector_id' => 7],
         602 => ['id' => 602, 'work_order_id' => 1, 'pro_id' => 1, 'inspection_number' => 'QCI-602', 'check_sequence' => 2, 'result_status' => 'LULUS', 'inspector_id' => 7],
+        701 => ['id' => 701, 'work_order_id' => 1, 'pro_id' => 1, 'inspection_number' => 'QCI-701', 'check_sequence' => 1, 'result_status' => 'LULUS', 'inspector_id' => 7],
+        702 => ['id' => 702, 'work_order_id' => 1, 'pro_id' => 1, 'inspection_number' => 'QCI-702', 'check_sequence' => 2, 'result_status' => 'TIDAK_LULUS', 'inspector_id' => 7],
     ];
     public array $usedInspectionIds = [];
 
