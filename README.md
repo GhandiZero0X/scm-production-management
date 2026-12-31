@@ -22,6 +22,21 @@
     <img src="https://img.shields.io/badge/Arsitektur-Modular%20Monolith-0F766E?style=flat-square" alt="Arsitektur Modular Monolith" />
     <img src="https://img.shields.io/badge/Status-Active%20Development%20%2F%20UAT%20Ready-2563EB?style=flat-square" alt="Status Active Development / UAT Ready" />
     <img src="https://img.shields.io/badge/Lisensi-MIT-10B981?style=flat-square" alt="Lisensi MIT" />
+    <img src="https://img.shields.io/badge/Database-55%20Tabel-1E40AF?style=flat-square" alt="Database 55 Tabel" />
+    <img src="https://img.shields.io/badge/Bahasa-ID%20%7C%20EN%20%7C%20JA-0284C7?style=flat-square" alt="Bahasa ID | EN | JA" />
+    <img src="https://img.shields.io/badge/Pengujian-224%20PHPUnit-16A34A?style=flat-square" alt="Pengujian 224 PHPUnit" />
+  </p>
+
+  <p>
+    <a href="#visual-walkthrough">Visual Walkthrough</a> &middot;
+    <a href="#tentang-aplikasi">Tentang Aplikasi</a> &middot;
+    <a href="#fitur">Fitur</a> &middot;
+    <a href="#instalasi">Instalasi</a> &middot;
+    <a href="#akun-awal">Akun Awal</a> &middot;
+    <a href="#hak-akses-per-peran">Hak Akses</a> &middot;
+    <a href="#pengujian">Pengujian</a> &middot;
+    <a href="#roadmap">Roadmap</a> &middot;
+    <a href="#pemecahan-masalah">Pemecahan Masalah</a>
   </p>
 </div>
 
@@ -29,6 +44,7 @@
 
 ## Navigasi Cepat
 
+- [Visual Walkthrough](#visual-walkthrough)
 - [Tentang Aplikasi](#tentang-aplikasi)
 - [Fitur](#fitur)
 - [Teknologi](#teknologi)
@@ -42,7 +58,65 @@
 - [Pengujian](#pengujian)
 - [Backup dan Restore Database](#backup-dan-restore-database)
 - [Pemecahan Masalah](#pemecahan-masalah)
+- [Roadmap](#roadmap)
 - [Lisensi](#lisensi)
+
+---
+
+## Visual Walkthrough
+
+> Direkam langsung dari lingkungan `localhost` resolusi **1280×800** ke format animasi **WebP** teroptimasi menggunakan data *seeder* terbaru lintas seluruh peran operasional dan manajemen.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <strong>1. Admin Master Data (<code>admin_jfn</code>)</strong><br /><br />
+      <img src="docs/media/demo-01-admin.webp" alt="Visual Walkthrough Admin Master Data" width="100%" /><br />
+      <sub>Login MFA PIN 6 digit, Admin Dashboard, Master Item FG (<code>net_weight_grams</code> &amp; <code>shelf_life_months</code>), Master Role beserta matriks 12 <em>permission</em>, serta Pengaturan 3 mode tema dan multi-bahasa (<code>ID</code>/<code>EN</code>/<code>JA</code>).</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <strong>2. Sales Staff (<code>sales_jfn</code>)</strong><br /><br />
+      <img src="docs/media/demo-02-sales.webp" alt="Visual Walkthrough Sales Staff" width="100%" /><br />
+      <sub>Sales Dashboard, Daftar &amp; Form Sales Order multi-satuan (<code>PCS/Pack/Dus/Karton/Pallet</code>) dengan diskon bertingkat dan indikator 3 Zona HPP, detail SO konfirmasi pembayaran DP/DO, serta halaman Retur Penjualan.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <strong>3. Manager Sales &amp; Manajemen / Pimpinan (<code>mgr_sales</code> &amp; <code>mgmt_jfn</code>)</strong><br /><br />
+      <img src="docs/media/demo-03-manager-management.webp" alt="Visual Walkthrough Manager Sales dan Manajemen Pimpinan" width="100%" /><br />
+      <sub>Antrean Approval SO berjenjang, Skema Diskon Bertingkat, Laporan Laba Rugi, pengelolaan Batas Kredit Permanen/Sementara Customer (<code>UC-33</code>), dan Verifikasi Dokumen PDF SHA-256 (<code>/verify-documents</code>).</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <strong>4. PPIC Manager (<code>ppic_jfn</code>)</strong><br /><br />
+      <img src="docs/media/demo-04-ppic.webp" alt="Visual Walkthrough PPIC Manager" width="100%" /><br />
+      <sub>PPIC Dashboard, Master BOM 3 Level (L1–L3) dengan pemisahan <em>Takaran Masak</em>, <em>Cadangan Rework</em>, Perlengkapan QC, serta aksi <em>Jadikan Default</em>, Master Harga Standar (<code>RM</code>/<code>JASA</code>/<code>QC_CONSUMABLE</code>), dan Laporan Produksi &amp; HPP.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <strong>5. Production Staff (<code>prod_jfn</code>)</strong><br /><br />
+      <img src="docs/media/demo-05-production.webp" alt="Visual Walkthrough Production Staff" width="100%" /><br />
+      <sub>Production Dashboard, detail PRO (<code>BTH-PRO</code>) &amp; Work Order berlevel L1–L3 (KG/PCS, meteran utilitas, cadangan <code>WH-PROD</code>), serta PRO Result dengan penguncian <code>expired_date</code> otomatis dari WO L3 tanpa kolom harga/HPP.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <strong>6. Warehouse Staff (<code>wh_jfn</code>)</strong><br /><br />
+      <img src="docs/media/demo-06-warehouse.webp" alt="Visual Walkthrough Warehouse Staff" width="100%" /><br />
+      <sub>Warehouse Dashboard dengan peringatan Near-Expiry/Expired, proses SPBB FEFO netto, IR Receipt dengan <code>expired_date</code> FG <em>read-only</em>, serta Kartu Stok &amp; Rekap Saldo per Item (kolom <code>Satuan</code>, <code>Masuk (IN)</code>, dan <code>Keluar (OUT)</code> bernilai <code>0</code>).</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <strong>7. QC Inspector (<code>qc_jfn</code>)</strong><br /><br />
+      <img src="docs/media/demo-07-qc.webp" alt="Visual Walkthrough QC Inspector" width="100%" /><br />
+      <sub>QC Dashboard dengan grafik tren &amp; <em>pass rate</em> per lini, Line QC Inspections (<code>QCI</code> L1–L3 + pencatatan pemakaian Perlengkapan QC), serta Final IR dinamis &amp; Master Parameter QC (verifikasi label/batch/<code>expired_date</code> resmi <code>QCP-FIN-01</code>).</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <strong>8. Logistics Staff (<code>log_jfn</code>)</strong><br /><br />
+      <img src="docs/media/demo-08-logistics.webp" alt="Visual Walkthrough Logistics Staff" width="100%" /><br />
+      <sub>Logistics Dashboard, Antrean &amp; Riwayat Delivery Order (Reguler, <code>DO-REJ</code>, Pengganti) beserta indikator stok tersedia dan penonaktifan tombol saat stok 0, serta detail DO (alamat kirim <em>read-only</em>, PIC customer, dan status <em>Diterima</em> / <code>received_at</code>).</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -67,11 +141,11 @@ Sistem diimplementasikan sebagai **Modular Monolith** dengan **55 tabel PostgreS
 ### Alur Proses Bisnis End-to-End (Make-to-Order)
 
 ```mermaid
-flowchart LR
+flowchart TD
     RM["Receiving RM (PERUSAHAAN / UMKM, Input Expiry Manual, WH-RM)"] --> SO["Sales Order Multi-Satuan, Kredit & Approval Berjenjang"]
-    SO -->|"SO Reguler (MTO)"| PRO["PRO (BTH-PRO) & Rilis WO L1-L3 (KG / PCS)"]
-    SO -->|"SO-REJ (Bypass Produksi)"| DOREJ["DO-REJ (WH-DEFECT)"]
-    PRO -->|"SPBB Awal (Requested -> Posted)"| SPBB["SPBB FEFO Netto (Potong Sisa WH-PROD)"]
+    SO -->|"SO Reguler MTO"| PRO["PRO (BTH-PRO) & Rilis WO L1-L3 (KG / PCS)"]
+    SO -->|"SO-REJ Bypass Produksi"| DOREJ["DO-REJ (WH-DEFECT)"]
+    PRO -->|"SPBB Awal Requested ke Posted"| SPBB["SPBB FEFO Netto (Potong Sisa WH-PROD)"]
     SPBB --> EXEC["Eksekusi WO L1-L3, Meteran Utilitas & Sisa WH-PROD"]
     EXEC --> QCI["Gatekeeper QC Lini WO L1-L3 (QCI) & Pemakaian Perlengkapan QC"]
     QCI -->|"TIDAK_LULUS"| REWORK["Alur Rework (Cadangan WH-PROD) & Cek Ulang"]
@@ -79,11 +153,11 @@ flowchart LR
     QCI -->|"L1-L3 LULUS"| PRORES["PRO Result (Kunci HPP & expired_date Otomatis dari WO L3)"]
     PRORES --> QC["Final IR (Parameter Dinamis & Verifikasi Label/Batch/Expiry)"]
     QC -->|"Accepted"| WHFG["IR Receipt ke WH-FG (Terkunci so_id, Expiry Read-Only)"]
-    QC -->|"Rejected"| WHDEF["IR Receipt ke WH-DEFECT (-RJ, Expiry Read-Only) & Disposisi"]
-    QC -->|"Hold + hold_notes"| HOLD["Karantina QC (Release / Confirm)"]
+    QC -->|"Rejected"| WHDEF["IR Receipt ke WH-DEFECT (Sub-batch RJ, Expiry Read-Only) & Disposisi"]
+    QC -->|"Hold dengan hold_notes"| HOLD["Karantina QC (Release / Confirm)"]
     WHFG --> DO["Delivery Order Multi-Satuan, Diterima (received_at) & Pelunasan"]
     DOREJ --> DO
-    DO -->|"Retur (Min. 1.000 PCS, Batas 20%)"| RET["Retur, Return Receipt & PRO/DO Pengganti"]
+    DO -->|"Retur Min 1.000 PCS, Batas 20%"| RET["Retur, Return Receipt & PRO/DO Pengganti"]
     DO -->|"Selesai"| RPT["Laporan Penjualan, HPP, Laba Rugi, Verifikasi PDF & Master Log"]
     RET --> RPT
 ```
@@ -312,6 +386,17 @@ Lalu buka `http://localhost:8080` pada peramban.
 
 > **Penting untuk Apache / Nginx:** Arahkan `DocumentRoot` / `root` web server ke folder `public/` (bukan root proyek) agar `app/`, `.env`, dan `writable/` tidak terekspos ke publik.
 
+### 7. Verifikasi Cepat Setelah Instalasi
+
+Setelah server berjalan, lakukan pemeriksaan singkat berikut untuk memastikan seluruh komponen siap digunakan:
+
+1. **Verifikasi Login & Pengalihan Peran:** Masuk menggunakan akun awal (`admin_jfn` atau `wh_jfn`, kata sandi `Password123!`, PIN 6 digit `123456`) dan pastikan pengalihan otomatis ke dashboard masing-masing peran beserta menu sidebar berjalan normal.
+2. **Verifikasi Konsistensi Database & Log:** Pastikan seluruh migrasi dan *seeder* **55 tabel PostgreSQL 18** selesai tanpa galat dan tidak terdapat error pada berkas log di `writable/logs/`.
+3. **Verifikasi Rangkaian Pengujian:** Jalankan perintah berikut untuk memastikan seluruh test suite lulus:
+   ```bash
+   php vendor/phpunit/phpunit/phpunit --no-coverage
+   ```
+
 ---
 
 ## Akun Awal
@@ -459,6 +544,7 @@ scm-production-management/
 ├── docs/
 │   ├── assets/
 │   │   └── logo.svg                   # Logo vektor proyek
+│   ├── media/                         # 8 animasi WebP Visual Walkthrough per peran (demo-01..08.webp)
 │   └── dokumen/
 │       ├── activity diagram/          # 11 Activity Diagram (.drawio)
 │       ├── brd/                       # BRD_PT_Jatim_Food_Nusantara_v2.docx
@@ -620,6 +706,28 @@ psql -U postgres -h localhost -p 5432 -d scm_production_jfn -f scm_production_jf
 | **Halaman 404 atau struktur folder `app/` terekspos** | `DocumentRoot` web server mengarah ke root proyek, bukan ke `public/` | Ubah `DocumentRoot` Apache atau `root` Nginx agar menunjuk langsung ke folder `public/` dan aktifkan `mod_rewrite`. |
 | **Error validasi CSRF / Cookie tidak tersimpan di lokal** | Atribut `Secure` cookie aktif saat mengakses lewat `http://localhost` atau header `X-CSRF-TOKEN` hilang pada AJAX | Pastikan `app.forceGlobalSecureRequests = false` di `.env` untuk HTTP lokal dan sertakan token CSRF pada setiap form maupun header `X-CSRF-TOKEN` request AJAX. |
 | **Ekspor Excel (`.xlsx`) / PDF gagal atau ditolak (`403`)** | Ekstensi PHP `zip`/`xml`/`gd`/`dom` belum aktif, batas baris terlampaui, atau peran tidak memiliki hak format tersebut | Aktifkan ekstensi `zip` & `xml` (untuk PhpSpreadsheet `.xlsx`) serta `gd` & `dom` (untuk Dompdf PDF), persempit filter tanggal, dan pastikan format ekspor (termasuk PDF **A4 Landscape** khusus SPBB dan **Excel saja** untuk Master Data Admin) sesuai tabel Hak Akses per Peran. |
+
+---
+
+## Roadmap
+
+### Terimplementasi (Rilis MVP / UAT Ready)
+- [x] **Core System, Auth, MFA Hybrid & RBAC Dinamis**: Login + Email OTP (TTL 60 detik), TOTP Authenticator (RFC 6238, anti-replay), PIN 6 digit, Remember-Me, Reset Password, Recovery Code (`admin_master`), Single Active Session, Lock Screen idle, Master Role & matriks 12 *permission* (`UC-34`), serta Audit Trail *append-only*.
+- [x] **Tema 3 Mode & Multi-Bahasa**: Preferensi tema persisten (*High Contrast Light / Outdoor*, *Dark*, *Standard Light*) dan lokalisasi 4 *locale* (`default`, `id`, `en`, `ja` eksperimental).
+- [x] **Verifikasi Keaslian Dokumen PDF**: QR tanda tangan HMAC-SHA256 (verifikasi publik) & arsip pengecekan hash SHA-256 (`/verify-documents`, maks. 5 MB tanpa disimpan ke server).
+- [x] **Domain D1–D4 End-to-End (Make-to-Order)**: Sales Order multi-satuan, batas kredit permanen/sementara (`UC-33`), pembayaran DP/DO, approval berjenjang & retur (`D1`); Receiving RM `PERUSAHAAN`/`UMKM`, SPBB FEFO netto, Rekap Saldo, IR/Return Receipt & DO Dispatch (`D2`); Master BOM L1–L3, Harga Standar, PRO/WO (`BTH-PRO`), meteran utilitas, HPP & PRO Result (`D3`); Master Parameter QC, Gatekeeper QCI L1–L3 + Perlengkapan QC, Final IR dinamis, Hold/Reject & Delivery Order multi-satuan (`D4`).
+- [x] **Penguncian `expired_date` FG Otomatis dari WO L3**: Kalkulasi dan penguncian otomatis tanggal kedaluwarsa FG di `pro_results`, diverifikasi di Final IR (`QCP-FIN-01`), dan diterima *read-only* di IR Receipt Warehouse.
+- [x] **Ekspor Excel (`.xlsx`) & PDF Terpusat**: Ekspor Excel tersanitasi *Formula Injection* dan dokumen PDF berkop resmi (termasuk A4 Landscape SPBB).
+- [x] **Pengujian Otomatis & E2E API**: Rangkaian **224** berkas pengujian PHPUnit (`tests/testing/`, `tests/unit/`, `tests/feature/`) serta koleksi **Postman E2E API** (33 kontrak REST API v1, Normal MTO, Reject, Retur).
+
+### Rencana Pengembangan (Backlog Fase 2)
+- [ ] **Modul PR/PO (*Purchase Requisition* & *Purchase Order*)**: Pengadaan bahan baku terintegrasi dengan pemasok dan penerimaan RM.
+- [ ] **Perhitungan PPN / PPh**: Dukungan perpajakan otomatis pada transaksi penjualan dan pengadaan.
+- [ ] **Invoicing & Piutang Akuntansi Penuh**: Penerbitan faktur resmi, jurnal piutang, dan rekonsiliasi buku besar.
+- [ ] **Incoming QC**: Inspeksi mutu khusus penerimaan bahan baku sebelum masuk stok siap pakai `WH-RM`.
+- [ ] **Stock Opname**: Fitur penyesuaian stok fisik berkala dengan persetujuan berjenjang dan pencatatan selisih.
+- [ ] **Cetak Label Barcode / QR Fisik**: Pencetakan label kemasan batch & kedaluwarsa untuk pemindaian lantai produksi dan gudang.
+- [ ] **Manajemen Armada & Tracking Kurir**: Penjadwalan kendaraan pengiriman serta integrasi pelacakan ekspedisi pihak ketiga.
 
 ---
 
