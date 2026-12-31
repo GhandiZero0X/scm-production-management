@@ -315,6 +315,11 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             $rmCheck = array_values($rmCheck);
 
             if ($rmCheck !== []) {
+                // Kunci reservasi WH-PROD per item sebelum membaca saldo dan
+                // jatah WO lain. Tanpa ini dua rilis WO berbeda bisa membaca
+                // sisa yang sama lalu sama-sama mengambilnya.
+                $this->lockWhProdItemsForRelease(array_keys($rmSnaps));
+
                 $availSvc = $this->inventoryAvail ?? Services::inventoryAvailability();
                 $avail    = $availSvc->checkRmStock($rmCheck);
 
@@ -1736,12 +1741,35 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
     }
 
     /**
-     * Dokumen SPBB WO ini menurut kontrak D2 API-11 (list polos, filter wo_id).
-     * Kegagalan query baca tidak menggagalkan halaman detail; pemanggil yang
-     * butuh angka pasti memakai hasil kosong sebagai 0 tambahan.
+     * Kunci reservasi sisa WH-PROD per item selama transaksi rilis WO.
      *
-     * @return list<array<string, mixed>>
+     * Advisory lock transaksi dipakai, bukan hanya FOR UPDATE baris saldo,
+     * karena item bisa belum punya baris stock_balances di WH-PROD dan
+     * jatah WO lain adalah agregat wo_bom_snapshots, bukan satu baris.
+     * Rilis kedua untuk item yang sama menunggu sampai rilis pertama
+     * commit atau rollback, lalu membaca qty_from_wh_prod terbaru,
+     * jadi sisa yang sama tidak terambil dua kali. Item dikunci urut
+     * item_id naik agar dua rilis multi-item tidak saling deadlock.
+     * Lock lepas sendiri saat transaksi selesai.
+     *
+     * @param list<int> $itemIds
      */
+    private function lockWhProdItemsForRelease(array $itemIds): void
+    {
+        $cleanIds = array_values(array_filter(array_unique(array_map('intval', $itemIds)), static fn (int $id): bool => $id > 0));
+        sort($cleanIds, SORT_NUMERIC);
+
+        foreach ($cleanIds as $itemId) {
+            $locked = $this->db->query(
+                '/*wh-prod-release-lock*/ SELECT pg_advisory_xact_lock(hashtext(?))',
+                ['wh-prod-release-item-' . $itemId]
+            );
+            if ($locked === false) {
+                throw new \RuntimeException('Kunci reservasi WH-PROD gagal diambil.');
+            }
+        }
+    }
+
     /**
      * Hitung jatah WH-PROD yang masih dipegang WO aktif lain (belum dipotong),
      * supaya WO baru tidak ikut menghitung saldo tersebut sebagai sisa bebas.
@@ -1819,6 +1847,13 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
         return false;
     }
 
+    /**
+     * Dokumen SPBB WO ini menurut kontrak D2 API-11 (list polos, filter wo_id).
+     * Kegagalan query baca tidak menggagalkan halaman detail; pemanggil yang
+     * butuh angka pasti memakai hasil kosong sebagai 0 tambahan.
+     *
+     * @return list<array<string, mixed>>
+     */
     private function fetchSpbbDocs(int $woId, bool $strict = false): array
     {
         try {
