@@ -10,6 +10,7 @@ use App\Modules\D3\Services\PpicMasterService;
 use App\Modules\D3\Services\SimplePdfBuilder;
 use App\Modules\D3\Services\WorkOrderService;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use App\Modules\D3\Support\D3FieldErrors;
 use App\Modules\D3\Support\FinancialVisibility;
 use Config\Services;
 
@@ -44,8 +45,9 @@ class WorkOrders extends BaseController
 
         return view('d3/wo/detail', $this->viewData('WO ' . $detail['wo']['wo_number']) + [
             'detail' => $detail,
-            'old'    => FinancialVisibility::sanitize(session()->getFlashdata('old') ?? []),
-            'errors' => session()->getFlashdata('errors') ?? [],
+            'old'         => FinancialVisibility::sanitize(session()->getFlashdata('old') ?? []),
+            'errors'      => session()->getFlashdata('errors') ?? [],
+            'fieldErrors' => session()->getFlashdata('field_errors') ?? [],
         ]);
     }
 
@@ -58,6 +60,9 @@ class WorkOrders extends BaseController
                 ->with($res['released'] ? 'success' : 'error', $res['message'])
                 ->with('success_link', ['url' => site_url('production/work-orders/' . $id), 'label' => lang('Production.wo.view_wo')]);
         } catch (DomainValidationException $e) {
+            if ($this->wantsJson()) {
+                return $this->jsonError($e);
+            }
             return redirect()->to(site_url('production/work-orders/' . $id))->with('error', $e->getMessage());
         }
     }
@@ -75,16 +80,44 @@ class WorkOrders extends BaseController
                 ->with('success', lang('Production.wo.flash_saved'))
                 ->with('success_link', ['url' => site_url('production/work-orders/' . $id), 'label' => lang('Production.wo.view_wo')]);
         } catch (DomainValidationException $e) {
-            $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
+            if ($this->wantsJson()) {
+                return $this->jsonError($e);
+            }
+            ['fields' => $fieldErrors, 'general' => $generalErrors] = D3FieldErrors::fromException($e);
 
             return redirect()->back()->withInput()
-                ->with('errors', is_array($errors) ? $errors : [$e->getMessage()])
+                ->with('errors', $generalErrors)
+                ->with('field_errors', $fieldErrors)
                 ->with('old', $this->request->getPost());
         }
     }
 
 
 
+
+    private function wantsJson(): bool
+    {
+        return $this->request->isAJAX()
+            || str_contains((string) $this->request->getHeaderLine('Accept'), 'application/json');
+    }
+
+    /** Error AJAX berkunci field, satu pesan per field. */
+    private function jsonError(DomainValidationException $e)
+    {
+        ['fields' => $fieldErrors, 'general' => $generalErrors] = D3FieldErrors::fromException($e);
+
+        return $this->response
+            ->setStatusCode($e->getHttpStatus())
+            ->setContentType('application/json', 'utf-8')
+            ->setJSON([
+                'status'       => 'error',
+                'error_code'   => $e->getErrorCode(),
+                'message'      => $e->getMessage(),
+                'errors'       => D3FieldErrors::forApi($e),
+                'field_errors' => $fieldErrors === [] ? (object) [] : $fieldErrors,
+                'general'      => $generalErrors,
+            ]);
+    }
 
     /** @return array<string, string> */
     private function filters(): array

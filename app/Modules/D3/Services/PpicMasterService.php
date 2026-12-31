@@ -149,9 +149,29 @@ class PpicMasterService implements HppEstimateServiceInterface
         ];
     }
 
+    /**
+     * Error berkunci field (nama input persis, misalnya
+     * `items[2][0][qty_per_unit]`) diteruskan apa adanya dengan satu pesan
+     * per field. Error tanpa field tetap di bawah `validation`.
+     *
+     * @param array<int|string, string> $errors
+     */
     private function validationException(array $errors): DomainValidationException
     {
-        return DomainValidationException::unprocessable('VAL-002', 'Data tidak valid.', ['validation' => array_values($errors)]);
+        $fieldErrors = [];
+        $general     = [];
+        foreach ($errors as $field => $message) {
+            if (is_string($field) && $field !== 'validation') {
+                $fieldErrors[$field] ??= [(string) $message];
+            } elseif (! in_array((string) $message, $general, true)) {
+                $general[] = (string) $message;
+            }
+        }
+        if ($general !== []) {
+            $fieldErrors['validation'] = $general;
+        }
+
+        return DomainValidationException::unprocessable('VAL-002', 'Data tidak valid.', $fieldErrors);
     }
 
     private function notFoundException(string $message): DomainValidationException
@@ -817,7 +837,7 @@ class PpicMasterService implements HppEstimateServiceInterface
             $input['item_fg_id'] = $old['item_fg_id'];
         }
         if ((int) $input['item_fg_id'] !== (int) $old['item_fg_id']) {
-            throw $this->validationException(['Versi baru Master BOM harus untuk barang jadi yang sama. Buat Master BOM baru bila barang jadinya berbeda.']);
+            throw $this->validationException(['item_fg_id' => 'Versi baru Master BOM harus untuk barang jadi yang sama. Buat Master BOM baru bila barang jadinya berbeda.']);
         }
         [$data, $errors] = $this->validateBom($input, $old);
         if ($errors !== []) {
@@ -979,12 +999,12 @@ class PpicMasterService implements HppEstimateServiceInterface
             return false;
         };
         if ($scanUsage($input)) {
-            $errors[] = 'Master BOM hanya berisi takaran standar dan cadangan Perlengkapan QC. Qty terpakai nyata hanya diisi QC Inspector saat inspeksi.';
+            $errors['qc_items'] = 'Master BOM hanya berisi takaran standar dan cadangan Perlengkapan QC. Qty terpakai nyata hanya diisi QC Inspector saat inspeksi.';
         }
         $itemFgId = D3ValidationHelper::optionalPositiveInt($input['item_fg_id'] ?? null, 'item_fg_id', 'Produk') ?? 0;
         $product = $itemFgId > 0 ? $this->db->table('items')->where('id', $itemFgId)->get()->getRowArray() : null;
         if ($product === null || $product['item_type'] !== 'FG' || ! self::boolValue($product['is_active'])) {
-            $errors[] = 'Produk harus barang jadi yang aktif.';
+            $errors['item_fg_id'] = 'Produk harus barang jadi yang aktif.';
         }
         $notes = D3ValidationHelper::text($input['notes'] ?? '', 'notes', 'Catatan BOM', D3ValidationHelper::MAX_NOTES_LENGTH);
         if ($notes === '') {
@@ -992,7 +1012,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         }
         $inputMode = is_string($input['qty_input_mode'] ?? 'pcs') ? strtolower(trim($input['qty_input_mode'] ?? 'pcs')) : '';
         if (! in_array($inputMode, ['pcs', 'batch'], true)) {
-            $errors[] = 'Mode takaran harus Per 1 PCS atau Per Batch.';
+            $errors['qty_input_mode'] = 'Mode takaran harus Per 1 PCS atau Per Batch.';
             $inputMode = 'pcs';
         }
         $batchQtyRaw = $input['batch_qty'] ?? null;
@@ -1001,20 +1021,20 @@ class PpicMasterService implements HppEstimateServiceInterface
             if ($batchQtyRaw === null || ! is_scalar($batchQtyRaw)
                 || preg_match('/^\d+$/', trim((string) $batchQtyRaw)) !== 1
                 || (int) $batchQtyRaw <= 0 || (int) $batchQtyRaw > 1000000 || strlen(trim((string) $batchQtyRaw)) > 7) {
-                $errors[] = 'Qty Batch wajib berupa bilangan bulat lebih dari nol pada mode Per Batch.';
+                $errors['batch_qty'] = 'Qty Batch wajib berupa bilangan bulat lebih dari nol pada mode Per Batch.';
             } else {
                 $batchQty = (int) $batchQtyRaw;
             }
         } elseif ($batchQtyRaw !== null && (! is_scalar($batchQtyRaw) || (trim((string) $batchQtyRaw) !== '' && (int) $batchQtyRaw !== 1))) {
-            $errors[] = 'Qty Batch hanya dipakai pada mode Per Batch. Pada mode Per 1 PCS takaran tidak dibagi batch.';
+            $errors['batch_qty'] = 'Qty Batch hanya dipakai pada mode Per Batch. Pada mode Per 1 PCS takaran tidak dibagi batch.';
         }
         foreach (['levels', 'items', 'qc_items'] as $group) {
             if (isset($input[$group]) && ! is_array($input[$group])) {
-                $errors[] = 'Data ' . $group . ' BOM tidak valid.';
+                $errors[$group] ??= 'Data ' . $group . ' BOM tidak valid.';
             }
             foreach (is_array($input[$group] ?? null) ? array_keys($input[$group]) : [] as $levelKey) {
                 if (! in_array((int) $levelKey, [1, 2, 3], true) || (string) $levelKey !== (string) (int) $levelKey) {
-                    $errors[] = 'Master BOM hanya Level 1, 2, dan 3.';
+                    $errors[$group . '[' . $levelKey . ']'] ??= 'Master BOM hanya Level 1, 2, dan 3.';
                 }
             }
         }
@@ -1027,19 +1047,19 @@ class PpicMasterService implements HppEstimateServiceInterface
             $overheadInput = $levelsInput[$levelNo]['overhead_utility_rate'] ?? 0;
             $overheadRaw = is_scalar($overheadInput) ? str_replace(',', '.', trim((string) $overheadInput)) : '';
             if (preg_match('/^0+(\.0+)?$/', $overheadRaw) !== 1) {
-                $errors[] = 'Tarif overhead preset level ' . $levelNo . ' tidak dipakai. Overhead hanya dari meter item JASA, jadi nilainya harus 0.';
+                $errors['levels[' . $levelNo . '][overhead_utility_rate]'] = 'Tarif overhead preset level ' . $levelNo . ' tidak dipakai. Overhead hanya dari meter item JASA, jadi nilainya harus 0.';
             }
             $overheadRaw = '0';
 
             $rows = [];
-            foreach ((is_array($itemsInput[$levelNo] ?? null) ? $itemsInput[$levelNo] : []) as $row) {
+            foreach ((is_array($itemsInput[$levelNo] ?? null) ? $itemsInput[$levelNo] : []) as $rowIndex => $row) {
                 if (is_array($row)) {
-                    $rows[] = $row + ['_section' => 'component'];
+                    $rows[] = $row + ['_section' => 'component', '_index' => $rowIndex];
                 }
             }
-            foreach ((is_array($qcItemsInput[$levelNo] ?? null) ? $qcItemsInput[$levelNo] : []) as $row) {
+            foreach ((is_array($qcItemsInput[$levelNo] ?? null) ? $qcItemsInput[$levelNo] : []) as $rowIndex => $row) {
                 if (is_array($row)) {
-                    $rows[] = $row + ['_section' => 'qc'];
+                    $rows[] = $row + ['_section' => 'qc', '_index' => $rowIndex];
                 }
             }
 
@@ -1047,46 +1067,55 @@ class PpicMasterService implements HppEstimateServiceInterface
             $cleanRows = [];
             $productionRows = 0;
             if (count($rows) > 200) {
-                $errors[] = 'Jumlah item level ' . $levelNo . ' terlalu banyak.';
+                $errors['items[' . $levelNo . ']'] = 'Jumlah item level ' . $levelNo . ' terlalu banyak.';
             }
             foreach ($rows as $row) {
+                // Nama input persis baris ini, untuk kunci error field.
+                $rowField = (($row['_section'] ?? '') === 'qc' ? 'qc_items' : 'items')
+                    . '[' . $levelNo . '][' . ($row['_index'] ?? 0) . ']';
                 if (empty($row['item_id'])) {
-                    if (array_filter($row, static fn ($value, $key): bool => $key !== '_section' && $value !== '' && $value !== null && $value !== '0' && $value !== 0, ARRAY_FILTER_USE_BOTH) !== []) {
-                        $errors[] = 'Item level ' . $levelNo . ' wajib dipilih bila takarannya diisi.';
+                    if (array_filter($row, static fn ($value, $key): bool => $key !== '_section' && $key !== '_index' && $value !== '' && $value !== null && $value !== '0' && $value !== 0, ARRAY_FILTER_USE_BOTH) !== []) {
+                        $errors[$rowField . '[item_id]'] ??= 'Item level ' . $levelNo . ' wajib dipilih bila takarannya diisi.';
                     }
                     continue;
                 }
-                $itemId = D3ValidationHelper::positiveInt($row['item_id'], 'item_id', 'Item level ' . $levelNo);
+                try {
+                    $itemId = D3ValidationHelper::positiveInt($row['item_id'], $rowField . '[item_id]', 'Item level ' . $levelNo);
+                } catch (DomainValidationException $e) {
+                    $errors[$rowField . '[item_id]'] ??= $e->getMessage();
+                    continue;
+                }
                 if (isset($seen[$itemId])) {
-                    $errors[] = 'Item yang sama tidak boleh dobel dalam level ' . $levelNo . '.';
+                    $errors[$rowField . '[item_id]'] ??= 'Item yang sama tidak boleh dobel dalam level ' . $levelNo . '.';
                     continue;
                 }
                 $seen[$itemId] = true;
                 $item = $this->db->table('items')->select('items.*, units.code AS unit_code')->join('units', 'units.id = items.unit_id')->where('items.id', $itemId)->get()->getRowArray();
                 if ($item === null || ! self::boolValue($item['is_active'])) {
-                    $errors[] = 'Item level ' . $levelNo . ' tidak ditemukan atau sudah tidak aktif.';
+                    $errors[$rowField . '[item_id]'] ??= 'Item level ' . $levelNo . ' tidak ditemukan atau sudah tidak aktif.';
                     continue;
                 }
                 if (! in_array($item['item_type'], ['RM', 'JASA', 'QC_CONSUMABLE'], true)) {
-                    $errors[] = 'Level ' . $levelNo . ' hanya boleh memakai bahan baku, jasa utilitas, atau Perlengkapan QC.';
+                    $errors[$rowField . '[item_id]'] ??= 'Level ' . $levelNo . ' hanya boleh memakai bahan baku, jasa utilitas, atau Perlengkapan QC.';
                     continue;
                 }
                 if (($row['_section'] ?? '') === 'qc' && $item['item_type'] !== 'QC_CONSUMABLE') {
-                    $errors[] = 'Bagian Perlengkapan QC level ' . $levelNo . ' hanya boleh memakai item Perlengkapan QC.';
+                    $errors[$rowField . '[item_id]'] ??= 'Bagian Perlengkapan QC level ' . $levelNo . ' hanya boleh memakai item Perlengkapan QC.';
                     continue;
                 }
 
                 if ($item['item_type'] === 'QC_CONSUMABLE') {
                     $usageBasis = strtoupper(trim((string) ($row['usage_basis'] ?? self::USAGE_BASIS_PER_INSPECTION)));
                     if (! in_array($usageBasis, [self::USAGE_BASIS_PER_INSPECTION, self::USAGE_BASIS_PER_BATCH], true)) {
-                        $errors[] = 'Dasar takaran Perlengkapan QC ' . $item['code'] . ' harus per pemeriksaan atau per batch.';
+                        $errors[$rowField . '[usage_basis]'] ??= 'Dasar takaran Perlengkapan QC ' . $item['code'] . ' harus per pemeriksaan atau per batch.';
                         continue;
                     }
                     try {
-                        $qtyRaw = D3ValidationHelper::decimal($row['qty_standard'] ?? $row['qty_per_unit'] ?? '', 'qty_standard', 'Takaran standar Perlengkapan QC ' . $item['code'], 4, false, false, (string) ($item['unit_code'] ?? ''));
-                        $reserveRaw = D3ValidationHelper::decimal($row['qty_reserve'] ?? $row['qty_reserve_per_unit'] ?? '0', 'qty_reserve', 'Cadangan Perlengkapan QC ' . $item['code'], 4, true, false, (string) ($item['unit_code'] ?? ''));
+                        $qtyRaw = D3ValidationHelper::decimal($row['qty_standard'] ?? $row['qty_per_unit'] ?? '', $rowField . '[qty_standard]', 'Takaran standar Perlengkapan QC ' . $item['code'], 4, false, false, (string) ($item['unit_code'] ?? ''));
+                        $reserveRaw = D3ValidationHelper::decimal($row['qty_reserve'] ?? $row['qty_reserve_per_unit'] ?? '0', $rowField . '[qty_reserve]', 'Cadangan Perlengkapan QC ' . $item['code'], 4, true, false, (string) ($item['unit_code'] ?? ''));
                     } catch (DomainValidationException $e) {
-                        $errors[] = $e->getMessage();
+                        $failedField = array_key_first($e->getErrors());
+                        $errors[is_string($failedField) ? $failedField : $rowField . '[qty_standard]'] ??= $e->getMessage();
                         continue;
                     }
                     $cleanRows[] = [
@@ -1101,9 +1130,9 @@ class PpicMasterService implements HppEstimateServiceInterface
 
                 $productionRows++;
                 try {
-                    $qtyRaw = D3ValidationHelper::decimal($row['qty_per_unit'] ?? '', 'qty_per_unit', 'Takaran item ' . $item['code'], 4, false);
+                    $qtyRaw = D3ValidationHelper::decimal($row['qty_per_unit'] ?? '', $rowField . '[qty_per_unit]', 'Takaran item ' . $item['code'], 4, false);
                 } catch (DomainValidationException $e) {
-                    $errors[] = $e->getMessage();
+                    $errors[$rowField . '[qty_per_unit]'] ??= $e->getMessage();
                     continue;
                 }
                 $qtyDec = self::decimal($qtyRaw, 4);
@@ -1112,18 +1141,18 @@ class PpicMasterService implements HppEstimateServiceInterface
                     // setengah ke atas pada 4 desimal.
                     $qtyDec = bcadd(bcdiv($qtyRaw, (string) $batchQty, 8), '0.00005', 4);
                     if (bccomp($qtyDec, '0.0000', 4) <= 0) {
-                        $errors[] = 'Takaran item ' . $item['code'] . ' per 1 PCS setelah dibagi Batch (' . $batchQty . ') terlalu kecil (< 0,0001).';
+                        $errors[$rowField . '[qty_per_unit]'] ??= 'Takaran item ' . $item['code'] . ' per 1 PCS setelah dibagi Batch (' . $batchQty . ') terlalu kecil (< 0,0001).';
                         continue;
                     }
                 }
                 try {
-                    $resRaw = D3ValidationHelper::decimal($row['reserve_pct'] ?? '0', 'reserve_pct', 'Persen cadangan item ' . $item['code'], 2, true, false, null, '100.00');
+                    $resRaw = D3ValidationHelper::decimal($row['reserve_pct'] ?? '0', $rowField . '[reserve_pct]', 'Persen cadangan item ' . $item['code'], 2, true, false, null, '100.00');
                 } catch (DomainValidationException) {
-                    $errors[] = 'Persen cadangan item ' . $item['code'] . ' harus antara 0 sampai 100 dengan maksimal 2 angka di belakang koma.';
+                    $errors[$rowField . '[reserve_pct]'] ??= 'Persen cadangan item ' . $item['code'] . ' harus antara 0 sampai 100 dengan maksimal 2 angka di belakang koma.';
                     continue;
                 }
                 if ($item['item_type'] === 'JASA' && bccomp($resRaw, '0', 2) !== 0) {
-                    $errors[] = 'Item JASA ' . $item['code'] . ' tidak memakai cadangan, persen cadangannya harus 0.';
+                    $errors[$rowField . '[reserve_pct]'] ??= 'Item JASA ' . $item['code'] . ' tidak memakai cadangan, persen cadangannya harus 0.';
                     continue;
                 }
                 $resPct = $item['item_type'] === 'JASA' ? '0.00' : self::decimal($resRaw, 2);
@@ -1139,7 +1168,7 @@ class PpicMasterService implements HppEstimateServiceInterface
                 ];
             }
             if ($productionRows === 0) {
-                $errors[] = 'Level ' . $levelNo . ' ' . $levelName . ' wajib punya minimal satu bahan baku atau jasa utilitas.';
+                $errors['items[' . $levelNo . ']'] ??= 'Level ' . $levelNo . ' ' . $levelName . ' wajib punya minimal satu bahan baku atau jasa utilitas.';
             }
             $levels[$levelNo] = ['overhead_utility_rate' => self::decimal($overheadRaw, 2), 'items' => $cleanRows];
         }
@@ -1148,7 +1177,7 @@ class PpicMasterService implements HppEstimateServiceInterface
             'notes' => $notes,
             'is_active' => array_key_exists('is_active', $input) ? D3ValidationHelper::strictBool($input['is_active'], 'is_active', 'Status aktif') : ($old !== null ? self::boolValue($old['is_active']) : true),
             'levels' => $levels,
-        ], array_values(array_unique($errors))];
+        ], $errors];
     }
 
     private function normalizeBomHeader(array $row): array

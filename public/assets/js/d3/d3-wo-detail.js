@@ -52,6 +52,14 @@
 })();
 
 (function () {
+  // Pesan error server untuk field ini, bila ada. Hitung ulang tampilan
+  // tidak boleh menghapus tanda error atau menyembunyikan kolom catatan
+  // yang sedang ditunjuk pesan server.
+  const hasFieldError = (el) => {
+    if (!el || !el.name) return false;
+    const errEl = document.querySelector('[data-d3-field-error-for="' + CSS.escape(el.name) + '"]');
+    return !!errEl && errEl.textContent.trim() !== '';
+  };
   const updateLiveTotals = () => {
     let rmTotal = 0;
     document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
@@ -107,13 +115,13 @@
       const e = parseFloat(rawE);
       const hasBoth = rawS !== '' && rawE !== '' && Number.isFinite(s) && Number.isFinite(e);
       const halfFilled = (rawS !== '') !== (rawE !== '');
-      startEl?.classList.toggle('is-invalid', rawS === '' && rawE !== '');
+      startEl?.classList.toggle('is-invalid', (rawS === '' && rawE !== '') || hasFieldError(startEl));
       if (hasBoth && e < s) {
         endEl?.classList.add('is-invalid');
         if (usedEl) usedEl.innerHTML = '<span class="text-danger small fw-semibold">Meter akhir &lt; awal</span>';
         if (subEl) subEl.textContent = 'Rp 0,00';
       } else {
-        endEl?.classList.toggle('is-invalid', halfFilled && rawE === '');
+        endEl?.classList.toggle('is-invalid', (halfFilled && rawE === '') || hasFieldError(endEl));
         const used = hasBoth && e >= s ? (e - s) : 0;
         const isOver = hasBoth && expected > 0 && used > expected + 0.0001;
         const sub = used * stdCost;
@@ -124,7 +132,7 @@
         }
         if (varianceWrap) {
           const hasReason = (varianceInput?.value.trim() ?? '') !== '';
-          varianceWrap.classList.toggle('d-none', !isOver && !hasReason);
+          varianceWrap.classList.toggle('d-none', !isOver && !hasReason && !hasFieldError(varianceInput));
         }
         if (subEl) subEl.textContent = window.D3Format.rupiah(sub);
       }
@@ -162,7 +170,7 @@
       if (varianceWrap && qtyRecipe > 0) {
         const diff = hasVal ? (consumed - qtyRecipe) : 0;
         const hasReason = (varianceInput?.value.trim() ?? '') !== '';
-        const show = (hasVal && Math.abs(diff) > 0.0001) || hasReason;
+        const show = (hasVal && Math.abs(diff) > 0.0001) || hasReason || hasFieldError(varianceInput);
         varianceWrap.classList.toggle('d-none', !show);
         if (varianceLabel) {
           if (diff > 0.0001) {
@@ -308,21 +316,24 @@
       const e = parseFloat(rawE);
       if ((rawS === '') !== (rawE === '')) {
         const missingEl = rawS === '' ? sEl : eEl;
-        missingEl?.classList.add('is-invalid');
+        if (missingEl && window.D3Forms) window.D3Forms.setFieldError(missingEl, 'Meter awal dan meter akhir utilitas harus diisi berpasangan.');
+        else missingEl?.classList.add('is-invalid');
         if (!invalidEl) {
           invalidEl = missingEl;
-          errToast = 'Meter awal dan meter akhir utilitas harus diisi berpasangan.';
+          errToast = '';
         }
       } else if (requireMeters && (rawS === '' || rawE === '')) {
         const missingEl = rawS === '' ? sEl : eEl;
+        if (missingEl && window.D3Forms) window.D3Forms.setFieldError(missingEl, 'Meter awal dan meter akhir utilitas wajib diisi sebelum menyelesaikan WO.');
         sEl?.classList.toggle('is-invalid', rawS === '');
         eEl?.classList.toggle('is-invalid', rawE === '');
         if (!invalidEl) {
           invalidEl = missingEl;
-          errToast = 'Meter awal dan meter akhir utilitas wajib diisi sebelum menyelesaikan WO.';
+          errToast = '';
         }
       } else if (rawS !== '' && rawE !== '' && Number.isFinite(s) && Number.isFinite(e) && e < s) {
-        eEl?.classList.add('is-invalid');
+        if (eEl && window.D3Forms) window.D3Forms.setFieldError(eEl, 'Meter akhir tidak boleh lebih kecil dari meter awal.');
+        else eEl?.classList.add('is-invalid');
         if (!invalidEl) invalidEl = eEl;
       }
     });
@@ -336,8 +347,9 @@
     document.querySelectorAll('.wo-consumed-input').forEach(inp => {
       if (requireMeters && inp.value.trim() === '' && !inp.disabled && !inp.readOnly && !invalidEl) {
         invalidEl = inp;
-        inp.classList.add('is-invalid');
-        errToast = 'Jumlah bahan terpakai wajib diisi sebelum menyelesaikan WO, termasuk 0 bila tidak terpakai.';
+        if (window.D3Forms) window.D3Forms.setFieldError(inp, 'Jumlah bahan terpakai wajib diisi sebelum menyelesaikan WO, termasuk 0 bila tidak terpakai.');
+        else inp.classList.add('is-invalid');
+        errToast = '';
       } else if (!validateConsumed(inp) && !invalidEl) {
         invalidEl = inp;
         // Pesan inline "Maks. ..." di bawah input sudah cukup, tanpa toast kedua.
@@ -346,8 +358,8 @@
     });
 
     if (invalidEl) {
-      invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      invalidEl.focus();
+      if (window.D3Forms) window.D3Forms.revealField(invalidEl);
+      else { invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); invalidEl.focus(); }
       if (errToast) window.JfnERP?.toast?.(errToast, 'warning');
       return true;
     }
@@ -423,12 +435,14 @@
         const rawE = eEl?.value.trim() ?? '';
         if ((rawS === '') !== (rawE === '') && !invalidEl) {
           invalidEl = rawS === '' ? sEl : eEl;
-          invalidEl?.classList.add('is-invalid');
-          message = 'Meter awal dan meter akhir utilitas harus diisi berpasangan.';
+          if (invalidEl && window.D3Forms) window.D3Forms.setFieldError(invalidEl, 'Meter awal dan meter akhir utilitas harus diisi berpasangan.');
+          else invalidEl?.classList.add('is-invalid');
+          message = '';
         } else if (rawS !== '' && rawE !== '' && parseFloat(rawE) < parseFloat(rawS) && !invalidEl) {
           invalidEl = eEl;
-          eEl?.classList.add('is-invalid');
-          message = 'Meter akhir tidak boleh lebih kecil dari meter awal.';
+          if (invalidEl && window.D3Forms) window.D3Forms.setFieldError(invalidEl, 'Meter akhir tidak boleh lebih kecil dari meter awal.');
+          else eEl?.classList.add('is-invalid');
+          message = '';
         }
       });
     }

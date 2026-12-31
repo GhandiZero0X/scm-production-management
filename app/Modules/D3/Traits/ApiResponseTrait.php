@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\D3\Traits;
 
+use App\Modules\D3\Exceptions\DomainValidationException;
+use App\Modules\D3\Support\D3FieldErrors;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use DateTimeImmutable;
@@ -74,6 +76,12 @@ trait ApiResponseTrait
 
     protected function apiFromException(Throwable $e): ResponseInterface
     {
+        if ($e instanceof DomainValidationException) {
+            // Satu pesan per field, kunci field adalah nama input persis
+            // (misalnya rm[12][qty_consumed]) supaya klien AJAX/API bisa
+            // menunjuk field dan tab yang benar.
+            return $this->apiError($e->getErrorCode(), $e->getMessage(), $e->getHttpStatus(), D3FieldErrors::forApi($e));
+        }
         if (method_exists($e, 'getErrorCode') && method_exists($e, 'getHttpStatus')) {
             return $this->apiError(
                 (string) $e->getErrorCode(),

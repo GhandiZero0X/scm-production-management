@@ -266,20 +266,31 @@
     const form = document.getElementById('bomForm');
     const stepBtns = Array.from(document.querySelectorAll('[data-step-target]'));
     const panels = Array.from(document.querySelectorAll('[data-step-panel]'));
-    let activeStep = 0;
+    // Langkah awal dari server: panel yang tidak disembunyikan adalah
+    // langkah error pertama bila submit sebelumnya gagal validasi.
+    const serverPanel = panels.find((p) => !p.classList.contains('d-none'));
+    let activeStep = serverPanel ? parseInt(serverPanel.getAttribute('data-step-panel') || '0', 10) : 0;
     const isEditMode = form?.dataset.isEdit === 'true';
     const bomI18n = window.D3_BOM_I18N || {};
-    let maxUnlockedStep = isEditMode ? Math.max(0, panels.length - 1) : 0;
+    let maxUnlockedStep = isEditMode ? Math.max(0, panels.length - 1) : activeStep;
 
     const notifyStepBlocked = (msg, targetEl) => {
       if (targetEl) {
-        targetEl.classList.add('is-invalid');
+        // Satu pesan inline di field yang salah, tanpa toast kedua.
+        if (window.D3Forms && targetEl.name) window.D3Forms.setFieldError(targetEl, msg);
+        else targetEl.classList.add('is-invalid');
         targetEl.focus({ preventScroll: true });
         targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
       }
       if (window.JfnERP && typeof window.JfnERP.toast === 'function') {
         window.JfnERP.toast(msg, 'warning');
       }
+    };
+    const clearStepError = (el) => {
+      if (!el) return;
+      if (window.D3Forms && el.name) window.D3Forms.setFieldError(el, '');
+      else el.classList.remove('is-invalid');
     };
 
     const validateStep = (stepIdx) => {
@@ -291,7 +302,7 @@
           notifyStepBlocked(bomI18n.step_pick_fg || 'Pilih Produk Barang Jadi (FG) terlebih dahulu sebelum lanjut.', fgSel);
           return false;
         }
-        fgSel?.classList.remove('is-invalid');
+        clearStepError(fgSel);
         return true;
       }
       const rows = Array.from(panel.querySelectorAll('[data-row]'));
@@ -306,13 +317,13 @@
           notifyStepBlocked(bomI18n.step_pick_item || 'Pilih item komponen pada setiap baris sebelum lanjut.', sel);
           return false;
         }
-        sel?.classList.remove('is-invalid');
+        clearStepError(sel);
         const val = parseFloat(qty?.value || '0');
         if (!qty || !Number.isFinite(val) || val <= 0) {
           notifyStepBlocked(bomI18n.step_qty_gt0 || 'Isi takaran / PCS lebih dari 0 pada setiap baris.', qty);
           return false;
         }
-        qty.classList.remove('is-invalid');
+        clearStepError(qty);
       }
       const qcRows = Array.from(panel.querySelectorAll('[data-qc-row]'));
       const qcSeen = new Set();
@@ -340,9 +351,9 @@
       return true;
     };
 
-    const showStep = (idx) => {
+    const showStep = (idx, skipValidation = false) => {
       const target = Math.max(0, Math.min(panels.length - 1, idx));
-      if (target > activeStep) {
+      if (!skipValidation && target > activeStep) {
         if (!isEditMode && target > maxUnlockedStep + 1) {
           notifyStepBlocked(bomI18n.step_finish_prev || 'Selesaikan tahap sebelumnya terlebih dahulu.');
           return;
@@ -372,7 +383,7 @@
         showStep(parseInt(btn.getAttribute('data-step-target') || '0', 10));
       });
     });
-    showStep(0);
+    showStep(activeStep, true);
 
     document.querySelectorAll('[data-step-next]').forEach((btn) => {
       btn.addEventListener('click', () => showStep(activeStep + 1));
