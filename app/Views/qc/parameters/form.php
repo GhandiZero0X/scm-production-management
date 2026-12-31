@@ -236,6 +236,7 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
             <textarea id="qcp_description"
                       name="description"
                       rows="2"
+                      maxlength="500"
                       class="form-control"
                       placeholder="<?= esc(lang('Admin.qc_parameters.ph_desc'), 'attr') ?>"><?= esc($description) ?></textarea>
         </div>

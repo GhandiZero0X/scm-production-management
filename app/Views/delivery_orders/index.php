@@ -123,7 +123,7 @@ $bootData = [
 
         <div class="do-filter-bar">
           <div class="do-filter-item--search">
-            <input id="soFilterSearch" type="search" class="form-control form-control-sm" placeholder="<?= esc(lang('QualityLogistics.do.so_search_placeholder'), 'attr') ?>" aria-label="<?= esc(lang('QualityLogistics.do.so_search_aria'), 'attr') ?>">
+            <input id="soFilterSearch" type="search" maxlength="100" class="form-control form-control-sm" placeholder="<?= esc(lang('QualityLogistics.do.so_search_placeholder'), 'attr') ?>" aria-label="<?= esc(lang('QualityLogistics.do.so_search_aria'), 'attr') ?>">
           </div>
           <div class="do-filter-item--select">
             <select id="soFilterType" class="form-select form-select-sm" aria-label="<?= esc(lang('QualityLogistics.do.so_filter_type_aria'), 'attr') ?>">
@@ -175,7 +175,7 @@ $bootData = [
 
       <div class="do-filter-bar">
         <div class="do-filter-item--search">
-          <input id="doFilterSearch" type="search" class="form-control form-control-sm" placeholder="<?= esc(lang('QualityLogistics.do.do_search_placeholder'), 'attr') ?>" aria-label="<?= esc(lang('QualityLogistics.do.do_search_aria'), 'attr') ?>">
+          <input id="doFilterSearch" type="search" maxlength="100" class="form-control form-control-sm" placeholder="<?= esc(lang('QualityLogistics.do.do_search_placeholder'), 'attr') ?>" aria-label="<?= esc(lang('QualityLogistics.do.do_search_aria'), 'attr') ?>">
         </div>
         <div class="do-filter-item--select">
           <select id="doFilterType" class="form-select form-select-sm" aria-label="<?= esc(lang('QualityLogistics.do.do_filter_type_aria'), 'attr') ?>">
@@ -267,7 +267,7 @@ $bootData = [
       </div>
       <div class="col-12 col-md-5">
         <label for="doInputNotes" class="form-label jfn-label"><?= esc(lang('QualityLogistics.do.label_delivery_notes')) ?></label>
-        <input id="doInputNotes" type="text" class="form-control" placeholder="<?= esc(lang('QualityLogistics.do.delivery_notes_placeholder'), 'attr') ?>">
+        <input id="doInputNotes" type="text" maxlength="1000" class="form-control" placeholder="<?= esc(lang('QualityLogistics.do.delivery_notes_placeholder'), 'attr') ?>">
       </div>
     </div>
 
@@ -398,7 +398,7 @@ $bootData = [
           </div>
           <div class="col-md-3">
             <label for="doConfirmReceiverName" class="form-label fw-semibold small"><?= esc(lang('QualityLogistics.do.label_receiver_name')) ?> <span class="text-danger">*</span></label>
-            <input id="doConfirmReceiverName" type="text" class="form-control" placeholder="<?= esc(lang('QualityLogistics.do.receiver_name_placeholder'), 'attr') ?>">
+            <input id="doConfirmReceiverName" type="text" maxlength="120" class="form-control" placeholder="<?= esc(lang('QualityLogistics.do.receiver_name_placeholder'), 'attr') ?>">
           </div>
           <div class="col-md-3">
             <label for="doConfirmReceivedAt" class="form-label fw-semibold small"><?= esc(lang('QualityLogistics.do.label_received_at')) ?> <span class="text-danger">*</span></label>
@@ -408,7 +408,7 @@ $bootData = [
 
         <div class="mb-3">
           <label for="doConfirmNotes" class="form-label fw-semibold small"><?= esc(lang('QualityLogistics.do.label_receiver_notes')) ?></label>
-          <input id="doConfirmNotes" type="text" class="form-control" placeholder="<?= esc(lang('QualityLogistics.do.receiver_notes_placeholder'), 'attr') ?>">
+          <input id="doConfirmNotes" type="text" maxlength="500" class="form-control" placeholder="<?= esc(lang('QualityLogistics.do.receiver_notes_placeholder'), 'attr') ?>">
         </div>
       </div>
 

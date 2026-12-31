@@ -153,10 +153,11 @@ class DeliveryOrderController extends BaseController
                 'csrf_hash'  => csrf_hash(),
             ]);
         } catch (Throwable $e) {
+            log_message('error', '[DeliveryOrderController::store] ' . $e->getMessage());
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => lang('QualityLogistics.do.flash_store_err', ['msg' => $e->getMessage()]),
+                'message'    => lang('QualityLogistics.validation.server_error'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -201,10 +202,11 @@ class DeliveryOrderController extends BaseController
                 'csrf_hash'  => csrf_hash(),
             ]);
         } catch (Throwable $e) {
+            log_message('error', '[DeliveryOrderController::confirmReceived] ' . $e->getMessage());
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => lang('QualityLogistics.do.flash_confirm_err', ['msg' => $e->getMessage()]),
+                'message'    => lang('QualityLogistics.validation.server_error'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -250,10 +252,11 @@ class DeliveryOrderController extends BaseController
                 'csrf_hash'  => csrf_hash(),
             ]);
         } catch (Throwable $e) {
+            log_message('error', '[DeliveryOrderController::cancel] ' . $e->getMessage());
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => lang('QualityLogistics.do.flash_cancel_err', ['msg' => $e->getMessage()]),
+                'message'    => lang('QualityLogistics.validation.server_error'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -299,10 +302,11 @@ class DeliveryOrderController extends BaseController
                 'csrf_hash'  => csrf_hash(),
             ]);
         } catch (Throwable $e) {
+            log_message('error', '[DeliveryOrderController::confirmPayment] ' . $e->getMessage());
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => lang('QualityLogistics.do.flash_pay_err', ['msg' => $e->getMessage()]),
+                'message'    => lang('QualityLogistics.validation.server_error'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }

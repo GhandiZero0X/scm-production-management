@@ -107,7 +107,7 @@ $bootData = [
 
     <div class="irr-filter-bar mb-3">
       <div class="irr-filter-item--search">
-        <input id="irrFilterSearch" type="search" class="form-control form-control-sm" placeholder="<?= esc(lang('QualityLogistics.return_inspections.search_placeholder'), 'attr') ?>" aria-label="<?= esc(lang('QualityLogistics.return_inspections.search_aria'), 'attr') ?>">
+        <input id="irrFilterSearch" type="search" maxlength="100" class="form-control form-control-sm" placeholder="<?= esc(lang('QualityLogistics.return_inspections.search_placeholder'), 'attr') ?>" aria-label="<?= esc(lang('QualityLogistics.return_inspections.search_aria'), 'attr') ?>">
       </div>
       <div class="irr-filter-item--select">
         <select id="irrFilterStatus" class="form-select form-select-sm" aria-label="<?= esc(lang('QualityLogistics.return_inspections.filter_status_aria'), 'attr') ?>">
@@ -209,7 +209,7 @@ $bootData = [
 
       <div class="mb-4">
         <label for="t1Notes" class="form-label fw-semibold small"><?= esc(lang('QualityLogistics.return_inspections.s1_notes_label')) ?> <span class="text-danger">*</span></label>
-        <textarea id="t1Notes" rows="2" class="form-control" placeholder="<?= esc(lang('QualityLogistics.return_inspections.s1_notes_placeholder'), 'attr') ?>"></textarea>
+        <textarea id="t1Notes" rows="2" maxlength="1000" class="form-control" placeholder="<?= esc(lang('QualityLogistics.return_inspections.s1_notes_placeholder'), 'attr') ?>"></textarea>
       </div>
 
       <div id="t1ReadOnlyNotice" class="jfn-alert-info mb-3" hidden>
@@ -365,7 +365,7 @@ $bootData = [
         </div>
         <div class="col-md-7">
           <label for="t2PhysNotes" class="form-label jfn-label"><?= esc(lang('QualityLogistics.return_inspections.s2_phys_notes_label')) ?> <span class="text-danger">*</span></label>
-          <input id="t2PhysNotes" type="text" class="form-control" placeholder="<?= esc(lang('QualityLogistics.return_inspections.s2_phys_notes_placeholder'), 'attr') ?>">
+          <input id="t2PhysNotes" type="text" maxlength="1000" class="form-control" placeholder="<?= esc(lang('QualityLogistics.return_inspections.s2_phys_notes_placeholder'), 'attr') ?>">
         </div>
       </div>
 
@@ -394,13 +394,13 @@ $bootData = [
           <div class="col-md-3">
             <label for="t2QtyDisposed" class="form-label fw-semibold small"><?= esc(lang('QualityLogistics.return_inspections.s2_qty_disposed_label')) ?></label>
             <div class="input-group">
-              <input id="t2QtyDisposed" type="number" min="1" step="1" class="form-control font-monospace text-end fw-semibold">
+              <input id="t2QtyDisposed" type="number" min="1" step="1" inputmode="numeric" data-jfn-int="1" class="form-control font-monospace text-end fw-semibold">
               <span class="input-group-text" id="t2QtyUnit">PCS</span>
             </div>
           </div>
           <div class="col-12" id="t2DispositionNotesGroup">
             <label for="t2DispositionNotes" class="form-label fw-semibold small"><?= esc(lang('QualityLogistics.return_inspections.s2_disp_notes_label')) ?></label>
-            <input id="t2DispositionNotes" type="text" class="form-control" placeholder="<?= esc(lang('QualityLogistics.return_inspections.s2_disp_notes_placeholder'), 'attr') ?>">
+            <input id="t2DispositionNotes" type="text" maxlength="255" class="form-control" placeholder="<?= esc(lang('QualityLogistics.return_inspections.s2_disp_notes_placeholder'), 'attr') ?>">
           </div>
         </div>
       </div>

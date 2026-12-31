@@ -262,6 +262,13 @@ class ReturnInspectionService
         }
 
         $notes = trim((string) ($payload['qc_verification_notes'] ?? ''));
+        if (mb_strlen($notes) > 1000) {
+            throw new QcValidationException(
+                'VAL-107',
+                lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s1_notes_label'), 'max' => 1000]),
+                ['qc_verification_notes' => lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s1_notes_label'), 'max' => 1000])]
+            );
+        }
         if ($notes === '') {
             throw new QcValidationException(
                 'VAL-107',
@@ -414,6 +421,20 @@ class ReturnInspectionService
 
         $defectClass = trim((string) ($payload['defect_classification'] ?? ''));
         $physNotes   = trim((string) ($payload['physical_condition_notes'] ?? ''));
+        if (mb_strlen($defectClass) > 100) {
+            throw new QcValidationException(
+                'VAL-107',
+                lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s2_defect_class_label'), 'max' => 100]),
+                ['defect_classification' => lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s2_defect_class_label'), 'max' => 100])]
+            );
+        }
+        if (mb_strlen($physNotes) > 1000) {
+            throw new QcValidationException(
+                'VAL-107',
+                lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s2_phys_notes_label'), 'max' => 1000]),
+                ['physical_condition_notes' => lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s2_phys_notes_label'), 'max' => 1000])]
+            );
+        }
         if ($defectClass === '' || $physNotes === '') {
             throw new QcValidationException(
                 'VAL-107',
@@ -455,6 +476,13 @@ class ReturnInspectionService
         $irrNumber  = (string) ($seq['document_number'] ?? '');
         $fullNotes  = $physNotes . ($summaryParts !== [] ? ' | Parameter FINAL_IR: ' . implode(' · ', $summaryParts) : '');
         $dispNotes  = trim((string) ($payload['disposition_notes'] ?? ''));
+        if (mb_strlen($dispNotes) > 255) {
+            throw new QcValidationException(
+                'VAL-107',
+                lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s2_disp_notes_label'), 'max' => 255]),
+                ['disposition_notes' => lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s2_disp_notes_label'), 'max' => 255])]
+            );
+        }
         if ($dispNotes === '') {
             $dispNotes = 'Disposisi hasil retur defect (' . $defectClass . ')';
         }

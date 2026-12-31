@@ -236,7 +236,7 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
       <label for="input-qc-notes" class="form-label jfn-label">
         <?= esc(lang('QualityLogistics.line_inspections.label_qc_notes')) ?> <span id="notes-required-star" class="text-danger fw-semibold" hidden>*</span>
       </label>
-      <textarea id="input-qc-notes" rows="2" class="form-control" placeholder="<?= esc(lang('QualityLogistics.line_inspections.ph_qc_notes'), 'attr') ?>"></textarea>
+      <textarea id="input-qc-notes" rows="2" maxlength="1000" class="form-control" placeholder="<?= esc(lang('QualityLogistics.line_inspections.ph_qc_notes'), 'attr') ?>"></textarea>
       <div id="notes-validation-hint" class="invalid-feedback d-none" hidden>
         <?= esc(lang('QualityLogistics.line_inspections.notes_required_hint')) ?>
       </div>

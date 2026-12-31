@@ -147,7 +147,7 @@ $lulusHistoryCount = count(array_filter(
         </div>
 
         <div class="qci-filter-item--search">
-          <input id="wo-filter-search" type="search" class="form-control form-control-sm"
+          <input id="wo-filter-search" type="search" maxlength="100" class="form-control form-control-sm"
             placeholder="<?= esc(lang('QualityLogistics.line_inspections.search_wo_ph'), 'attr') ?>"
             aria-label="<?= esc(lang('QualityLogistics.line_inspections.search_wo_aria'), 'attr') ?>">
         </div>
@@ -237,7 +237,7 @@ $lulusHistoryCount = count(array_filter(
         </div>
 
         <div class="qci-filter-item--search">
-          <input id="filter-search" type="search" class="form-control form-control-sm"
+          <input id="filter-search" type="search" maxlength="100" class="form-control form-control-sm"
             placeholder="<?= esc(lang('QualityLogistics.line_inspections.search_hist_ph'), 'attr') ?>"
             aria-label="<?= esc(lang('QualityLogistics.line_inspections.search_hist_aria'), 'attr') ?>">
         </div>

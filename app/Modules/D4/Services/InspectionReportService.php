@@ -446,6 +446,13 @@ class InspectionReportService
         }
 
         $holdNotes = trim((string) ($payload['hold_notes'] ?? ''));
+        if (mb_strlen($holdNotes) > 1000) {
+            throw new QcValidationException(
+                'VAL-002',
+                lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.inspection_reports.hold_notes_label'), 'max' => 1000]),
+                ['hold_notes' => lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.inspection_reports.hold_notes_label'), 'max' => 1000])]
+            );
+        }
         if (bccomp($qtyHold, '0', self::SCALE) > 0 && $holdNotes === '') {
             throw new QcValidationException(
                 'VAL-002',
@@ -580,6 +587,13 @@ class InspectionReportService
         }
 
         $notes = trim((string) ($payload['notes'] ?? ''));
+        if (mb_strlen($notes) > 1000) {
+            throw new QcValidationException(
+                'VAL-002',
+                lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.inspection_reports.hold_res_notes_label'), 'max' => 1000]),
+                ['notes' => lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.inspection_reports.hold_res_notes_label'), 'max' => 1000])]
+            );
+        }
         if ($notes === '') {
             throw new QcValidationException('VAL-002', 'Catatan hasil verifikasi ulang Hold wajib diisi.', [
                 'notes' => 'Catatan verifikasi wajib diisi.',

@@ -124,6 +124,7 @@ $stageChipClasses = [
         <div class="col-lg-5">
             <input type="search"
                    name="q"
+                   maxlength="100"
                    class="form-control"
                    value="<?= esc((string) ($filters['q'] ?? '')) ?>"
                    placeholder="<?= esc(lang('Admin.qc_parameters.search_ph'), 'attr') ?>">
