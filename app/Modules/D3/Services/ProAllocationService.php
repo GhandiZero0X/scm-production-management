@@ -9,6 +9,7 @@ use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D2\Services\AuditLogService;
 use App\Modules\D2\Services\IdempotencyGuard;
+use App\Modules\D3\Support\D3ValidationHelper;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use Throwable;
@@ -140,7 +141,7 @@ class ProAllocationService implements ProAllocationServiceInterface
         }
 
         $allocations = $payload['allocations'] ?? [];
-        if (! is_array($allocations) || $allocations === []) {
+        if (! is_array($allocations) || $allocations === [] || count($allocations) > 100) {
             throw DomainValidationException::unprocessable('VAL-002', 'Daftar pemenuhan alokasi SO wajib diisi.');
         }
 
@@ -163,20 +164,9 @@ class ProAllocationService implements ProAllocationServiceInterface
                     throw DomainValidationException::unprocessable('VAL-002', 'Setiap pemenuhan alokasi SO harus berupa objek.');
                 }
 
-                $allocId  = (int) ($entry['pro_so_allocation_id'] ?? $entry['allocation_id'] ?? 0);
-                $rawDelta = $entry['qty_fulfilled_delta'] ?? null;
-                if ($allocId <= 0 || is_bool($rawDelta) || ! is_numeric(trim((string) $rawDelta))) {
-                    throw DomainValidationException::unprocessable('VAL-002', 'pro_so_allocation_id dan qty_fulfilled_delta numerik wajib valid.');
-                }
-                $qtyDelta = bcadd(trim((string) $rawDelta), '0', 4);
-                if (bccomp($qtyDelta, '0.0000', 4) <= 0) {
-                    throw DomainValidationException::unprocessable('VAL-002', 'qty_fulfilled_delta harus lebih dari 0.');
-                }
-                if (isset($entry['sales_order_id']) && (int) $entry['sales_order_id'] > 0) {
-                    $expectedSoId = (int) $entry['sales_order_id'];
-                } else {
-                    $expectedSoId = 0;
-                }
+                $allocId  = D3ValidationHelper::positiveInt($entry['pro_so_allocation_id'] ?? $entry['allocation_id'] ?? null, 'pro_so_allocation_id', 'Alokasi PRO-SO');
+                $qtyDelta = D3ValidationHelper::decimal($entry['qty_fulfilled_delta'] ?? null, 'qty_fulfilled_delta', 'Qty pemenuhan', 4, false, false, 'PCS');
+                $expectedSoId = D3ValidationHelper::optionalPositiveInt($entry['sales_order_id'] ?? null, 'sales_order_id', 'Sales Order') ?? 0;
 
                 $row = $this->db->query(
                     'SELECT id, sales_order_id, qty_allocated, qty_fulfilled

@@ -13,7 +13,9 @@ use App\Modules\D2\Services\IdempotencyGuard;
 use App\Modules\D3\Exceptions\DomainValidationException;
 use App\Modules\D3\Repositories\PgProResultRepository;
 use App\Modules\D3\Repositories\ProResultRepositoryInterface;
+use App\Modules\D3\Support\D3ValidationHelper;
 use App\Modules\D3\Support\FgExpiryCalculator;
+use App\Modules\D3\Support\FinancialVisibility;
 use CodeIgniter\Database\BaseConnection;
 use Config\Services;
 use DateTimeImmutable;
@@ -138,19 +140,19 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
         if ($actorId <= 0) {
             throw DomainValidationException::unprocessable('VAL-002', 'Pengguna tidak valid.');
         }
-        $proId = (int) ($input['pro_id'] ?? 0);
+        if (FinancialVisibility::financialInputKeys($input) !== []) {
+            throw DomainValidationException::forbidden('VAL-003', 'Production tidak boleh mengisi HPP, harga, biaya, atau margin.');
+        }
+        $proId = D3ValidationHelper::optionalPositiveInt($input['pro_id'] ?? null, 'pro_id', 'PRO') ?? 0;
         foreach (['qty_good', 'qty_reject', 'qty_rework', 'hpp', 'standard_cost', 'price', 'margin'] as $forbidden) {
             if (array_key_exists($forbidden, $input)) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Qty bagus, reject, rework, dan HPP tidak diisi Production. Nilai itu berasal dari QC dan PPIC.');
             }
         }
-        $submittedQty = array_key_exists('qty_produced', $input)
-            ? PpicMasterService::decimal($input['qty_produced'], 4) : null;
+        $submittedQty = array_key_exists('qty_produced', $input) && $input['qty_produced'] !== '' && $input['qty_produced'] !== null
+            ? D3ValidationHelper::decimal($input['qty_produced'], 'qty_produced', 'Qty Hasil Produksi', 4, false, false, 'PCS') : null;
         if ($proId <= 0) {
             throw DomainValidationException::unprocessable('VAL-002', 'PRO wajib dipilih.');
-        }
-        if ($submittedQty !== null && preg_match('/\.[0-9]*[1-9]/', $submittedQty) === 1) {
-            throw DomainValidationException::unprocessable('VAL-002', 'Qty Hasil Produksi (PCS) harus berupa bilangan bulat tanpa koma/desimal.');
         }
         // variance_reason dari pemanggil diabaikan: sumber alasan hanya Catatan WO L3.
 
@@ -216,14 +218,14 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
             $shelfLifeMonths      = FgExpiryCalculator::resolveShelfLifeMonths($pro['shelf_life_months'] ?? null);
             $calculatedExpiredDate = FgExpiryCalculator::calculate((string) $l3CompletedAt, $shelfLifeMonths);
 
-            if (array_key_exists('expired_date', $input) && trim((string) $input['expired_date']) !== '' && trim((string) $input['expired_date']) !== $calculatedExpiredDate) {
+            if (array_key_exists('expired_date', $input) && D3ValidationHelper::date($input['expired_date'], 'expired_date', 'Tanggal kedaluwarsa') !== '' && D3ValidationHelper::date($input['expired_date'], 'expired_date', 'Tanggal kedaluwarsa') !== $calculatedExpiredDate) {
                 throw DomainValidationException::unprocessable(
                     'VAL-002',
                     'Tanggal kedaluwarsa produk jadi dihitung dan dikunci otomatis dari WO L3 Pengemasan (' . $calculatedExpiredDate . ') dan tidak dapat diubah manual.',
                     ['expired_date' => ['Tanggal kedaluwarsa dikunci otomatis dari WO L3 Pengemasan.']]
                 );
             }
-            if (array_key_exists('shelf_life_months_snapshot', $input) && trim((string) $input['shelf_life_months_snapshot']) !== '' && (int) $input['shelf_life_months_snapshot'] !== $shelfLifeMonths) {
+            if (array_key_exists('shelf_life_months_snapshot', $input) && $input['shelf_life_months_snapshot'] !== '' && $input['shelf_life_months_snapshot'] !== null && D3ValidationHelper::positiveInt($input['shelf_life_months_snapshot'], 'shelf_life_months_snapshot', 'Masa simpan', 600) !== $shelfLifeMonths) {
                 throw DomainValidationException::unprocessable(
                     'VAL-002',
                     'Masa simpan produk jadi mengikuti Master Item (' . $shelfLifeMonths . ' bulan) dan tidak dapat diubah manual.',
@@ -348,7 +350,7 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
             );
         }
 
-        $limit = min(500, max(1, (int) ($filter['limit'] ?? 100)));
+        $limit = D3ValidationHelper::positiveInt($filter['limit'] ?? 100, 'limit', 'Batas data', 500);
         $rows  = $this->repo->listResults(array_merge($filter, [
             'status' => $status,
             'limit'  => $limit,
@@ -364,10 +366,11 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
      */
     public function listPendingQcPage(array $filter = []): array
     {
-        $limit  = min(500, max(1, (int) ($filter['limit'] ?? 100)));
-        $offset = max(0, (int) ($filter['offset'] ?? 0));
-        if (isset($filter['page']) && (int) $filter['page'] > 0) {
-            $offset = ((int) $filter['page'] - 1) * $limit;
+        $limit  = D3ValidationHelper::positiveInt($filter['limit'] ?? 100, 'limit', 'Batas data', 500);
+        $offsetRaw = $filter['offset'] ?? 0;
+        $offset = $offsetRaw === 0 || $offsetRaw === '0' ? 0 : D3ValidationHelper::positiveInt($offsetRaw, 'offset', 'Offset', 10000000);
+        if (isset($filter['page']) && $filter['page'] !== '' && $filter['page'] !== null) {
+            $offset = (D3ValidationHelper::positiveInt($filter['page'], 'page', 'Halaman', 100000) - 1) * $limit;
         }
         $data  = $this->listPendingQc(array_merge($filter, ['limit' => $limit, 'offset' => $offset]));
         $status = trim((string) ($filter['status'] ?? 'Pending QC')) ?: 'Pending QC';

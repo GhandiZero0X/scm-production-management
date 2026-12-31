@@ -14,6 +14,16 @@
   }
 
   function errorElement(field) {
+    // Pakai ulang elemen error yang sudah dirender server untuk field ini,
+    // supaya satu field tidak pernah punya dua pesan.
+    if (field.name) {
+      var serverEl = document.querySelector('[data-d3-field-error-for="' + CSS.escape(field.name) + '"]');
+      if (serverEl) return serverEl;
+    }
+    if (field.id) {
+      var byId = document.getElementById(field.id + '-error');
+      if (byId && byId.hasAttribute('data-d3-field-error')) return byId;
+    }
     var describedBy = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
     for (var i = 0; i < describedBy.length; i++) {
       var el = document.getElementById(describedBy[i]);
@@ -28,6 +38,7 @@
     var created = document.createElement('div');
     created.className = 'invalid-feedback d3-field-error';
     created.setAttribute('data-d3-field-error', '');
+    if (field.name) created.setAttribute('data-d3-field-error-for', field.name);
     created.setAttribute('aria-live', 'polite');
     if (!field.id) field.id = 'd3-field-' + Math.random().toString(36).slice(2, 9);
     created.id = field.id + '-error';
@@ -78,14 +89,69 @@
   }
 
   function revealField(field) {
+    // Wizard BOM: buka langkah yang memuat field.
     var panel = field.closest('[data-step-panel]');
     if (panel && panel.classList.contains('d-none')) {
       var step = panel.getAttribute('data-step-panel');
       var button = document.querySelector('[data-step-target="' + step + '"]');
       if (button) button.click();
     }
+    // Tab Bootstrap (detail WO): buka tab yang memuat field, jangan
+    // fokus ke field di tab tersembunyi.
+    var pane = field.closest('.tab-pane');
+    if (pane && pane.id && !pane.classList.contains('active')) {
+      var tabButton = document.querySelector('[data-bs-toggle="tab"][data-bs-target="#' + CSS.escape(pane.id) + '"]');
+      if (tabButton) {
+        if (window.bootstrap && window.bootstrap.Tab) window.bootstrap.Tab.getOrCreateInstance(tabButton).show();
+        else tabButton.click();
+      }
+    }
     field.scrollIntoView({ behavior: 'smooth', block: 'center' });
     field.focus({ preventScroll: true });
+  }
+
+  function setFieldError(field, message) {
+    field.classList.toggle('is-invalid', message !== '');
+    field.setAttribute('aria-invalid', message !== '' ? 'true' : 'false');
+    var errorEl = errorElement(field);
+    errorEl.textContent = message;
+    errorEl.classList.toggle('d-block', message !== '');
+    errorEl.classList.toggle('d-none', message === '');
+  }
+
+  // Terapkan error dari respons AJAX/API berkunci nama input persis
+  // (field_errors) ke field yang benar, satu pesan per field, lalu buka
+  // tab/langkah field error pertama. Mengembalikan daftar error umum.
+  function applyFieldErrors(form, fieldErrors) {
+    var general = [];
+    var firstField = null;
+    form.querySelectorAll('[data-d3-field-error]').forEach(function (el) {
+      el.textContent = '';
+      el.classList.add('d-none');
+      el.classList.remove('d-block');
+    });
+    form.querySelectorAll('.is-invalid').forEach(function (el) {
+      el.classList.remove('is-invalid');
+      el.setAttribute('aria-invalid', 'false');
+    });
+    Object.keys(fieldErrors || {}).forEach(function (name) {
+      var raw = fieldErrors[name];
+      var message = Array.isArray(raw) ? String(raw[0] || '') : String(raw || '');
+      if (!message) return;
+      if (name === 'validation' || name === '_general') {
+        general.push(message);
+        return;
+      }
+      var field = form.querySelector('[name="' + CSS.escape(name) + '"]');
+      if (!field) {
+        general.push(message);
+        return;
+      }
+      setFieldError(field, message);
+      if (!firstField) firstField = field;
+    });
+    if (firstField) revealField(firstField);
+    return general;
   }
 
   function validateForm(form) {
@@ -138,5 +204,5 @@
     }, true);
   });
 
-  window.D3Forms = { validateField: validateField, validateForm: validateForm, revealField: revealField };
+  window.D3Forms = { validateField: validateField, validateForm: validateForm, revealField: revealField, setFieldError: setFieldError, applyFieldErrors: applyFieldErrors };
 })();

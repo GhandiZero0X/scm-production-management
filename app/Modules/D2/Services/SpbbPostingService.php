@@ -26,6 +26,38 @@ use Throwable;
  */
 class SpbbPostingService
 {
+    /** @var list<string> Role yang boleh melihat harga standar dan HPP. */
+    private const FINANCIAL_ROLES = ['ppic_manager', 'admin_master', 'manajemen', 'manager_sales'];
+
+    /**
+     * Buang field biaya dari data SPBB untuk role operasional
+     * (Production, Warehouse, QC). Harga standar adalah data PPIC,
+     * Production tidak boleh melihat HPP atau harga di mana pun.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public static function stripFinancialFields(array $data, ?string $roleCode): array
+    {
+        if (in_array((string) $roleCode, self::FINANCIAL_ROLES, true)) {
+            return $data;
+        }
+        $clean = [];
+        foreach ($data as $key => $value) {
+            if (is_string($key)) {
+                $lower = strtolower($key);
+                foreach (['standard_cost', 'subtotal_cost', 'total_cost', 'unit_cost', 'hpp', 'selling_price', 'floor_price', 'margin'] as $part) {
+                    if (str_contains($lower, $part)) {
+                        continue 2;
+                    }
+                }
+            }
+            $clean[$key] = is_array($value) ? self::stripFinancialFields($value, $roleCode) : $value;
+        }
+
+        return $clean;
+    }
+
     /**
      * @var array<int, string>
      */

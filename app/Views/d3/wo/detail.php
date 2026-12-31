@@ -63,6 +63,25 @@ $qcChipClass = static function (string $status, string $woStatus = ''): string {
     return $readyForQc ? 'jfn-chip-amber' : 'jfn-chip-gray';
 };
 $old           = is_array($old ?? null) ? $old : [];
+// Error per field dari server: kunci adalah nama input persis, satu pesan
+// per field, ditampilkan inline di field itu. Ringkasan di atas hanya
+// untuk error umum dan error field yang tidak punya input di halaman ini.
+$fieldErrors   = is_array($fieldErrors ?? null) ? $fieldErrors : [];
+$fieldError    = static fn (string $field): ?string => isset($fieldErrors[$field]) ? (string) $fieldErrors[$field] : null;
+$renderFieldError = static function (string $field) use ($fieldError): string {
+    $message = $fieldError($field);
+    return $message === null ? '' : '<div class="invalid-feedback d-block" data-d3-field-error data-d3-field-error-for="' . esc($field, 'attr') . '">' . esc($message) . '</div>';
+};
+$woTabErrorCounts = \App\Modules\D3\Support\D3FieldErrors::woTabCounts($fieldErrors);
+$orphanFieldErrors = [];
+foreach ($fieldErrors as $errorField => $errorMessage) {
+    $rendered = in_array($errorField, ['qty_output', 'started_at', 'completed_at', 'operator_name', 'execution_notes'], true)
+        || preg_match('/^rm\[\d+\]\[(qty_consumed|variance_reason)\]$/', (string) $errorField) === 1
+        || preg_match('/^jasa\[\d+\]\[(meter_start|meter_end|variance_reason)\]$/', (string) $errorField) === 1;
+    if (! $rendered) {
+        $orphanFieldErrors[] = (string) $errorMessage;
+    }
+}
 $oldJasa       = is_array($old['jasa'] ?? null) ? $old['jasa'] : [];
 $oldRm         = is_array($old['rm'] ?? null) ? $old['rm'] : [];
 $woItemIds     = [];
@@ -255,7 +274,8 @@ if ($canProductionManage && ! empty($userName) && ($metaOperator === '-' || $met
   </div>
 <?php endif; ?>
 
-<?php if (! empty($errors)): ?><div class="jfn-alert jfn-alert-danger mb-3"><div><ul class="mb-0"><?php foreach ($errors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div><?php endif; ?>
+<?php $summaryErrors = array_merge(is_array($errors ?? null) ? $errors : [], $orphanFieldErrors); ?>
+<?php if ($summaryErrors !== []): ?><div class="jfn-alert jfn-alert-danger mb-3"><div><ul class="mb-0"><?php foreach ($summaryErrors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div><?php endif; ?>
 
 <!-- Tahap WO -->
 <?php
@@ -462,14 +482,24 @@ foreach ($siblings as $s) {
   </div>
 <?php endif; ?>
 
-<?php $defaultTab = ($wo['status'] ?? '') === 'Completed' ? 'qc' : 'bahan'; ?>
+<?php
+$defaultTab = ($wo['status'] ?? '') === 'Completed' ? 'qc' : 'bahan';
+foreach (array_keys($fieldErrors) as $errorField) {
+    $errorTab = \App\Modules\D3\Support\D3FieldErrors::woTabForField((string) $errorField);
+    if ($errorTab !== null) {
+        $defaultTab = $errorTab;
+        break;
+    }
+}
+$tabErrorBadge = static fn (string $tab): string => empty($woTabErrorCounts[$tab]) ? '' : ' <span class="badge bg-danger" data-tab-error-count="' . esc($tab, 'attr') . '">' . (int) $woTabErrorCounts[$tab] . '</span>';
+?>
 <section class="jfn-card mb-3">
   <div class="jfn-card-header"><h2 class="jfn-h3"><?= esc(lang('Production.wo.sec_detail_wo')) ?></h2></div>
   <ul class="nav nav-tabs" id="woDetailTabs" role="tablist">
-    <li class="nav-item" role="presentation"><button class="nav-link<?= $defaultTab === 'bahan' ? ' active' : '' ?> fw-semibold" id="wo-tab-bahan-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-bahan" type="button" role="tab" aria-controls="wo-tab-bahan" aria-selected="<?= $defaultTab === 'bahan' ? 'true' : 'false' ?>"><?= esc(lang('Production.wo.tab_material')) ?></button></li>
-    <li class="nav-item" role="presentation"><button class="nav-link fw-semibold" id="wo-tab-utilitas-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-utilitas" type="button" role="tab" aria-controls="wo-tab-utilitas" aria-selected="false"><?= esc(lang('Production.wo.tab_utility')) ?></button></li>
-    <li class="nav-item" role="presentation"><button class="nav-link fw-semibold" id="wo-tab-pelaksanaan-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-pelaksanaan" type="button" role="tab" aria-controls="wo-tab-pelaksanaan" aria-selected="false"><?= esc(lang('Production.wo.tab_exec')) ?></button></li>
-    <li class="nav-item" role="presentation"><button class="nav-link<?= $defaultTab === 'qc' ? ' active' : '' ?> fw-semibold" id="wo-tab-qc-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-qc" type="button" role="tab" aria-controls="wo-tab-qc" aria-selected="<?= $defaultTab === 'qc' ? 'true' : 'false' ?>"><?= esc(lang('Production.wo.tab_qc')) ?></button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link<?= $defaultTab === 'bahan' ? ' active' : '' ?> fw-semibold" id="wo-tab-bahan-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-bahan" type="button" role="tab" aria-controls="wo-tab-bahan" aria-selected="<?= $defaultTab === 'bahan' ? 'true' : 'false' ?>"><?= esc(lang('Production.wo.tab_material')) ?><?= $tabErrorBadge('bahan') ?></button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link<?= $defaultTab === 'utilitas' ? ' active' : '' ?> fw-semibold" id="wo-tab-utilitas-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-utilitas" type="button" role="tab" aria-controls="wo-tab-utilitas" aria-selected="<?= $defaultTab === 'utilitas' ? 'true' : 'false' ?>"><?= esc(lang('Production.wo.tab_utility')) ?><?= $tabErrorBadge('utilitas') ?></button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link<?= $defaultTab === 'pelaksanaan' ? ' active' : '' ?> fw-semibold" id="wo-tab-pelaksanaan-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-pelaksanaan" type="button" role="tab" aria-controls="wo-tab-pelaksanaan" aria-selected="<?= $defaultTab === 'pelaksanaan' ? 'true' : 'false' ?>"><?= esc(lang('Production.wo.tab_exec')) ?><?= $tabErrorBadge('pelaksanaan') ?></button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link<?= $defaultTab === 'qc' ? ' active' : '' ?> fw-semibold" id="wo-tab-qc-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-qc" type="button" role="tab" aria-controls="wo-tab-qc" aria-selected="<?= $defaultTab === 'qc' ? 'true' : 'false' ?>"><?= esc(lang('Production.wo.tab_qc')) ?><?= $tabErrorBadge('qc') ?></button></li>
     <?php if (! empty($canViewFinancials)): ?><li class="nav-item" role="presentation"><button class="nav-link fw-semibold" id="wo-tab-hpp-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-hpp" type="button" role="tab" aria-controls="wo-tab-hpp" aria-selected="false"><?= esc(lang('Production.wo.tab_hpp')) ?></button></li><?php endif; ?>
     <?php if ($canView ?? false): ?><li class="nav-item ms-auto"><a class="nav-link fw-semibold" href="<?= site_url('production/orders/' . (int) $wo['pro_id'] . '#riwayat-pro') ?>"><?= esc(lang('Production.wo.tab_pro_history')) ?></a></li><?php endif; ?>
   </ul>
@@ -524,14 +554,16 @@ foreach ($siblings as $s) {
             $rmCurVal = isset($oldRm[$rm['id']]['qty_consumed']) ? (float) $oldRm[$rm['id']]['qty_consumed'] : ($rmRecorded ? (float) $rm['qty_consumed'] : (float) $rmRecipe);
             $rmDiff = $rmRecorded ? ($rmCurVal - (float) $rmRecipe) : 0.0;
             $rmReasonVal = (string) ($oldRm[$rm['id']]['variance_reason'] ?? ($rm['variance_reason'] ?? ''));
-            $rmShowReason = ($rmRecorded && abs($rmDiff) > 0.0001) || $rmReasonVal !== '';
+            $rmReasonError = $fieldError('rm[' . (int) $rm['id'] . '][variance_reason]');
+            $rmShowReason = ($rmRecorded && abs($rmDiff) > 0.0001) || $rmReasonVal !== '' || $rmReasonError !== null;
             $rmReasonBadge = $rmDiff > 0.0001 ? lang('Production.wo.var_over') : ($rmDiff < -0.0001 ? lang('Production.wo.var_under') : lang('Production.wo.var_note'));
             ?>
             <td>
               <strong><?= esc($rm['item_code']) ?></strong> - <?= esc($rm['item_name']) ?> (<?= esc($rm['unit_code']) ?>)
               <div class="mt-1 rm-variance-wrap<?= $rmShowReason ? '' : ' d-none' ?>">
                 <label class="d-block small fw-semibold rm-variance-label <?= $rmDiff > 0.0001 ? 'text-danger' : 'text-warning' ?>" for="rm-reason-<?= (int) $rm['id'] ?>"><?= esc($rmReasonBadge) ?></label>
-                <input id="rm-reason-<?= (int) $rm['id'] ?>" class="form-control form-control-sm mt-1 rm-variance-input<?= $canExecute ? '' : ' d3-locked-control' ?>" name="rm[<?= (int) $rm['id'] ?>][variance_reason]" type="text" maxlength="500" placeholder="<?= esc(lang('Production.wo.ph_var_rm'), 'attr') ?>" value="<?= esc($rmReasonVal, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
+                <input id="rm-reason-<?= (int) $rm['id'] ?>" class="form-control form-control-sm mt-1 rm-variance-input<?= $rmReasonError !== null ? ' is-invalid' : '' ?><?= $canExecute ? '' : ' d3-locked-control' ?>" name="rm[<?= (int) $rm['id'] ?>][variance_reason]" type="text" maxlength="500" placeholder="<?= esc(lang('Production.wo.ph_var_rm'), 'attr') ?>" value="<?= esc($rmReasonVal, 'attr') ?>" <?= $rmReasonError !== null ? 'aria-invalid="true"' : '' ?> <?= $canExecute ? '' : $lockedAttrs ?>>
+                <?= $renderFieldError('rm[' . (int) $rm['id'] . '][variance_reason]') ?>
               </div>
             </td>
             <td class="jfn-num fw-semibold"><?= esc($fmtNum($rmRecipe, 2)) ?></td>
@@ -542,8 +574,9 @@ foreach ($siblings as $s) {
             <td class="jfn-num"><?= esc($fmtNum($rmMaxAlloc, 2)) ?></td>
             <td class="jfn-num d3-col-150">
               <?php $rmIsInt = in_array(strtoupper(trim((string) ($rm['unit_code'] ?? ''))), ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'], true); ?>
-              <input class="form-control form-control-sm text-end wo-consumed-input<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="<?= esc(lang('Production.wo.col_used') . ' ' . $rm['item_name'], 'attr') ?>" name="rm[<?= (int) $rm['id'] ?>][qty_consumed]" type="number" step="<?= $rmIsInt ? '1' : '0.01' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-d3-skip-validate data-max-consumed="<?= esc($rmMaxAlloc, 'attr') ?>" placeholder="<?= esc(lang('Production.wo.ph_not_filled'), 'attr') ?>" value="<?= esc(isset($oldRm[$rm['id']]['qty_consumed']) ? $fmtInput($oldRm[$rm['id']]['qty_consumed']) : ($rmRecorded ? $fmtInput($rm['qty_consumed']) : ''), 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
-              <div class="invalid-feedback d-block d-none rm-consumed-err"></div>
+              <?php $rmConsumedError = $fieldError('rm[' . (int) $rm['id'] . '][qty_consumed]'); ?>
+              <input class="form-control form-control-sm text-end wo-consumed-input<?= $rmConsumedError !== null ? ' is-invalid' : '' ?><?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="<?= esc(lang('Production.wo.col_used') . ' ' . $rm['item_name'], 'attr') ?>" name="rm[<?= (int) $rm['id'] ?>][qty_consumed]" <?= $rmConsumedError !== null ? 'aria-invalid="true"' : '' ?> type="number" min="0" max="99999999999.9999" step="<?= $rmIsInt ? '1' : '0.0001' ?>" data-d3-decimals="<?= $rmIsInt ? '0' : '4' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-d3-skip-validate data-max-consumed="<?= esc($rmMaxAlloc, 'attr') ?>" placeholder="<?= esc(lang('Production.wo.ph_not_filled'), 'attr') ?>" value="<?= esc(isset($oldRm[$rm['id']]['qty_consumed']) ? $fmtInput($oldRm[$rm['id']]['qty_consumed']) : ($rmRecorded ? $fmtInput($rm['qty_consumed']) : ''), 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
+              <div class="invalid-feedback d-block<?= $rmConsumedError === null ? ' d-none' : '' ?> rm-consumed-err" data-d3-field-error data-d3-field-error-for="rm[<?= (int) $rm['id'] ?>][qty_consumed]"><?= esc($rmConsumedError ?? '') ?></div>
             </td>
             <td class="jfn-num fw-semibold rm-leftover"><?= esc($fmtNum($rm['qty_leftover'] ?? 0, 4)) ?></td>
             <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money fw-semibold rm-sub"><?= esc($fmtRp($rm['subtotal_cost'] ?? 0)) ?></td><?php endif; ?>
@@ -634,7 +667,7 @@ foreach ($siblings as $s) {
     </div>
   </div>
 </div>
-<div class="tab-pane fade" id="wo-tab-utilitas" role="tabpanel" aria-labelledby="wo-tab-utilitas-btn">
+<div class="tab-pane fade<?= $defaultTab === 'utilitas' ? ' show active' : '' ?>" id="wo-tab-utilitas" role="tabpanel" aria-labelledby="wo-tab-utilitas-btn">
     <!-- Utilitas -->
     <div class="col-12">
       <section class="jfn-card h-100">
@@ -667,20 +700,24 @@ foreach ($siblings as $s) {
               $initUsed  = $hasMeters ? max(0, (float) $mEnd - (float) $mStart) : 0.0;
               $jExpected = max(0.0, (float) ($j['qty_required'] ?? 0));
               $jReasonVal = (string) ($oldJasa[$j['id']]['variance_reason'] ?? ($j['variance_reason'] ?? ''));
+              $jReasonError = $fieldError('jasa[' . (int) $j['id'] . '][variance_reason]');
+              $jMeterStartError = $fieldError('jasa[' . (int) $j['id'] . '][meter_start]');
+              $jMeterEndError = $fieldError('jasa[' . (int) $j['id'] . '][meter_end]');
               $jOver = $hasMeters && $jExpected > 0 && $initUsed > ($jExpected + 0.0001);
               $initSub   = $hasMeters ? $initUsed * (float) ($j['standard_cost_snapshot'] ?? 0) : 0.0;
               ?>
               <tr data-jasa-row data-snapshot-id="<?= (int) $j['id'] ?>" data-expected="<?= esc((string) $jExpected, 'attr') ?>"<?php if (! empty($canViewFinancials)): ?> data-std-cost="<?= esc((string) ($j['standard_cost_snapshot'] ?? 0)) ?>"<?php endif; ?> data-unit="<?= esc((string) $j['unit_code']) ?>">
                 <td>
                   <strong><?= esc($j['item_name']) ?></strong><br><span class="jfn-caption"><?= esc($j['item_code']) ?> (<?= esc($j['unit_code']) ?>)</span>
-                  <div class="mt-1 jasa-variance-wrap<?= ($jOver || $jReasonVal !== '') ? '' : ' d-none' ?>">
+                  <div class="mt-1 jasa-variance-wrap<?= ($jOver || $jReasonVal !== '' || $jReasonError !== null) ? '' : ' d-none' ?>">
                     <label class="d-block small fw-semibold text-danger" for="jasa-reason-<?= (int) $j['id'] ?>"><?= esc(lang('Production.wo.var_over')) ?></label>
-                    <input id="jasa-reason-<?= (int) $j['id'] ?>" class="form-control form-control-sm mt-1 jasa-variance-input<?= $canExecute ? '' : ' d3-locked-control' ?>" name="jasa[<?= (int) $j['id'] ?>][variance_reason]" type="text" maxlength="500" placeholder="<?= esc(lang('Production.wo.ph_var_util'), 'attr') ?>" value="<?= esc($jReasonVal, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
+                    <input id="jasa-reason-<?= (int) $j['id'] ?>" class="form-control form-control-sm mt-1 jasa-variance-input<?= $jReasonError !== null ? ' is-invalid' : '' ?><?= $canExecute ? '' : ' d3-locked-control' ?>" name="jasa[<?= (int) $j['id'] ?>][variance_reason]" type="text" maxlength="500" placeholder="<?= esc(lang('Production.wo.ph_var_util'), 'attr') ?>" value="<?= esc($jReasonVal, 'attr') ?>" <?= $jReasonError !== null ? 'aria-invalid="true"' : '' ?> <?= $canExecute ? '' : $lockedAttrs ?>>
+                    <?= $renderFieldError('jasa[' . (int) $j['id'] . '][variance_reason]') ?>
                   </div>
                 </td>
                 <td class="jfn-num fw-semibold"><?= esc($fmtNum($jExpected, 2)) ?> <?= esc($j['unit_code']) ?></td>
-                <td class="d3-col-110"><input class="form-control form-control-sm text-end meter-start<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Meter awal <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>></td>
-                <td class="d3-col-110"><input class="form-control form-control-sm text-end meter-end<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Meter akhir <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>></td>
+                <td class="d3-col-110"><input class="form-control form-control-sm text-end meter-start<?= $jMeterStartError !== null ? ' is-invalid' : '' ?><?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Meter awal <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.0001" data-d3-decimals="4" value="<?= esc((string) $mStart, 'attr') ?>" <?= $jMeterStartError !== null ? 'aria-invalid="true"' : '' ?> <?= $canExecute ? '' : $lockedAttrs ?>><?= $renderFieldError('jasa[' . (int) $j['id'] . '][meter_start]') ?></td>
+                <td class="d3-col-110"><input class="form-control form-control-sm text-end meter-end<?= $jMeterEndError !== null ? ' is-invalid' : '' ?><?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Meter akhir <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.0001" data-d3-decimals="4" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $jMeterEndError !== null ? 'aria-invalid="true"' : '' ?> <?= $canExecute ? '' : $lockedAttrs ?>><?= $renderFieldError('jasa[' . (int) $j['id'] . '][meter_end]') ?></td>
                 <td class="jfn-num jasa-used<?= $jOver ? ' text-danger fw-semibold' : '' ?>"><?= esc($fmtNum($initUsed, 2)) ?> <?= esc($j['unit_code']) ?></td>
                 <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money"><?= esc($fmtRp($j['standard_cost_snapshot'] ?? 0)) ?></td>
                 <td class="jfn-num d3-money fw-semibold jasa-sub"><?= esc($fmtRp($initSub)) ?></td><?php endif; ?>
@@ -698,7 +735,7 @@ foreach ($siblings as $s) {
     </div>
   </div>
 </div>
-<div class="tab-pane fade" id="wo-tab-pelaksanaan" role="tabpanel" aria-labelledby="wo-tab-pelaksanaan-btn">
+<div class="tab-pane fade<?= $defaultTab === 'pelaksanaan' ? ' show active' : '' ?>" id="wo-tab-pelaksanaan" role="tabpanel" aria-labelledby="wo-tab-pelaksanaan-btn">
     <!-- Pelaksanaan -->
     <div class="col-12">
       <section class="jfn-card h-100">
@@ -722,11 +759,11 @@ foreach ($siblings as $s) {
                   ? ($woUom === 'KG' ? round($woTargetFloat * 2, 2) : (int) ceil($woTargetFloat * 2))
                   : ($woUom === 'KG' ? 10000 : 100000);
               ?>
-              <input class="form-control text-end<?= $canExecute ? '' : ' d3-locked-control' ?>" id="qty_output" name="qty_output" type="number" data-d3-skip-validate step="<?= $woUom === 'KG' ? '0.01' : '1' ?>" <?= $woUom === 'KG' ? 'inputmode="decimal"' : 'inputmode="numeric" data-jfn-int="1"' ?> data-wip-gauge-input data-qty-target="<?= esc((string) $woTargetFloat, 'attr') ?>" data-qty-max="<?= esc((string) $maxQtyOut, 'attr') ?>" data-uom="<?= esc($woUomLower, 'attr') ?>" value="<?= esc($dispOutVal, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs . ($isWaitingQc ? ' aria-describedby="qtyOutputLockNote"' : '') ?>>
+              <input class="form-control text-end<?= $fieldError('qty_output') !== null ? ' is-invalid' : '' ?><?= $canExecute ? '' : ' d3-locked-control' ?>" id="qty_output" name="qty_output" type="number" min="0" data-d3-skip-validate step="<?= $woUom === 'KG' ? '0.0001' : '1' ?>" data-d3-decimals="<?= $woUom === 'KG' ? '4' : '0' ?>" <?= $woUom === 'KG' ? 'inputmode="decimal"' : 'inputmode="numeric" data-jfn-int="1"' ?> data-wip-gauge-input data-qty-target="<?= esc((string) $woTargetFloat, 'attr') ?>" data-qty-max="<?= esc((string) $maxQtyOut, 'attr') ?>" data-uom="<?= esc($woUomLower, 'attr') ?>" value="<?= esc($dispOutVal, 'attr') ?>" <?= $fieldError('qty_output') !== null ? 'aria-invalid="true"' : '' ?> <?= $canExecute ? '' : $lockedAttrs . ($isWaitingQc ? ' aria-describedby="qtyOutputLockNote"' : '') ?>>
               <span class="input-group-text"><?= esc($woUomLower) ?></span>
             </div>
             <?php if ($isWaitingQc): ?><div class="jfn-caption mt-1" id="qtyOutputLockNote"><?= esc(lang('Production.wo.qc_lock_note')) ?></div><?php endif; ?>
-            <div class="invalid-feedback d-block d-none" id="qtyOutputErr"></div>
+            <div class="invalid-feedback d-block<?= $fieldError('qty_output') === null ? ' d-none' : '' ?>" id="qtyOutputErr" data-d3-field-error data-d3-field-error-for="qty_output"><?= esc($fieldError('qty_output') ?? '') ?></div>
             <div class="form-text text-warning fw-semibold d-none" id="qtyOutputWarn"></div>
           </div>
           <?php if ($woUom === 'KG'): ?>
@@ -739,13 +776,13 @@ foreach ($siblings as $s) {
           <?php $nowWib = nowWib()->format('Y-m-d\TH:i'); ?>
           <div class="d3-wo-field">
             <label class="form-label jfn-label" for="started_at"><?= esc(lang('Production.wo.lbl_start_time')) ?></label>
-            <input class="form-control<?= $canExecute ? '' : ' d3-locked-control' ?>" id="started_at" name="started_at" type="datetime-local" value="<?= esc((string) ($old['started_at'] ?? ($wo['started_at'] ? formatDisplayWib((string) $wo['started_at'], 'Y-m-d\TH:i', $nowWib) : $nowWib)), 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
-            <div class="invalid-feedback d-block d-none" id="startedAtErr"></div>
+            <input class="form-control<?= $fieldError('started_at') !== null ? ' is-invalid' : '' ?><?= $canExecute ? '' : ' d3-locked-control' ?>" id="started_at" name="started_at" type="datetime-local" value="<?= esc((string) ($old['started_at'] ?? ($wo['started_at'] ? formatDisplayWib((string) $wo['started_at'], 'Y-m-d\TH:i', $nowWib) : $nowWib)), 'attr') ?>" <?= $fieldError('started_at') !== null ? 'aria-invalid="true"' : '' ?> <?= $canExecute ? '' : $lockedAttrs ?>>
+            <div class="invalid-feedback d-block<?= $fieldError('started_at') === null ? ' d-none' : '' ?>" id="startedAtErr" data-d3-field-error data-d3-field-error-for="started_at"><?= esc($fieldError('started_at') ?? '') ?></div>
           </div>
           <div class="d3-wo-field">
             <label class="form-label jfn-label" for="completed_at"><?= esc(lang('Production.wo.lbl_end_time')) ?></label>
-            <input class="form-control<?= $canExecute ? '' : ' d3-locked-control' ?>" id="completed_at" name="completed_at" type="datetime-local" value="<?= esc((string) ($old['completed_at'] ?? ($wo['completed_at'] ? formatDisplayWib((string) $wo['completed_at'], 'Y-m-d\TH:i', $nowWib) : $nowWib)), 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
-            <div class="invalid-feedback d-block d-none" id="completedAtErr"></div>
+            <input class="form-control<?= $fieldError('completed_at') !== null ? ' is-invalid' : '' ?><?= $canExecute ? '' : ' d3-locked-control' ?>" id="completed_at" name="completed_at" type="datetime-local" value="<?= esc((string) ($old['completed_at'] ?? ($wo['completed_at'] ? formatDisplayWib((string) $wo['completed_at'], 'Y-m-d\TH:i', $nowWib) : $nowWib)), 'attr') ?>" <?= $fieldError('completed_at') !== null ? 'aria-invalid="true"' : '' ?> <?= $canExecute ? '' : $lockedAttrs ?>>
+            <div class="invalid-feedback d-block<?= $fieldError('completed_at') === null ? ' d-none' : '' ?>" id="completedAtErr" data-d3-field-error data-d3-field-error-for="completed_at"><?= esc($fieldError('completed_at') ?? '') ?></div>
           </div>
           <div class="d3-wo-field d3-wo-field--full">
             <label class="form-label jfn-label" for="operator_name"><?= esc(lang('Production.wo.lbl_operator')) ?></label>
@@ -757,11 +794,13 @@ foreach ($siblings as $s) {
                 $dispOperator = (string) $userName;
             }
             ?>
-            <input class="form-control d3-locked-control" id="operator_name" name="operator_name" maxlength="120" value="<?= esc($dispOperator, 'attr') ?>" <?= $lockedAttrs ?>>
+            <input class="form-control d3-locked-control<?= $fieldError('operator_name') !== null ? ' is-invalid' : '' ?>" id="operator_name" name="operator_name" maxlength="100" value="<?= esc($dispOperator, 'attr') ?>" <?= $fieldError('operator_name') !== null ? 'aria-invalid="true"' : '' ?> <?= $lockedAttrs ?>>
+            <?= $renderFieldError('operator_name') ?>
           </div>
           <div class="d3-wo-field d3-wo-field--full">
             <label class="form-label jfn-label" for="execution_notes"><?= esc(lang('Production.wo.lbl_notes')) ?></label>
-            <textarea class="form-control<?= $canExecute ? '' : ' d3-locked-control' ?>" id="execution_notes" name="execution_notes" rows="2" maxlength="500" placeholder="<?= esc(lang('Production.wo.ph_exec_notes'), 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>><?= esc((string) ($old['execution_notes'] ?? ($wo['execution_notes'] ?? ''))) ?></textarea>
+            <textarea class="form-control<?= $fieldError('execution_notes') !== null ? ' is-invalid' : '' ?><?= $canExecute ? '' : ' d3-locked-control' ?>" id="execution_notes" name="execution_notes" rows="2" maxlength="500" placeholder="<?= esc(lang('Production.wo.ph_exec_notes'), 'attr') ?>" <?= $fieldError('execution_notes') !== null ? 'aria-invalid="true"' : '' ?> <?= $canExecute ? '' : $lockedAttrs ?>><?= esc((string) ($old['execution_notes'] ?? ($wo['execution_notes'] ?? ''))) ?></textarea>
+            <?= $renderFieldError('execution_notes') ?>
           </div>
         </div>
       </section>

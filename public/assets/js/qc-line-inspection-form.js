@@ -249,9 +249,10 @@
         }
       });
 
-      // L3 Sample Weight evaluation (live)
+      // L3 Sample Weight evaluation (live). Berat sampel hanya dicatat,
+      // sampel di bawah standar tidak membalik hasil QC pilihan inspector.
       let sampleValid = true;
-      let samplePass = true;
+      let sampleBelowStd = false;
       if (sampleMinEl && sampleAvgEl) {
         const stdWeight = Number(sampleMinEl.dataset.netWeight || 100) || 100;
         const minRaw = sampleMinEl.value.trim();
@@ -266,9 +267,9 @@
         sampleAvgEl.classList.toggle('is-invalid', avgRaw !== '' && !avgFormatOk);
 
         if (minFormatOk && minVal < stdWeight) {
-          samplePass = false;
+          sampleBelowStd = true;
           if (sampleHintEl) {
-            sampleHintEl.className = 'small text-danger fw-semibold mb-3';
+            sampleHintEl.className = 'small text-warning fw-semibold mb-3';
             sampleHintEl.textContent = (I18N.sample_below_tpl || 'Berat sampel minimum __MIN__ g di bawah standar __STD__ g.')
               .replace('__MIN__', JfnERP.formatNumber(minVal, 2))
               .replace('__STD__', JfnERP.formatNumber(stdWeight, 2));
@@ -279,7 +280,7 @@
         }
       }
 
-      const allPass = params.length > 0 && mandatoryPass === mandatoryTotal && allFilled && samplePass;
+      const allPass = params.length > 0 && mandatoryPass === mandatoryTotal && allFilled;
       const qcValid = validateQcConsumables(false);
       const notesVal = notesEl.value.trim();
 
@@ -317,7 +318,7 @@
         postBtnEl.disabled = !CAN_INSPECT || !allFilled || !sampleValid || needsNotes || !qcValid;
       }
 
-      return { allPass, sampleValid, samplePass, qcValid, passCount: mandatoryPass, totalMandatory: mandatoryTotal };
+      return { allPass, sampleValid, sampleBelowStd, qcValid, passCount: mandatoryPass, totalMandatory: mandatoryTotal };
     }
 
     // Event Delegation: Parameter Inputs

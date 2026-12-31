@@ -8,6 +8,31 @@ use App\Modules\D1\Exceptions\DomainValidationException;
 
 final class PricingMathHelper
 {
+    /** @var list<string> Satuan hitung diskrit, qty wajib bilangan bulat. */
+    public const DISCRETE_UNITS = ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR', 'SET', 'ROLL', 'BAG', 'CTN'];
+
+    public static function isDiscreteUnit(?string $unitCode): bool
+    {
+        return $unitCode !== null
+            && in_array(strtoupper(trim($unitCode)), self::DISCRETE_UNITS, true);
+    }
+
+    /**
+     * Qty satuan diskrit (PCS/PACK/DUS/...) tidak boleh desimal.
+     * $qty sudah ternormalisasi skala 4.
+     */
+    public static function assertDiscreteQty(string $qty, ?string $unitCode, string $field): void
+    {
+        if (self::isDiscreteUnit($unitCode) && preg_match('/\.[0-9]*[1-9]/', $qty) === 1) {
+            $unit = strtoupper(trim((string) $unitCode));
+            throw DomainValidationException::unprocessable(
+                'VAL-002',
+                "Qty untuk satuan {$unit} wajib berupa bilangan bulat, tidak boleh desimal.",
+                [$field => ["Qty untuk satuan {$unit} wajib berupa bilangan bulat, tidak boleh desimal."]]
+            );
+        }
+    }
+
     public static function toBool(mixed $value): bool
     {
         if (is_bool($value)) {

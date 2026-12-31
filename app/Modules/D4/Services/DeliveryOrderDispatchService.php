@@ -88,9 +88,10 @@ class DeliveryOrderDispatchService implements DeliveryOrderDispatchServiceInterf
                 )->getResultArray();
                 $progressItems = [];
                 foreach ($doItems as $doItem) {
+                    // qty_delta tidak dikirim dari satuan DO, service progres SO
+                    // menurunkannya dari qty_delta_base memakai faktor konversi SO.
                     $progressItems[] = [
                         'sales_order_item_id' => (int) $doItem['sales_order_item_id'],
-                        'qty_delta'           => (string) $doItem['qty_delivered'],
                         'qty_delta_base'      => (string) $doItem['qty_delivered_base'],
                     ];
                 }

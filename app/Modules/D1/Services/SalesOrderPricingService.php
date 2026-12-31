@@ -80,8 +80,12 @@ class SalesOrderPricingService
                 );
             }
 
+            $unitRow = $db->table('units')->select('code')->where('id', $unitId)->get()->getRowArray();
+            PricingMathHelper::assertDiscreteQty($qtyOrdered, (string) ($unitRow['code'] ?? ''), "items.{$idx}.qty_ordered");
+
             $convFactor = $this->normalizeDecimal((string) $convRow['conversion_factor'], 4);
             $qtyBase = bcmul($qtyOrdered, $convFactor, 4);
+            PricingMathHelper::assertDiscreteQty($qtyBase, 'PCS', "items.{$idx}.qty_ordered");
 
             // FR-D1-05 & FR-D3-11: Ambil Estimasi HPP per 1 satuan dasar (PCS) dari D3
             $hppPerBaseUnit = $this->fetchLatestUnitHppFromD3($itemId);

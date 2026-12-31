@@ -129,7 +129,7 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
                     <span class="input-group-text fw-semibold">Rp</span>
                     <input type="number"
                            step="0.01" data-d3-decimals="2"
-                           min="0.01"
+                           min="0.01" max="9999999999999.99"
                            data-d3-message="<?= esc(lang('Admin.standard_costs.val_cost_nonzero'), 'attr') ?>"
                            id="sc_standard_cost"
                            name="standard_cost"

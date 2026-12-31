@@ -250,7 +250,7 @@ class StandardCosts extends BaseController
         $status    = $rawStatus === null ? 'active' : strtolower(trim((string) $rawStatus));
 
         return [
-            'q'         => trim((string) $this->request->getGet('q')),
+            'q'         => mb_substr(trim(is_scalar($this->request->getGet('q')) ? (string) $this->request->getGet('q') : ''), 0, 100),
             'item_type' => in_array($itemType, ['RM', 'JASA', 'QC_CONSUMABLE'], true) ? $itemType : '',
             'status'    => in_array($status, ['active', 'inactive', 'all'], true) ? $status : 'active',
         ];

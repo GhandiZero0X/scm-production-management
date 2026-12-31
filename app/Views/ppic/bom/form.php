@@ -92,6 +92,26 @@ $qcOptions = static function (mixed $selected) use ($components): string {
     }
     return $html;
 };
+// Error per field dari server: kunci adalah nama input persis, satu pesan
+// per field, ditampilkan inline. Wizard dibuka di langkah error pertama.
+$fieldErrors = is_array($fieldErrors ?? null) ? $fieldErrors : [];
+$fieldError = static fn (string $field): ?string => isset($fieldErrors[$field]) ? (string) $fieldErrors[$field] : null;
+$renderFieldError = static function (string $field) use ($fieldError): string {
+    $message = $fieldError($field);
+    return $message === null ? '' : '<div class="invalid-feedback d-block" data-d3-field-error data-d3-field-error-for="' . esc($field, 'attr') . '">' . esc($message) . '</div>';
+};
+$bomStepErrorCounts = \App\Modules\D3\Support\D3FieldErrors::bomStepCounts($fieldErrors);
+$activeStep = $bomStepErrorCounts === [] ? 0 : min(array_keys($bomStepErrorCounts));
+$stepErrorBadge = static fn (int $step): string => empty($bomStepErrorCounts[$step]) ? '' : ' <span class="badge bg-danger" data-step-error-count="' . $step . '">' . (int) $bomStepErrorCounts[$step] . '</span>';
+$orphanFieldErrors = [];
+foreach ($fieldErrors as $errorField => $errorMessage) {
+    $rendered = in_array($errorField, ['item_fg_id', 'qty_input_mode', 'batch_qty', 'notes'], true)
+        || preg_match('/^(items|qc_items)\[[123]\](\[\d+\]\[(item_id|qty_per_unit|reserve_pct|qty_standard|usage_basis|qty_reserve)\])?$/', (string) $errorField) === 1
+        || preg_match('/^levels\[[123]\]\[overhead_utility_rate\]$/', (string) $errorField) === 1;
+    if (! $rendered) {
+        $orphanFieldErrors[] = (string) $errorMessage;
+    }
+}
 $fmtInputQty = static function (mixed $value): string {
     $raw = trim((string) ($value ?? ''));
     return ($raw !== '' && is_numeric($raw) && str_contains($raw, '.')) ? rtrim(rtrim($raw, '0'), '.') : $raw;
@@ -105,21 +125,22 @@ $fmtInputQty = static function (mixed $value): string {
   </div>
 </div>
 
-<?php if (! empty($errors)): ?>
-  <?= view('d3/partials/ui/error_summary', ['errors' => $errors]) ?>
+<?php $summaryErrors = array_merge(is_array($errors ?? null) ? $errors : [], $orphanFieldErrors); ?>
+<?php if ($summaryErrors !== []): ?>
+  <?= view('d3/partials/ui/error_summary', ['errors' => $summaryErrors]) ?>
 <?php endif; ?>
 
 <!-- Wizard Stepper 4 Tahap -->
 <div class="ppic-wizard-steps ppic-wizard-steps--4" id="bomWizardNav" role="tablist">
-  <button type="button" class="ppic-wizard-step is-active" data-step-target="0">
+  <button type="button" class="ppic-wizard-step<?= $activeStep === 0 ? ' is-active' : '' ?>" data-step-target="0">
     <span class="ppic-step-num">1</span>
-    <span class="ppic-step-meta"><div class="ppic-step-title"><?= esc(lang('Production.bom.step_product')) ?></div></span>
+    <span class="ppic-step-meta"><div class="ppic-step-title"><?= esc(lang('Production.bom.step_product')) ?><?= $stepErrorBadge(0) ?></div></span>
   </button>
   <?php foreach ($levelNames as $levelNo => $levelName): ?>
-    <button type="button" class="ppic-wizard-step" data-step-target="<?= (int) $levelNo ?>">
+    <button type="button" class="ppic-wizard-step<?= $activeStep === (int) $levelNo ? ' is-active' : '' ?>" data-step-target="<?= (int) $levelNo ?>">
       <span class="ppic-step-num"><?= (int) $levelNo + 1 ?></span>
       <span class="ppic-step-meta">
-        <div class="ppic-step-title">L<?= (int) $levelNo ?> <?= esc($levelName) ?></div>
+        <div class="ppic-step-title">L<?= (int) $levelNo ?> <?= esc($levelName) ?><?= $stepErrorBadge((int) $levelNo) ?></div>
       </span>
     </button>
   <?php endforeach; ?>
@@ -131,7 +152,7 @@ $fmtInputQty = static function (mixed $value): string {
     <!-- Kolom Kiri: Panel Tahapan -->
     <div class="col-12 col-xl-8">
       <!-- Tahap 1: Info Produk & Batch -->
-      <section class="jfn-card ppic-wizard-panel" data-step-panel="0">
+      <section class="jfn-card ppic-wizard-panel<?= $activeStep === 0 ? '' : ' d-none' ?>" data-step-panel="0">
         <div class="jfn-card-header">
           <div>
             <h2 class="jfn-h3"><?= esc(lang('Production.bom.section_product')) ?></h2>
@@ -142,13 +163,14 @@ $fmtInputQty = static function (mixed $value): string {
           <div class="col-12 col-md-5">
             <label class="form-label jfn-label" for="item_fg_id"><?= esc(lang('Production.bom.fg_label')) ?> <span class="jfn-required">*</span></label>
             <?php if ($isEdit): ?><input type="hidden" name="item_fg_id" value="<?= (int) $detail['item_fg_id'] ?>"><?php endif; ?>
-            <select class="form-select" id="item_fg_id" <?= $isEdit ? 'disabled' : 'name="item_fg_id" required' ?>>
+            <select class="form-select<?= $fieldError('item_fg_id') !== null ? ' is-invalid' : '' ?>" id="item_fg_id" <?= $fieldError('item_fg_id') !== null ? 'aria-invalid="true"' : '' ?> <?= $isEdit ? 'disabled' : 'name="item_fg_id" required' ?>>
               <option value=""><?= esc(lang('Production.bom.fg_placeholder')) ?></option>
               <?php $selectedFgId = (int) ($old['item_fg_id'] ?? ($detail['item_fg_id'] ?? 0)); if ($selectedFgId > 0 && ! in_array($selectedFgId, array_map(static fn (array $product): int => (int) $product['id'], $products), true)): ?><option value="<?= $selectedFgId ?>" selected><?= esc(lang('Production.bom.product_unavailable', ['id' => (string) $selectedFgId])) ?></option><?php endif; ?>
               <?php foreach ($products as $product): $selected = (int) ($old['item_fg_id'] ?? ($detail['item_fg_id'] ?? 0)) === (int) $product['id']; ?>
                 <option value="<?= esc((string) $product['id']) ?>" <?= $selected ? 'selected' : '' ?>><?= esc($product['code'] . ' - ' . $product['name']) ?></option>
               <?php endforeach; ?>
             </select>
+            <?= $renderFieldError('item_fg_id') ?>
           </div>
           <div class="col-12 col-md-4">
             <span class="form-label jfn-label" id="qtyInputModeLabel"><?= esc(lang('Production.bom.mode_label')) ?></span>
@@ -158,10 +180,12 @@ $fmtInputQty = static function (mixed $value): string {
               <button type="button" data-mode="batch" class="<?= $curMode === 'batch' ? 'is-active' : '' ?>"><?= esc(lang('Production.bom.mode_batch')) ?></button>
             </div>
             <input type="hidden" id="qty_input_mode" name="qty_input_mode" value="<?= esc($curMode, 'attr') ?>">
+            <?= $renderFieldError('qty_input_mode') ?>
           </div>
           <div class="col-12 col-md-3" id="batchQtyWrap" <?= $curMode === 'batch' ? '' : 'hidden' ?>>
             <label class="form-label jfn-label" for="simBatchQty"><?= esc(lang('Production.bom.batch_qty_label')) ?></label>
-            <input class="form-control" id="simBatchQty" name="batch_qty" type="number" min="1" step="1" inputmode="numeric" data-jfn-int="1" value="<?= esc((string) ($old['batch_qty'] ?? '1000')) ?>">
+            <input class="form-control<?= $fieldError('batch_qty') !== null ? ' is-invalid' : '' ?>" id="simBatchQty" name="batch_qty" type="number" min="1" max="1000000" step="1" inputmode="numeric" data-jfn-int="1" value="<?= esc((string) ($old['batch_qty'] ?? '1000')) ?>" <?= $fieldError('batch_qty') !== null ? 'aria-invalid="true"' : '' ?>>
+            <?= $renderFieldError('batch_qty') ?>
           </div>
           <div class="col-12">
             <input type="hidden" name="is_active" value="0">
@@ -171,7 +195,8 @@ $fmtInputQty = static function (mixed $value): string {
           </div>
           <div class="col-12">
             <label class="form-label jfn-label" for="notes"><?= esc(lang('Production.bom.notes_label')) ?></label>
-            <textarea class="form-control" id="notes" name="notes" rows="3" maxlength="500" placeholder="<?= esc(lang('Production.bom.notes_ph'), 'attr') ?>"><?= esc((string) ($old['notes'] ?? ($detail['notes'] ?? ''))) ?></textarea>
+            <textarea class="form-control<?= $fieldError('notes') !== null ? ' is-invalid' : '' ?>" id="notes" name="notes" rows="3" maxlength="1000" placeholder="<?= esc(lang('Production.bom.notes_ph'), 'attr') ?>" <?= $fieldError('notes') !== null ? 'aria-invalid="true"' : '' ?>><?= esc((string) ($old['notes'] ?? ($detail['notes'] ?? ''))) ?></textarea>
+            <?= $renderFieldError('notes') ?>
           </div>
         </div>
 
@@ -184,7 +209,7 @@ $fmtInputQty = static function (mixed $value): string {
       <!-- Tahap 2-4: L1 sampai L3 -->
       <?php foreach ($levelNames as $levelNo => $levelName): ?>
         <?php $stepIdx = (int) $levelNo; $isLast = $stepIdx === 3; ?>
-        <section class="jfn-card ppic-bom-level ppic-wizard-panel d-none" data-level="<?= $levelNo ?>" data-step-panel="<?= $stepIdx ?>">
+        <section class="jfn-card ppic-bom-level ppic-wizard-panel<?= $activeStep === $stepIdx ? '' : ' d-none' ?>" data-level="<?= $levelNo ?>" data-step-panel="<?= $stepIdx ?>">
           <div class="jfn-card-header">
             <div>
               <h2 class="jfn-h3"><?= esc(lang('Production.bom.step_stage_fmt', ['step' => $stepIdx + 1, 'no' => $levelNo, 'name' => $levelName])) ?></h2>
@@ -193,6 +218,9 @@ $fmtInputQty = static function (mixed $value): string {
           </div>
 
           <input type="hidden" name="levels[<?= $levelNo ?>][overhead_utility_rate]" data-overhead-rate value="0">
+          <?php foreach (['items[' . $levelNo . ']', 'qc_items[' . $levelNo . ']', 'levels[' . $levelNo . '][overhead_utility_rate]'] as $levelErrorField): ?>
+            <?php if ($fieldError($levelErrorField) !== null): ?><div class="jfn-alert jfn-alert-danger mb-3" data-d3-field-error data-d3-field-error-for="<?= esc($levelErrorField, 'attr') ?>"><?= esc($fieldError($levelErrorField)) ?></div><?php endif; ?>
+          <?php endforeach; ?>
           <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap mb-3">
             <div class="input-group input-group-sm d3-reserve-helper" title="<?= esc(lang('Production.bom.reserve_helper_title'), 'attr') ?>">
               <span class="input-group-text"><?= esc(lang('Production.bom.reserve_label')) ?></span>
@@ -219,17 +247,23 @@ $fmtInputQty = static function (mixed $value): string {
                 <?php foreach ($rowsForLevel($levelNo) as $index => $row): ?>
                   <tr data-row>
                     <td>
-                      <select class="form-select form-select-sm" name="items[<?= $levelNo ?>][<?= $index ?>][item_id]" data-item-select required aria-label="Item komponen">
+                      <?php $rowItemError = $fieldError('items[' . $levelNo . '][' . $index . '][item_id]'); ?>
+                      <select class="form-select form-select-sm<?= $rowItemError !== null ? ' is-invalid' : '' ?>" name="items[<?= $levelNo ?>][<?= $index ?>][item_id]" data-item-select required aria-label="Item komponen" <?= $rowItemError !== null ? 'aria-invalid="true"' : '' ?>>
                         <?= $componentOptions($levelNo, $row['item_id'] ?? '') ?>
                       </select>
+                      <?= $renderFieldError('items[' . $levelNo . '][' . $index . '][item_id]') ?>
                     </td>
                     <td>
                       <?php $qtyRaw = (string) ($row['qty_per_unit'] ?? ''); $qtyDisp = ($qtyRaw !== '' && is_numeric($qtyRaw) && str_contains($qtyRaw, '.')) ? rtrim(rtrim($qtyRaw, '0'), '.') : $qtyRaw; ?>
-                      <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][qty_per_unit]" data-qty type="number" aria-label="Takaran resep" min="0.0001" step="0.0001" data-d3-decimals="4" inputmode="decimal" required value="<?= esc($qtyDisp) ?>" placeholder="0">
+                      <?php $rowQtyError = $fieldError('items[' . $levelNo . '][' . $index . '][qty_per_unit]'); ?>
+                      <input class="form-control form-control-sm text-end<?= $rowQtyError !== null ? ' is-invalid' : '' ?>" name="items[<?= $levelNo ?>][<?= $index ?>][qty_per_unit]" data-qty type="number" aria-label="Takaran resep" min="0.0001" step="0.0001" data-d3-decimals="4" inputmode="decimal" required value="<?= esc($qtyDisp) ?>" placeholder="0" <?= $rowQtyError !== null ? 'aria-invalid="true"' : '' ?>>
+                      <?= $renderFieldError('items[' . $levelNo . '][' . $index . '][qty_per_unit]') ?>
                     </td>
                     <td>
                       <?php $resRaw = (string) ($row['reserve_pct'] ?? '0'); $resDisp = ($resRaw !== '' && is_numeric($resRaw) && str_contains($resRaw, '.')) ? rtrim(rtrim($resRaw, '0'), '.') : $resRaw; ?>
-                      <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][reserve_pct]" data-reserve type="number" aria-label="Cadangan persen" min="0" max="100" step="0.01" data-d3-decimals="2" inputmode="decimal" value="<?= esc($resDisp ?: '0') ?>" placeholder="0">
+                      <?php $rowReserveError = $fieldError('items[' . $levelNo . '][' . $index . '][reserve_pct]'); ?>
+                      <input class="form-control form-control-sm text-end<?= $rowReserveError !== null ? ' is-invalid' : '' ?>" name="items[<?= $levelNo ?>][<?= $index ?>][reserve_pct]" data-reserve type="number" aria-label="Cadangan persen" min="0" max="100" step="0.01" data-d3-decimals="2" inputmode="decimal" value="<?= esc($resDisp ?: '0') ?>" placeholder="0" <?= $rowReserveError !== null ? 'aria-invalid="true"' : '' ?>>
+                      <?= $renderFieldError('items[' . $levelNo . '][' . $index . '][reserve_pct]') ?>
                     </td>
                     <td><input class="form-control form-control-sm text-center px-1" data-unit-display readonly aria-label="Satuan" value=""></td>
                     <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly aria-label="Subtotal per PCS" value="Rp 0"></td>
@@ -279,18 +313,22 @@ $fmtInputQty = static function (mixed $value): string {
                     <?php $qcBasis = strtoupper((string) ($qcRow['usage_basis'] ?? 'PER_INSPECTION')); ?>
                     <tr data-qc-row>
                       <td>
-                        <select class="form-select form-select-sm" name="qc_items[<?= $levelNo ?>][<?= $qcIndex ?>][item_id]" data-qc-item-select aria-label="Item Perlengkapan QC">
+                        <?php $qcItemError = $fieldError('qc_items[' . $levelNo . '][' . $qcIndex . '][item_id]'); ?>
+                        <select class="form-select form-select-sm<?= $qcItemError !== null ? ' is-invalid' : '' ?>" name="qc_items[<?= $levelNo ?>][<?= $qcIndex ?>][item_id]" data-qc-item-select aria-label="Item Perlengkapan QC" <?= $qcItemError !== null ? 'aria-invalid="true"' : '' ?>>
                           <?= $qcOptions($qcRow['item_id'] ?? '') ?>
                         </select>
+                        <?= $renderFieldError('qc_items[' . $levelNo . '][' . $qcIndex . '][item_id]') ?>
                       </td>
-                      <td><input class="form-control form-control-sm text-end" name="qc_items[<?= $levelNo ?>][<?= $qcIndex ?>][qty_standard]" data-qc-qty type="number" aria-label="Takaran standar Perlengkapan QC" min="0.0001" step="0.0001" data-d3-decimals="4" inputmode="decimal" value="<?= esc($fmtInputQty($qcRow['qty_standard'] ?? $qcRow['qty_per_unit'] ?? '')) ?>" placeholder="0"></td>
+                      <td><?php $qcQtyError = $fieldError('qc_items[' . $levelNo . '][' . $qcIndex . '][qty_standard]'); ?><input class="form-control form-control-sm text-end<?= $qcQtyError !== null ? ' is-invalid' : '' ?>" name="qc_items[<?= $levelNo ?>][<?= $qcIndex ?>][qty_standard]" data-qc-qty type="number" aria-label="Takaran standar Perlengkapan QC" min="0.0001" step="0.0001" data-d3-decimals="4" inputmode="decimal" value="<?= esc($fmtInputQty($qcRow['qty_standard'] ?? $qcRow['qty_per_unit'] ?? '')) ?>" placeholder="0" <?= $qcQtyError !== null ? 'aria-invalid="true"' : '' ?>><?= $renderFieldError('qc_items[' . $levelNo . '][' . $qcIndex . '][qty_standard]') ?></td>
                       <td>
-                        <select class="form-select form-select-sm" name="qc_items[<?= $levelNo ?>][<?= $qcIndex ?>][usage_basis]" data-qc-basis aria-label="Dasar takaran Perlengkapan QC">
+                        <?php $qcBasisError = $fieldError('qc_items[' . $levelNo . '][' . $qcIndex . '][usage_basis]'); ?>
+                        <select class="form-select form-select-sm<?= $qcBasisError !== null ? ' is-invalid' : '' ?>" name="qc_items[<?= $levelNo ?>][<?= $qcIndex ?>][usage_basis]" data-qc-basis aria-label="Dasar takaran Perlengkapan QC" <?= $qcBasisError !== null ? 'aria-invalid="true"' : '' ?>>
                           <option value="PER_INSPECTION" <?= $qcBasis === 'PER_INSPECTION' ? 'selected' : '' ?>><?= esc(lang('Production.bom.basis_inspection')) ?></option>
                           <option value="PER_BATCH" <?= $qcBasis === 'PER_BATCH' ? 'selected' : '' ?>><?= esc(lang('Production.bom.basis_batch')) ?></option>
                         </select>
+                        <?= $renderFieldError('qc_items[' . $levelNo . '][' . $qcIndex . '][usage_basis]') ?>
                       </td>
-                      <td><input class="form-control form-control-sm text-end" name="qc_items[<?= $levelNo ?>][<?= $qcIndex ?>][qty_reserve]" data-qc-reserve type="number" aria-label="Cadangan qty tetap Perlengkapan QC" min="0" step="0.0001" data-d3-decimals="4" inputmode="decimal" value="<?= esc($fmtInputQty($qcRow['qty_reserve'] ?? $qcRow['qty_reserve_per_unit'] ?? '0') ?: '0') ?>" placeholder="0"></td>
+                      <td><?php $qcReserveError = $fieldError('qc_items[' . $levelNo . '][' . $qcIndex . '][qty_reserve]'); ?><input class="form-control form-control-sm text-end<?= $qcReserveError !== null ? ' is-invalid' : '' ?>" name="qc_items[<?= $levelNo ?>][<?= $qcIndex ?>][qty_reserve]" data-qc-reserve type="number" aria-label="Cadangan qty tetap Perlengkapan QC" min="0" step="0.0001" data-d3-decimals="4" inputmode="decimal" value="<?= esc($fmtInputQty($qcRow['qty_reserve'] ?? $qcRow['qty_reserve_per_unit'] ?? '0') ?: '0') ?>" placeholder="0" <?= $qcReserveError !== null ? 'aria-invalid="true"' : '' ?>><?= $renderFieldError('qc_items[' . $levelNo . '][' . $qcIndex . '][qty_reserve]') ?></td>
                       <td><input class="form-control form-control-sm text-center px-1" data-qc-unit-display readonly aria-label="Satuan Perlengkapan QC" value=""></td>
                       <?php if (! empty($canViewFinancials)): ?><td><input class="form-control form-control-sm text-end fw-semibold" data-qc-subtotal readonly aria-label="Subtotal Perlengkapan QC" value="Rp 0"></td><?php endif; ?>
                       <td class="text-end"><button class="btn-jfn-danger-outline btn-jfn-sm" type="button" data-remove-qc-row title="Hapus Perlengkapan QC">Hapus</button></td>

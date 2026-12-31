@@ -13,6 +13,8 @@ use App\Modules\D2\Services\IdempotencyGuard;
 use App\Modules\D3\Exceptions\DomainValidationException;
 use App\Modules\D3\Repositories\PgProRepository;
 use App\Modules\D3\Repositories\ProRepositoryInterface;
+use App\Modules\D3\Support\D3ValidationHelper;
+use App\Modules\D3\Support\FinancialVisibility;
 use CodeIgniter\Database\BaseConnection;
 use Config\Services;
 use Throwable;
@@ -254,15 +256,18 @@ class ProService implements ProAllocationServiceInterface
         }
         $key = $source === 'api' ? $this->idempotency->requireKey($idempotencyKey) : null;
 
-        $proType  = strtoupper(trim((string) ($input['pro_type'] ?? '')));
-        $itemFgId = (int) ($input['item_fg_id'] ?? 0);
+        if (FinancialVisibility::financialInputKeys($input) !== []) {
+            throw DomainValidationException::forbidden('VAL-003', 'Production tidak boleh mengisi HPP, harga, biaya, atau margin.');
+        }
+        $proType  = is_string($input['pro_type'] ?? null) ? strtoupper(trim($input['pro_type'])) : '';
+        $itemFgId = D3ValidationHelper::optionalPositiveInt($input['item_fg_id'] ?? null, 'item_fg_id', 'Produk Jadi') ?? 0;
         // bom_header_id opsional. Kosong berarti memakai Default Aktif.
         // Terisi berarti versi itu yang dipakai hanya untuk PRO ini dan
         // wajib ACTIVE atau INACTIVE yang layak. Versi INACTIVE adalah
         // pengecualian sehingga bom_exception_reason wajib diisi.
         // Default BOM tidak berubah oleh pilihan ini.
-        $bomHeaderId = (int) ($input['bom_header_id'] ?? 0);
-        $bomExceptionReason = trim((string) ($input['bom_exception_reason'] ?? ''));
+        $bomHeaderId = D3ValidationHelper::optionalPositiveInt($input['bom_header_id'] ?? null, 'bom_header_id', 'Versi BOM') ?? 0;
+        $bomExceptionReason = D3ValidationHelper::text($input['bom_exception_reason'] ?? '', 'bom_exception_reason', 'Alasan pemakaian versi BOM Nonaktif', D3ValidationHelper::MAX_REASON_LENGTH);
         $rawAlloc = $input['allocations'] ?? [];
 
         $errors = [];
@@ -278,7 +283,7 @@ class ProService implements ProAllocationServiceInterface
         if (mb_strlen($bomExceptionReason) > 500) {
             $errors[] = 'Alasan pemakaian versi BOM Nonaktif maksimal 500 karakter.';
         }
-        if (! is_array($rawAlloc) || $rawAlloc === []) {
+        if (! is_array($rawAlloc) || $rawAlloc === [] || count($rawAlloc) > 100) {
             $errors[] = 'Minimal 1 alokasi Sales Order wajib dipilih.';
         }
         if ($proType === 'TUNGGAL' && is_array($rawAlloc) && count($rawAlloc) !== 1) {
@@ -611,11 +616,11 @@ class ProService implements ProAllocationServiceInterface
             if (! is_array($row)) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Baris alokasi Sales Order tidak valid.');
             }
-            $soId     = (int) ($row['sales_order_id'] ?? 0);
-            $soItemId = (int) ($row['sales_order_item_id'] ?? 0);
-            $retId    = ! empty($row['sales_return_id']) ? (int) $row['sales_return_id'] : null;
-            $prio     = (int) ($row['priority_order'] ?? ($idx + 1));
-            $qty      = PpicMasterService::decimal($row['qty_allocated'] ?? '0', 4);
+            $soId     = D3ValidationHelper::positiveInt($row['sales_order_id'] ?? null, 'sales_order_id', 'Sales Order');
+            $soItemId = D3ValidationHelper::positiveInt($row['sales_order_item_id'] ?? null, 'sales_order_item_id', 'Item Sales Order');
+            $retId    = D3ValidationHelper::optionalPositiveInt($row['sales_return_id'] ?? null, 'sales_return_id', 'Referensi retur');
+            $prio     = D3ValidationHelper::positiveInt($row['priority_order'] ?? ($idx + 1), 'priority_order', 'Prioritas alokasi', 32767);
+            $qty      = D3ValidationHelper::decimal($row['qty_allocated'] ?? null, 'qty_allocated', 'Qty alokasi', 4, false, false, 'PCS');
 
             if ($soId <= 0 || $soItemId <= 0 || bccomp($qty, '0.0000', 4) <= 0 || $prio < 1 || $prio > 32767) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Setiap alokasi SO harus memiliki SO, item, prioritas >= 1, dan qty > 0.');

@@ -189,7 +189,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
             <td><strong><?= esc($so['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($so['item_name']) ?></span></td>
             <td><span class="jfn-chip jfn-chip-green"><?= esc(match ((string) $so['status']) { 'Approved' => lang('Production.pro.status_approved'), 'Partially Delivered' => lang('Production.pro.status_partial'), default => (string) $so['status'] }) ?></span></td>
             <td class="jfn-num"><?= esc(number_format((float) $so['qty_unallocated_base'], 0, ',', '.')) ?> pcs<?php if (! empty($so['unit_code']) && strtoupper((string) $so['unit_code']) !== 'PCS'): ?><br><span class="jfn-caption"><?= esc(number_format((float) ($so['qty_remaining'] ?? 0), 0, ',', '.')) ?> <?= esc($so['unit_code']) ?></span><?php endif; ?></td>
-            <td class="so-prio-col d3-col-90"><input type="number" class="form-control form-control-sm so-prio" min="1" step="1" inputmode="numeric" data-jfn-int="1" value="<?= esc((string) ($oldAllocation['priority_order'] ?? ($idx + 1)), 'attr') ?>" disabled></td>
+            <td class="so-prio-col d3-col-90"><input type="number" class="form-control form-control-sm so-prio" min="1" max="32767" step="1" inputmode="numeric" data-jfn-int="1" value="<?= esc((string) ($oldAllocation['priority_order'] ?? ($idx + 1)), 'attr') ?>" disabled></td>
             <td class="d3-col-140"><input type="number" class="form-control form-control-sm text-end so-qty" min="1" step="1" inputmode="numeric" data-jfn-int="1" data-qty-remaining="<?= esc((string) (int) floor((float) $so['qty_unallocated_base']), 'attr') ?>" max="<?= esc((string) (int) floor((float) $so['qty_unallocated_base'])) ?>" value="<?= esc((string) ($oldAllocation['qty_allocated'] ?? (int) floor((float) $so['qty_unallocated_base'])), 'attr') ?>" disabled></td>
           </tr>
         <?php endforeach; ?>
@@ -245,7 +245,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
                 ? ($oldAllocation['qty_allocated'] ?? $defaultRetQty)
                 : $defaultRetQty;
             ?>
-            <td class="d3-col-140"><input type="number" class="form-control form-control-sm text-end ret-qty" min="1" max="99999999" step="1" inputmode="numeric" data-jfn-int="1" data-qty-remaining="<?= esc((string) $defaultRetQty, 'attr') ?>" value="<?= esc((string) $oldRetQty, 'attr') ?>" disabled></td>
+            <td class="d3-col-140"><input type="number" class="form-control form-control-sm text-end ret-qty" min="1" max="<?= esc((string) $defaultRetQty, 'attr') ?>" step="1" inputmode="numeric" data-jfn-int="1" data-qty-remaining="<?= esc((string) $defaultRetQty, 'attr') ?>" value="<?= esc((string) $oldRetQty, 'attr') ?>" disabled></td>
           </tr>
         <?php endforeach; ?>
         </tbody>

@@ -126,7 +126,7 @@ final class RejectPriceSchemeServiceTest extends CIUnitTestCase
         $repo    = $this->makeRepo();
         $audit   = new InMemoryAuditLogService();
         $service = new RejectPriceSchemeService($repo, $audit);
-        $actor   = ['user_id' => 3, 'actor_username' => 'mgr_so', 'role_code' => 'manager_so'];
+        $actor   = ['user_id' => 3, 'actor_username' => 'mgr_sales', 'role_code' => 'manager_sales'];
 
         $created = $service->create([
             'item_id'      => 1,
@@ -178,18 +178,18 @@ final class RejectPriceSchemeServiceTest extends CIUnitTestCase
             $this->assertSame('VAL-029', $e->getErrorCode());
         }
 
-        $created             = $service->create(['item_id' => 1, 'reject_price' => '3500'], ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master']);
+        $created             = $service->create(['item_id' => 1, 'reject_price' => '3500'], ['user_id' => 3, 'actor_username' => 'mgr_sales', 'role_code' => 'manager_sales']);
         $repo->usedInSoIds[] = (int) $created['id'];
 
-        // Manager SO cannot delete/deactivate (CRU only)
+        // Sales cannot delete/deactivate
         try {
-            $service->delete((int) $created['id'], ['user_id' => 3, 'actor_username' => 'mgr_so', 'role_code' => 'manager_so']);
-            $this->fail('Expected VAL-029 for manager_so delete');
+            $service->delete((int) $created['id'], ['user_id' => 2, 'actor_username' => 'sales_jfn', 'role_code' => 'sales']);
+            $this->fail('Expected VAL-029 for sales delete');
         } catch (DomainValidationException $e) {
             $this->assertSame('VAL-029', $e->getErrorCode());
         }
 
-        $res = $service->delete((int) $created['id'], ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master']);
+        $res = $service->delete((int) $created['id'], ['user_id' => 3, 'actor_username' => 'mgr_sales', 'role_code' => 'manager_sales']);
         $this->assertFalse($res['deleted']);
         $this->assertTrue($res['deactivated']);
         $this->assertFalse($repo->findById((int) $created['id'])['is_active']);

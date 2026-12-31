@@ -43,7 +43,13 @@ final class FinancialVisibility
         'subtotal',
         'overhead',
         'deduction',
+        'grand_total',
+        'nominal',
+        'rupiah',
     ];
+
+    /** @var list<string> */
+    private const FINANCIAL_EXACT_KEYS = ['amount', 'rate', 'total_amount', 'unit_amount'];
 
     public static function canView(?string $roleCode): bool
     {
@@ -118,6 +124,9 @@ final class FinancialVisibility
     private static function isFinancialKey(string $key): bool
     {
         $normalized = strtolower($key);
+        if (in_array($normalized, self::FINANCIAL_EXACT_KEYS, true)) {
+            return true;
+        }
         foreach (self::FINANCIAL_KEY_PARTS as $part) {
             if (str_contains($normalized, $part)) {
                 return true;

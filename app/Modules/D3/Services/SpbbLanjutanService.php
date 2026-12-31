@@ -10,6 +10,8 @@ use App\Contracts\D2\StockBalanceQueryServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D2\Services\IdempotencyGuard;
 use App\Modules\D3\Exceptions\DomainValidationException;
+use App\Modules\D3\Support\D3ValidationHelper;
+use App\Modules\D3\Support\FinancialVisibility;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use Config\Services;
@@ -198,9 +200,12 @@ class SpbbLanjutanService
         if ($role !== 'production') {
             throw DomainValidationException::forbidden('VAL-003', 'Hanya Production Staff yang dapat mengajukan SPBB Lanjutan. PPIC menerima notifikasinya.');
         }
-        $woId         = (int) ($input['wo_id'] ?? 0);
-        $parentSpbbId = (int) ($input['parent_spbb_id'] ?? 0);
-        $reason       = is_scalar($input['request_notes'] ?? null) ? trim((string) $input['request_notes']) : '';
+        if (FinancialVisibility::financialInputKeys($input) !== []) {
+            throw DomainValidationException::forbidden('VAL-003', 'Production tidak boleh mengisi HPP, harga, biaya, atau margin.');
+        }
+        $woId         = D3ValidationHelper::optionalPositiveInt($input['wo_id'] ?? null, 'wo_id', 'Work Order') ?? 0;
+        $parentSpbbId = D3ValidationHelper::optionalPositiveInt($input['parent_spbb_id'] ?? null, 'parent_spbb_id', 'SPBB awal') ?? 0;
+        $reason       = D3ValidationHelper::text($input['request_notes'] ?? '', 'request_notes', 'Alasan SPBB Lanjutan', D3ValidationHelper::MAX_REASON_LENGTH);
         $rawItems     = is_array($input['items'] ?? null) ? $input['items'] : [];
         if (is_array($input['qc_items'] ?? null)) {
             $rawItems = array_merge($rawItems, $input['qc_items']);
@@ -213,7 +218,7 @@ class SpbbLanjutanService
         if ($reason === '') {
             $errors[] = 'Alasan kenapa cadangan dan sisa bahan atau Perlengkapan QC habis wajib diisi.';
         }
-        if (! is_array($rawItems) || $rawItems === []) {
+        if (! is_array($rawItems) || $rawItems === [] || count($rawItems) > 200) {
             $errors[] = 'Minimal 1 item bahan baku atau Perlengkapan QC harus diajukan.';
         }
         if ($errors !== []) {
@@ -336,26 +341,14 @@ class SpbbLanjutanService
                 if (! is_array($row)) {
                     throw DomainValidationException::unprocessable('VAL-002', 'Baris item SPBB Lanjutan tidak valid.');
                 }
-                $itemId = (int) ($row['item_id'] ?? 0);
-                if ($itemId <= 0) {
-                    continue;
-                }
-                $qtyRaw = $row['qty_required'] ?? $row['qty_requested'] ?? '0';
-                if (! is_scalar($qtyRaw) || ! preg_match('/^\d+(\.\d+)?$/', str_replace(',', '.', trim((string) $qtyRaw)))) {
-                    throw DomainValidationException::unprocessable('VAL-002', 'Qty item SPBB Lanjutan harus berupa angka yang valid.');
-                }
-                $qty = PpicMasterService::decimal($qtyRaw, 4);
-                if (bccomp($qty, '0.0000', 4) <= 0) {
-                    continue;
-                }
+                $itemId = D3ValidationHelper::positiveInt($row['item_id'] ?? null, 'item_id', 'Item SPBB Lanjutan');
+                $qtyRaw = $row['qty_required'] ?? $row['qty_requested'] ?? null;
+                $qty = D3ValidationHelper::decimal($qtyRaw, 'qty_required', 'Qty item SPBB Lanjutan', 4, false);
                 if (! isset($snapByItem[$itemId])) {
                     throw DomainValidationException::unprocessable('VAL-002', 'Item tidak terdaftar sebagai bahan baku atau Perlengkapan QC pada snapshot WO level ini.');
                 }
                 $unitCode = $snapByItem[$itemId]['unit_code'] ?? '';
-                if (
-                    in_array($unitCode, ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'], true)
-                    && preg_match('/\.[0-9]*[1-9]/', $qty) === 1
-                ) {
+                if (D3ValidationHelper::isDiscreteUnit((string) $unitCode) && preg_match('/\.[0-9]*[1-9]/', $qty) === 1) {
                     throw DomainValidationException::unprocessable('VAL-002', 'Qty item satuan ' . $unitCode . ' harus berupa bilangan bulat tanpa koma/desimal.');
                 }
                 // Cadangan WH-PROD untuk PRO dan batch ini harus habis dulu.

@@ -138,7 +138,7 @@ final class ProResultServiceTest extends CIUnitTestCase
             $this->fail('Qty hasil produksi desimal harus ditolak.');
         } catch (DomainValidationException $e) {
             $this->assertSame(422, $e->getHttpStatus());
-            $this->assertStringContainsString('bilangan bulat', $e->getMessage());
+            $this->assertMatchesRegularExpression('/bilangan bulat|whole number/i', $e->getMessage());
         }
     }
 

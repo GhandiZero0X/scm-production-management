@@ -1081,4 +1081,18 @@ return [
         'mat_basis_batch'      => 'per kelompok',
         'mat_empty'            => 'Belum ada pemakaian sesuai penyaring.',
     ],
+    'validation' => [
+        'required' => '{field} wajib diisi.',
+        'number_invalid' => '{field} harus berupa angka yang valid.',
+        'number_precision' => '{field} maksimal memiliki {scale} angka di belakang koma.',
+        'number_positive' => '{field} harus lebih besar dari 0.',
+        'number_overflow' => '{field} melebihi batas maksimum yang diizinkan sistem.',
+        'qty_discrete' => '{field} untuk satuan {unit} wajib berupa bilangan bulat, tidak boleh desimal.',
+        'integer_positive' => '{field} harus berupa bilangan bulat lebih besar dari 0.',
+        'boolean_invalid' => '{field} harus berupa pilihan ya atau tidak yang valid.',
+        'text_invalid' => '{field} harus berupa teks.',
+        'text_max' => '{field} maksimal {max} karakter.',
+        'enum_invalid' => '{field} tidak valid.',
+        'date_invalid' => '{field} harus berupa tanggal yang valid.',
+    ],
 ];

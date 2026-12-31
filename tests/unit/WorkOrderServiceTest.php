@@ -96,6 +96,67 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         $this->assertSame('10.0000', $spbbReq->created[0]['items'][0]['qty_requested']);
     }
 
+    public function testReleaseLocksWhProdItemsInAscendingOrderBeforeCheckingAvailability(): void
+    {
+        $repo = new InMemoryWorkOrderRepository();
+        $repo->workOrders[1] = ['id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-L1', 'wo_type' => 'L1', 'level_name' => 'Penggorengan', 'status' => 'Draft', 'qc_status' => 'PENDING', 'qty_target' => '100', 'overhead_rate_snapshot' => '0'];
+        // Item 9 sengaja sebelum item 4: urutan kunci tidak boleh mengikuti
+        // urutan snapshot, supaya rilis multi-item tidak saling deadlock.
+        $repo->snapshots = [
+            11 => ['id' => 11, 'work_order_id' => 1, 'item_id' => 9, 'item_code' => 'RM-BMB-01', 'item_type_snapshot' => 'RM', 'qty_required' => '5.0000', 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'qty_consumed' => '0.0000', 'standard_cost_snapshot' => '1000.00', 'subtotal_cost' => '5000.00'],
+            10 => ['id' => 10, 'work_order_id' => 1, 'item_id' => 4, 'item_code' => 'RM-KTG-01', 'item_type_snapshot' => 'RM', 'qty_required' => '10.0000', 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'qty_consumed' => '0.0000', 'standard_cost_snapshot' => '18000.00', 'subtotal_cost' => '180000.00'],
+        ];
+
+        $avail = new class($repo) implements InventoryAvailabilityServiceInterface {
+            /** @var list<string>|null */
+            public ?array $lockKeysAtCheck = null;
+
+            public function __construct(private InMemoryWorkOrderRepository $repo)
+            {
+            }
+
+            public function checkRmStock(array $requiredItems): array
+            {
+                $this->lockKeysAtCheck = [];
+                foreach ($this->repo->queries as [$sql, $binds]) {
+                    if (str_contains($sql, 'wh-prod-release-lock')) {
+                        $this->lockKeysAtCheck[] = (string) ($binds[0] ?? '');
+                    }
+                }
+
+                return [
+                    'is_sufficient' => true,
+                    'items'         => [
+                        ['item_id' => 9, 'qty_required' => '5.0000', 'wh_prod_active_qty' => '5.0000', 'recommended_from_wh_prod' => '5.0000'],
+                        ['item_id' => 4, 'qty_required' => '10.0000', 'wh_prod_active_qty' => '10.0000', 'recommended_from_wh_prod' => '10.0000'],
+                    ],
+                ];
+            }
+        };
+        $spbbReq = new class implements SpbbRequestServiceInterface {
+            public array $created = [];
+            public function createRequest(array $payload, ?string $idempotencyKey = null): array
+            {
+                $this->created[] = $payload;
+                return ['id' => 99, 'status' => 'Draft'];
+            }
+        };
+
+        $service = new WorkOrderService($repo, $this->fakeAudit(), $avail, $spbbReq);
+        $res     = $service->releaseWorkOrder(1, ['id' => 5, 'role_code' => 'production']);
+
+        $this->assertTrue($res['released']);
+        // Kunci reservasi kedua item sudah dipegang sebelum saldo WH-PROD
+        // dan jatah WO lain dibaca, urut item_id naik.
+        $this->assertSame(
+            ['wh-prod-release-item-4', 'wh-prod-release-item-9'],
+            $avail->lockKeysAtCheck
+        );
+        $this->assertSame('10.0000', $repo->snapshots[10]['qty_from_wh_prod']);
+        $this->assertSame('5.0000', $repo->snapshots[11]['qty_from_wh_prod']);
+        $this->assertSame([], $spbbReq->created);
+    }
+
     public function testExecuteComputesUtilityMetersAndMaterialLeftover(): void
     {
         $repo = new InMemoryWorkOrderRepository();
@@ -291,6 +352,42 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         $this->assertStringStartsWith('prod-consume-wo-1-delta-', $consume->calls[0][1]);
     }
 
+    public function testQcGateL3SampleBelowStandardDoesNotFlipInspectorDecision(): void
+    {
+        $repo = new InMemoryWorkOrderRepository();
+        $repo->workOrders[1] = ['id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-L3', 'wo_type' => 'L3', 'status' => 'Completed', 'qc_status' => 'PENDING', 'qty_target' => '400', 'qty_output' => '398', 'net_weight_grams' => '100.00', 'overhead_rate_snapshot' => '0', 'pro_number' => 'PRO-1'];
+        $service = new WorkOrderService($repo, $this->fakeAudit(), null, null, $this->emptySpbbQuery(), null, null, $this->fakeWhProdConsumption());
+
+        // Sampel minimum 95g di bawah standar 100g hanya dicatat.
+        // QC Inspector memilih LULUS tanpa catatan, hasilnya tetap LULUS.
+        $pass = $service->updateQcStatus(1, [
+            'qc_status' => 'LULUS', 'inspector_id' => 7, 'role_code' => 'qc_inspector',
+            'check_sequence' => 1, 'wo_qc_inspection_id' => 701, 'inspection_number' => 'QCI-701',
+            'sample_weight_min_g' => '95.00', 'sample_weight_avg_g' => '98.50',
+        ]);
+        $this->assertSame('LULUS', $pass['qc_status']);
+        $this->assertSame('Completed', $pass['wo_status']);
+        $this->assertSame('LULUS', $repo->workOrders[1]['qc_status']);
+        $this->assertSame('95.00', $pass['sample_weight_min_g']);
+        $this->assertSame('98.50', $pass['sample_weight_avg_g']);
+
+        // Arah sebaliknya juga tetap, TIDAK_LULUS tidak berubah jadi lulus
+        // hanya karena berat sampel dicatat.
+        $repo->workOrders[1]['status'] = 'Completed';
+        $repo->workOrders[1]['qc_status'] = 'PENDING';
+        $fail = $service->updateQcStatus(1, [
+            'qc_status' => 'TIDAK_LULUS', 'notes' => 'Segel kemasan bocor', 'inspector_id' => 7,
+            'role_code' => 'qc_inspector', 'check_sequence' => 2,
+            'wo_qc_inspection_id' => 702, 'inspection_number' => 'QCI-702',
+            'sample_weight_min_g' => '95.00', 'sample_weight_avg_g' => '98.50',
+        ]);
+        $this->assertSame('TIDAK_LULUS', $fail['qc_status']);
+        $this->assertSame('Rework', $fail['wo_status']);
+        $this->assertSame('TIDAK_LULUS', $repo->workOrders[1]['qc_status']);
+        $this->assertSame('95.00', $fail['sample_weight_min_g']);
+        $this->assertSame('98.50', $fail['sample_weight_avg_g']);
+    }
+
     public function testExecuteRejectsWhenSpbbAwalNotPosted(): void
     {
         $repo = new InMemoryWorkOrderRepository();
@@ -466,12 +563,16 @@ final class InMemoryWorkOrderRepository implements WorkOrderRepositoryInterface
 {
     public array $workOrders = [];
     public array $snapshots = [];
+    /** @var list<array{0: string, 1: list<mixed>}> */
+    public array $queries = [];
     public array $qcUsageInserts = [];
     public array $inspections = [
         501 => ['id' => 501, 'work_order_id' => 1, 'pro_id' => 1, 'inspection_number' => 'QCI-1', 'check_sequence' => 1, 'result_status' => 'TIDAK_LULUS', 'inspector_id' => 7],
         502 => ['id' => 502, 'work_order_id' => 1, 'pro_id' => 1, 'inspection_number' => 'QCI-2', 'check_sequence' => 2, 'result_status' => 'LULUS', 'inspector_id' => 7],
         601 => ['id' => 601, 'work_order_id' => 1, 'pro_id' => 1, 'inspection_number' => 'QCI-601', 'check_sequence' => 1, 'result_status' => 'TIDAK_LULUS', 'inspector_id' => 7],
         602 => ['id' => 602, 'work_order_id' => 1, 'pro_id' => 1, 'inspection_number' => 'QCI-602', 'check_sequence' => 2, 'result_status' => 'LULUS', 'inspector_id' => 7],
+        701 => ['id' => 701, 'work_order_id' => 1, 'pro_id' => 1, 'inspection_number' => 'QCI-701', 'check_sequence' => 1, 'result_status' => 'LULUS', 'inspector_id' => 7],
+        702 => ['id' => 702, 'work_order_id' => 1, 'pro_id' => 1, 'inspection_number' => 'QCI-702', 'check_sequence' => 2, 'result_status' => 'TIDAK_LULUS', 'inspector_id' => 7],
     ];
     public array $usedInspectionIds = [];
 
@@ -497,6 +598,7 @@ final class InMemoryWorkOrderRepository implements WorkOrderRepositoryInterface
             public function query(string $sql, $binds = null, bool $setEscapeFlags = true, string $queryClass = '')
             {
                 $owner = $this->owner;
+                $owner->queries[] = [$sql, is_array($binds) ? array_values($binds) : []];
                 return new class($sql, $owner, is_array($binds) ? $binds : []) {
                     public function __construct(private string $sql, private InMemoryWorkOrderRepository $owner, private array $binds = []) {}
                     public function getRowArray(): ?array

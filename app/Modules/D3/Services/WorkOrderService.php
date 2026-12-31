@@ -16,6 +16,8 @@ use App\Modules\D2\Services\IdempotencyGuard;
 use App\Modules\D3\Exceptions\DomainValidationException;
 use App\Modules\D3\Repositories\PgWorkOrderRepository;
 use App\Modules\D3\Repositories\WorkOrderRepositoryInterface;
+use App\Modules\D3\Support\D3ValidationHelper;
+use App\Modules\D3\Support\FinancialVisibility;
 use CodeIgniter\Database\BaseConnection;
 use Config\Services;
 use DateTimeImmutable;
@@ -313,6 +315,11 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             $rmCheck = array_values($rmCheck);
 
             if ($rmCheck !== []) {
+                // Kunci reservasi WH-PROD per item sebelum membaca saldo dan
+                // jatah WO lain. Tanpa ini dua rilis WO berbeda bisa membaca
+                // sisa yang sama lalu sama-sama mengambilnya.
+                $this->lockWhProdItemsForRelease(array_keys($rmSnaps));
+
                 $availSvc = $this->inventoryAvail ?? Services::inventoryAvailability();
                 $avail    = $availSvc->checkRmStock($rmCheck);
 
@@ -539,7 +546,11 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             $guard    = $this->idempotency ?? Services::idempotencyGuard();
             $cleanKey = $guard->requireKey($idempotencyKey);
         }
-        $submitAction = is_scalar($input['submit_action'] ?? null) ? (string) $input['submit_action'] : 'complete';
+        $submitAction = D3ValidationHelper::enum($input['submit_action'] ?? 'complete', 'submit_action', 'Aksi simpan', ['complete', 'save_progress', 'save_operator'], 'complete');
+        $financialKeys = FinancialVisibility::financialInputKeys($input);
+        if ($financialKeys !== []) {
+            throw DomainValidationException::forbidden('VAL-003', 'Production tidak boleh mengisi HPP, harga, biaya, atau margin.', [$financialKeys[0] => ['Production tidak boleh mengisi HPP, harga, biaya, atau margin.']]);
+        }
         $isComplete   = $submitAction === 'complete';
         $wasRework    = false;
 
@@ -558,14 +569,14 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 // Nama operator boleh diubah Production sebelum WO selesai,
                 // walaupun eksekusi terkunci urutan tahap atau SPBB.
                 if (! in_array($wo['status'], ['Draft', 'Pending Material', 'Released', 'In Progress', 'Rework'], true)) {
-                    throw DomainValidationException::unprocessable('VAL-002', 'WO sudah selesai, nama operator terkunci.');
+                    throw DomainValidationException::unprocessable('VAL-002', 'WO sudah selesai, nama operator terkunci.', ['operator_name' => ['WO sudah selesai, nama operator terkunci.']]);
                 }
                 $operatorOnly = is_scalar($input['operator_name'] ?? null) ? trim((string) $input['operator_name']) : '';
                 if ($operatorOnly === '') {
-                    throw DomainValidationException::unprocessable('VAL-002', 'Nama operator wajib diisi.');
+                    throw DomainValidationException::unprocessable('VAL-002', 'Nama operator wajib diisi.', ['operator_name' => ['Nama operator wajib diisi.']]);
                 }
-                if (mb_strlen($operatorOnly) > 120) {
-                    throw DomainValidationException::unprocessable('VAL-002', 'Nama operator maksimal 120 karakter.');
+                if (mb_strlen($operatorOnly) > D3ValidationHelper::MAX_OPERATOR_LENGTH) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Nama operator maksimal 100 karakter.', ['operator_name' => ['Nama operator maksimal 100 karakter.']]);
                 }
                 $this->repo->updateWorkOrder($woId, [
                     'operator_name' => $operatorOnly,
@@ -594,16 +605,19 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 throw DomainValidationException::unprocessable('VAL-002', 'SPBB Awal belum diposting oleh Gudang (D2). Tunggu Warehouse memposting SPBB di menu Warehouse -> SPBB FEFO sebelum mengeksekusi WO.');
             }
 
-            $qtyOutput = $this->strictDecimal($input['qty_output'] ?? '0', 'Qty output aktual');
-            $operator  = is_scalar($input['operator_name'] ?? null) ? trim((string) $input['operator_name']) : '';
-            $notes     = is_scalar($input['execution_notes'] ?? null) ? trim((string) $input['execution_notes']) : '';
+            $outputUomInput = strtoupper(trim((string) ($wo['output_uom'] ?? 'PCS')));
+            $qtyOutput = array_key_exists('qty_output', $input) && $input['qty_output'] !== '' && $input['qty_output'] !== null
+                ? $this->strictDecimal($input['qty_output'], 'Qty output aktual', 'qty_output', $outputUomInput)
+                : PpicMasterService::decimal($wo['qty_output'] ?? '0', 4);
+            $operator  = D3ValidationHelper::text($input['operator_name'] ?? ($wo['operator_name'] ?? ''), 'operator_name', 'Nama operator', D3ValidationHelper::MAX_OPERATOR_LENGTH);
+            $notes     = D3ValidationHelper::text($input['execution_notes'] ?? '', 'execution_notes', 'Catatan', D3ValidationHelper::MAX_REASON_LENGTH);
             // Alasan selisih Production tidak punya kolom sendiri di
             // work_orders. Nilainya disimpan di execution_notes dan audit.
             // Catatan WO adalah satu-satunya sumber alasan. variance_reason
             // API hanya cadangan bila Catatan kosong, lalu disimpan sebagai Catatan.
             $varianceReason = $notes;
             if ($varianceReason === '') {
-                $varianceReason = is_scalar($input['variance_reason'] ?? null) ? trim((string) $input['variance_reason']) : '';
+                $varianceReason = D3ValidationHelper::text($input['variance_reason'] ?? '', 'variance_reason', 'Catatan selisih', D3ValidationHelper::MAX_REASON_LENGTH);
             }
             $existingNotes = trim((string) ($wo['execution_notes'] ?? ''));
             if ($varianceReason === '' && $existingNotes !== '') {
@@ -611,12 +625,12 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             }
             foreach (['qty_good', 'qty_reject', 'qty_rework', 'hpp', 'standard_cost', 'price', 'margin', 'qc', 'qc_items', 'qc_consumables', 'consumables'] as $forbiddenField) {
                 if (array_key_exists($forbiddenField, $input)) {
-                    throw DomainValidationException::forbidden('VAL-003', 'Production hanya mencatat hasil jadi. Qty bagus, reject, rework, Perlengkapan QC, HPP, dan harga tidak diisi Production.');
+                    throw DomainValidationException::forbidden('VAL-003', 'Production hanya mencatat hasil jadi. Qty bagus, reject, rework, Perlengkapan QC, HPP, dan harga tidak diisi Production.', [$forbiddenField => ['Production hanya mencatat hasil jadi. Field ini tidak diisi Production.']]);
                 }
             }
 
             if (bccomp($qtyOutput, '0.0000', 4) < 0) {
-                throw DomainValidationException::unprocessable('VAL-002', 'Hasil produksi tidak boleh negatif.');
+                throw DomainValidationException::unprocessable('VAL-002', 'Hasil produksi tidak boleh negatif.', ['qty_output' => ['Hasil produksi tidak boleh negatif.']]);
             }
             $qtyTargetDec = PpicMasterService::decimal($wo['qty_target'] ?? '0', 4);
             if (bccomp($qtyTargetDec, '0.0000', 4) > 0) {
@@ -625,16 +639,13 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                     $uomLabel = strtolower((string) ($wo['output_uom'] ?? 'pcs'));
                     throw DomainValidationException::unprocessable(
                         'VAL-002',
-                        'Hasil produksi terlalu besar dari target (' . rtrim(rtrim($qtyTargetDec, '0'), '.') . ' ' . $uomLabel . '). Maksimal ' . rtrim(rtrim($maxOutput, '0'), '.') . ' ' . $uomLabel . '.'
+                        'Hasil produksi terlalu besar dari target (' . rtrim(rtrim($qtyTargetDec, '0'), '.') . ' ' . $uomLabel . '). Maksimal ' . rtrim(rtrim($maxOutput, '0'), '.') . ' ' . $uomLabel . '.',
+                        ['qty_output' => ['Hasil produksi terlalu besar dari target. Maksimal ' . rtrim(rtrim($maxOutput, '0'), '.') . ' ' . $uomLabel . '.']]
                     );
                 }
             }
-            $outputUom = strtoupper(trim((string) ($wo['output_uom'] ?? 'PCS')));
-            if ($outputUom === 'PCS' && preg_match('/\.[0-9]*[1-9]/', $qtyOutput) === 1) {
-                throw DomainValidationException::unprocessable('VAL-002', 'Qty output aktual (PCS) harus berupa bilangan bulat tanpa koma/desimal.');
-            }
             if ($isComplete && bccomp($qtyOutput, '0.0000', 4) <= 0) {
-                throw DomainValidationException::unprocessable('VAL-002', 'Qty output aktual harus lebih dari 0 untuk menyelesaikan WO.');
+                throw DomainValidationException::unprocessable('VAL-002', 'Qty output aktual harus lebih dari 0 untuk menyelesaikan WO.', ['qty_output' => ['Qty output aktual harus lebih dari 0 untuk menyelesaikan WO.']]);
             }
             $proQtyTarget = isset($wo['pro_qty_target']) && $wo['pro_qty_target'] !== null
                 ? PpicMasterService::decimal($wo['pro_qty_target'], 4) : null;
@@ -647,11 +658,11 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
 
             $tz        = \App\Libraries\AppClock::timezone();
             $nowDt     = \App\Libraries\AppClock::nowWib();
-            $startedDt = $this->parseExecutionTime($input['started_at'] ?? null, 'Waktu mulai', $tz);
-            $compDt    = $this->parseExecutionTime($input['completed_at'] ?? null, 'Waktu selesai', $tz);
-            foreach (['Waktu mulai' => $startedDt, 'Waktu selesai' => $compDt] as $label => $dt) {
+            $startedDt = $this->parseExecutionTime($input['started_at'] ?? null, 'Waktu mulai', $tz, 'started_at');
+            $compDt    = $this->parseExecutionTime($input['completed_at'] ?? null, 'Waktu selesai', $tz, 'completed_at');
+            foreach (['started_at' => ['Waktu mulai', $startedDt], 'completed_at' => ['Waktu selesai', $compDt]] as $timeField => [$label, $dt]) {
                 if ($dt !== null && $dt > $nowDt) {
-                    throw DomainValidationException::unprocessable('VAL-002', $label . ' tidak boleh di masa depan.');
+                    throw DomainValidationException::unprocessable('VAL-002', $label . ' tidak boleh di masa depan.', [$timeField => [$label . ' tidak boleh di masa depan.']]);
                 }
             }
             $existingStarted = ! empty($wo['started_at'])
@@ -665,12 +676,34 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 $effectiveStarted = $startedDt;
             }
             if ($compDt !== null && $compDt < $effectiveStarted) {
-                throw DomainValidationException::unprocessable('VAL-002', 'Waktu selesai tidak boleh lebih awal dari waktu mulai.');
+                throw DomainValidationException::unprocessable('VAL-002', 'Waktu selesai tidak boleh lebih awal dari waktu mulai.', ['completed_at' => ['Waktu selesai tidak boleh lebih awal dari waktu mulai.']]);
             }
 
             $snapshots   = $this->repo->findWoSnapshots($woId);
+            foreach (['rm', 'jasa'] as $group) {
+                if (isset($input[$group]) && ! is_array($input[$group])) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Data ' . $group . ' tidak valid.', [$group => ['Data ' . $group . ' tidak valid.']]);
+                }
+            }
             $rmInput     = is_array($input['rm'] ?? null) ? $input['rm'] : [];
             $jasaInput   = is_array($input['jasa'] ?? null) ? $input['jasa'] : [];
+            $knownSnapshotIds = array_map(static fn (array $snap): int => (int) $snap['id'], $snapshots);
+            $knownItemIds = array_map(static fn (array $snap): int => (int) $snap['item_id'], $snapshots);
+            foreach (['rm' => $rmInput, 'jasa' => $jasaInput] as $group => $rows) {
+                if (count($rows) > 200) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Jumlah baris ' . $group . ' terlalu banyak.', [$group => ['Jumlah baris ' . $group . ' terlalu banyak.']]);
+                }
+                foreach ($rows as $key => $row) {
+                    if (! is_array($row)) {
+                        throw DomainValidationException::unprocessable('VAL-002', 'Data ' . $group . ' tidak valid.', [$group . '[' . $key . ']' => ['Data ' . $group . ' tidak valid.']]);
+                    }
+                    $bySnapshot = is_numeric($key) && in_array((int) $key, $knownSnapshotIds, true);
+                    $byItem = isset($row['item_id']) && is_numeric($row['item_id']) && in_array((int) $row['item_id'], $knownItemIds, true);
+                    if (! $bySnapshot && ! $byItem) {
+                        throw DomainValidationException::unprocessable('VAL-002', 'Baris ' . $group . ' tidak dikenal untuk WO ini.', [$group . '[' . $key . ']' => ['Baris ' . $group . ' tidak dikenal untuk WO ini.']]);
+                    }
+                }
+            }
             $hppMaterial = '0.00';
             $hppOverhead = '0.00';
             $oldValues   = [
@@ -701,17 +734,12 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 ];
 
                 if ($type === 'JASA') {
-                    $rowIn = is_array($jasaInput[$snapId] ?? null) ? $jasaInput[$snapId] : [];
-                    if ($rowIn === []) {
-                        // API boleh mengirim jasa sebagai list per item_id,
-                        // pemanggil API tidak wajib tahu snapshot_id internal.
-                        foreach ($jasaInput as $candidate) {
-                            if (is_array($candidate) && (int) ($candidate['item_id'] ?? 0) === $itemId) {
-                                $rowIn = $candidate;
-                                break;
-                            }
-                        }
-                    }
+                    // Kunci baris yang benar-benar dikirim dipakai sebagai
+                    // kunci error, supaya pesan menunjuk baris itu juga
+                    // saat API mengirim list per item_id.
+                    [$rowIn, $rowKey] = $this->snapshotRowInput($jasaInput, $snapId, $itemId);
+                    $meterStartField = 'jasa[' . $rowKey . '][meter_start]';
+                    $meterEndField   = 'jasa[' . $rowKey . '][meter_end]';
                     $prevStart = isset($snap['meter_start']) && $snap['meter_start'] !== null
                         ? PpicMasterService::decimal($snap['meter_start'], 4) : null;
                     $prevEnd = isset($snap['meter_end']) && $snap['meter_end'] !== null
@@ -720,8 +748,8 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
 
                     $rawStart   = is_scalar($rowIn['meter_start'] ?? null) ? trim((string) $rowIn['meter_start']) : '';
                     $rawEnd     = is_scalar($rowIn['meter_end'] ?? null) ? trim((string) $rowIn['meter_end']) : '';
-                    $meterStart = $rawStart !== '' ? $this->strictDecimal($rawStart, 'Meter awal utilitas') : null;
-                    $meterEnd   = $rawEnd !== '' ? $this->strictDecimal($rawEnd, 'Meter akhir utilitas') : null;
+                    $meterStart = $rawStart !== '' ? $this->strictDecimal($rawStart, 'Meter awal utilitas', $meterStartField) : null;
+                    $meterEnd   = $rawEnd !== '' ? $this->strictDecimal($rawEnd, 'Meter akhir utilitas', $meterEndField) : null;
 
                     if ($meterStart === null && $meterEnd !== null) {
                         // Meter awal otomatis dari akhir pemakaian sebelumnya
@@ -736,25 +764,25 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                                 ? PpicMasterService::decimal($prevRow['meter_end'], 4) : null;
                         }
                         if ($meterStart === null) {
-                            throw DomainValidationException::unprocessable('VAL-002', 'Meter awal dan meter akhir utilitas harus diisi berpasangan.');
+                            throw DomainValidationException::unprocessable('VAL-002', 'Meter awal dan meter akhir utilitas harus diisi berpasangan.', [$meterStartField => ['Meter awal utilitas wajib diisi berpasangan dengan meter akhir.']]);
                         }
                     }
                     if ($meterStart !== null && $meterEnd === null) {
-                        throw DomainValidationException::unprocessable('VAL-002', 'Meter awal dan meter akhir utilitas harus diisi berpasangan.');
+                        throw DomainValidationException::unprocessable('VAL-002', 'Meter awal dan meter akhir utilitas harus diisi berpasangan.', [$meterEndField => ['Meter akhir utilitas wajib diisi berpasangan dengan meter awal.']]);
                     }
                     if ($meterStart !== null && bccomp($meterStart, '0.0000', 4) < 0) {
-                        throw DomainValidationException::unprocessable('VAL-002', 'Meter awal utilitas tidak boleh negatif.');
+                        throw DomainValidationException::unprocessable('VAL-002', 'Meter awal utilitas tidak boleh negatif.', [$meterStartField => ['Meter awal utilitas tidak boleh negatif.']]);
                     }
                     if ($meterEnd !== null && bccomp($meterEnd, '0.0000', 4) < 0) {
-                        throw DomainValidationException::unprocessable('VAL-002', 'Meter akhir utilitas tidak boleh negatif.');
+                        throw DomainValidationException::unprocessable('VAL-002', 'Meter akhir utilitas tidak boleh negatif.', [$meterEndField => ['Meter akhir utilitas tidak boleh negatif.']]);
                     }
                     if ($meterStart !== null && $meterEnd !== null && bccomp($meterEnd, $meterStart, 4) < 0) {
-                        throw DomainValidationException::unprocessable('VAL-002', 'Meter akhir utilitas harus >= meter awal.');
+                        throw DomainValidationException::unprocessable('VAL-002', 'Meter akhir utilitas harus >= meter awal.', [$meterEndField => ['Meter akhir utilitas harus >= meter awal.']]);
                     }
 
                     if ($meterStart === null || $meterEnd === null) {
                         if ($isComplete && ($prevStart === null || $prevEnd === null)) {
-                            throw DomainValidationException::unprocessable('VAL-002', 'Meter awal dan meter akhir utilitas wajib diisi saat menyelesaikan WO.');
+                            throw DomainValidationException::unprocessable('VAL-002', 'Meter awal dan meter akhir utilitas wajib diisi saat menyelesaikan WO.', [($meterStart === null ? $meterStartField : $meterEndField) => ['Meter awal dan meter akhir utilitas wajib diisi saat menyelesaikan WO.']]);
                         }
                         // Tanpa bacaan baru, pemakaian sebelumnya dipertahankan.
                         $qtyConsumed = $prevConsumed;
@@ -767,7 +795,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                         $qtyConsumed = $prevConsumed;
                     } elseif ($wasRework && $prevEnd !== null) {
                         if (bccomp($meterEnd, $prevEnd, 4) < 0) {
-                            throw DomainValidationException::unprocessable('VAL-002', 'Meter akhir perbaikan tidak boleh lebih kecil dari meter akhir pemakaian sebelumnya.');
+                            throw DomainValidationException::unprocessable('VAL-002', 'Meter akhir perbaikan tidak boleh lebih kecil dari meter akhir pemakaian sebelumnya.', [$meterEndField => ['Meter akhir perbaikan tidak boleh lebih kecil dari meter akhir pemakaian sebelumnya.']]);
                         }
                         // Pola kontinu wajar diterima: awal boleh sama dengan
                         // awal lama atau di bawah akhir lama selama akhir baru
@@ -782,8 +810,8 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                         $qtyConsumed = bcsub($meterEnd, $meterStart, 4);
                     }
                     $jasaStandard = PpicMasterService::decimal($snap['qty_required'] ?? '0', 4);
-                    $jasaReason   = $this->snapshotVarianceReason($rowIn, $snap);
-                    $this->assertSnapshotVarianceReason($snap, 'jasa', 'utilitas', $jasaStandard, $qtyConsumed, $jasaReason, $isComplete);
+                    $jasaReason   = $this->snapshotVarianceReason($rowIn, $snap, 'jasa[' . $rowKey . '][variance_reason]');
+                    $this->assertSnapshotVarianceReason($snap, 'jasa', 'utilitas', $jasaStandard, $qtyConsumed, $jasaReason, $isComplete, $rowKey);
                     $subtotal    = bcmul($qtyConsumed, $stdCost, 2);
                     $hppOverhead = bcadd($hppOverhead, $subtotal, 2);
 
@@ -794,7 +822,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                         'subtotal_cost' => $subtotal,
                     ];
                     if (array_key_exists('variance_reason', $rowIn) && $this->db->fieldExists('variance_reason', 'wo_bom_snapshots')) {
-                        $jasaUpdate['variance_reason'] = $jasaReason !== '' ? substr($jasaReason, 0, 500) : null;
+                        $jasaUpdate['variance_reason'] = $jasaReason !== '' ? $jasaReason : null;
                     }
                     $this->repo->updateWoSnapshot($snapId, $jasaUpdate);
                     $newValues['snapshots'][] = [
@@ -804,7 +832,8 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                     ];
                 } elseif ($type === 'QC_CONSUMABLE') {
                     if (isset($rmInput[$snapId]) || isset($jasaInput[$snapId])) {
-                        throw DomainValidationException::forbidden('VAL-003', 'Production tidak mengisi Perlengkapan QC. Qty terpakai nyata hanya diisi QC Inspector saat inspeksi.');
+                        $qcGroup = isset($rmInput[$snapId]) ? 'rm' : 'jasa';
+                        throw DomainValidationException::forbidden('VAL-003', 'Production tidak mengisi Perlengkapan QC. Qty terpakai nyata hanya diisi QC Inspector saat inspeksi.', [$qcGroup . '[' . $snapId . ']' => ['Production tidak mengisi Perlengkapan QC.']]);
                     }
                     // Perlengkapan QC hanya dicatat QC Inspector saat inspeksi.
                     // Eksekusi Production tidak mengubah snapshot ini, tetapi
@@ -819,18 +848,15 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                         'qty_reserve_used' => PpicMasterService::decimal($snap['qty_reserve_used'] ?? '0', 4),
                     ];
                 } else {
-                    $rowIn       = is_array($rmInput[$snapId] ?? null) ? $rmInput[$snapId] : [];
-                    if ($rowIn === []) {
-                        foreach ($rmInput as $candidate) {
-                            if (is_array($candidate) && (int) ($candidate['item_id'] ?? 0) === $itemId) { $rowIn = $candidate; break; }
-                        }
-                    }
+                    [$rowIn, $rowKey] = $this->snapshotRowInput($rmInput, $snapId, $itemId);
+                    $consumedField = 'rm[' . $rowKey . '][qty_consumed]';
+                    $leftoverField = 'rm[' . $rowKey . '][qty_leftover]';
                     $hasConsumedInput = array_key_exists('qty_consumed', $rowIn)
                         && $rowIn['qty_consumed'] !== '' && $rowIn['qty_consumed'] !== null;
                     $hasLeftoverInput = array_key_exists('qty_leftover', $rowIn)
                         && $rowIn['qty_leftover'] !== '' && $rowIn['qty_leftover'] !== null;
                     if ($isComplete && ! $hasConsumedInput && ! $hasLeftoverInput) {
-                        throw DomainValidationException::unprocessable('VAL-002', 'Jumlah bahan terpakai ' . ($snap['item_code'] ?? '') . ' wajib diisi saat menyelesaikan WO, termasuk 0 bila tidak terpakai.');
+                        throw DomainValidationException::unprocessable('VAL-002', 'Jumlah bahan terpakai ' . ($snap['item_code'] ?? '') . ' wajib diisi saat menyelesaikan WO, termasuk 0 bila tidak terpakai.', [$consumedField => ['Jumlah bahan terpakai wajib diisi saat menyelesaikan WO, termasuk 0 bila tidak terpakai.']]);
                     }
                     $qtyReq = PpicMasterService::decimal($snap['qty_required'], 4);
                     // Bahan tambahan lanjutan dialokasikan ke snapshot item ini
@@ -846,13 +872,13 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                     $qtyRecipe = PpicMasterService::decimal($snap['qty_recipe'] ?? $qtyReq, 4);
                     $qtyReserve = PpicMasterService::decimal($snap['qty_reserve'] ?? '0', 4);
                     if ($hasConsumedInput) {
-                        $qtyConsumed = $this->strictDecimal($rowIn['qty_consumed'], 'Jumlah bahan terpakai');
+                        $qtyConsumed = $this->strictDecimal($rowIn['qty_consumed'], 'Jumlah bahan terpakai', $consumedField, (string) ($snap['unit_code'] ?? ''));
                         if (bccomp($qtyConsumed, '0.0000', 4) < 0) {
-                            throw DomainValidationException::unprocessable('VAL-002', 'Jumlah bahan terpakai tidak boleh negatif.');
+                            throw DomainValidationException::unprocessable('VAL-002', 'Jumlah bahan terpakai tidak boleh negatif.', [$consumedField => ['Jumlah bahan terpakai tidak boleh negatif.']]);
                         }
                         if (bccomp($qtyConsumed, $maxLeftover, 4) > 0) {
                             $maxLabel = rtrim(rtrim($maxLeftover, '0'), '.');
-                            throw DomainValidationException::unprocessable('VAL-002', trim(($snap['item_code'] ?? '') . ' Maks. ' . $maxLabel . ' ' . ($snap['unit_code'] ?? '')) . '.');
+                            throw DomainValidationException::unprocessable('VAL-002', trim(($snap['item_code'] ?? '') . ' Maks. ' . $maxLabel . ' ' . ($snap['unit_code'] ?? '')) . '.', [$consumedField => ['Maks. ' . $maxLabel . ' ' . ($snap['unit_code'] ?? '') . '.']]);
                         }
                         $qtyLeftover = bcsub($maxLeftover, $qtyConsumed, 4);
                         $reserveUsedRaw = bcsub($qtyConsumed, $qtyRecipe, 4);
@@ -860,12 +886,12 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                             ? '0.0000'
                             : (bccomp($reserveUsedRaw, $qtyReserve, 4) > 0 ? $qtyReserve : $reserveUsedRaw);
                     } elseif ($hasLeftoverInput) {
-                        $qtyLeftover = $this->strictDecimal($rowIn['qty_leftover'], 'Qty sisa bahan layak pakai');
+                        $qtyLeftover = $this->strictDecimal($rowIn['qty_leftover'], 'Qty sisa bahan layak pakai', $leftoverField, (string) ($snap['unit_code'] ?? ''));
                         if (bccomp($qtyLeftover, '0.0000', 4) < 0) {
-                            throw DomainValidationException::unprocessable('VAL-002', 'Qty sisa bahan layak pakai tidak boleh negatif.');
+                            throw DomainValidationException::unprocessable('VAL-002', 'Qty sisa bahan layak pakai tidak boleh negatif.', [$leftoverField => ['Qty sisa bahan layak pakai tidak boleh negatif.']]);
                         }
                         if (bccomp($qtyLeftover, $maxLeftover, 4) > 0) {
-                            throw DomainValidationException::unprocessable('VAL-002', 'Qty sisa bahan (' . ($snap['item_code'] ?? '') . ') tidak boleh melebihi kebutuhan ditambah SPBB Lanjutan yang sudah diposting (' . $maxLeftover . ').');
+                            throw DomainValidationException::unprocessable('VAL-002', 'Qty sisa bahan (' . ($snap['item_code'] ?? '') . ') tidak boleh melebihi kebutuhan ditambah SPBB Lanjutan yang sudah diposting (' . $maxLeftover . ').', [$leftoverField => ['Qty sisa bahan tidak boleh melebihi ' . $maxLeftover . '.']]);
                         }
                         $qtyConsumed = bcsub($maxLeftover, $qtyLeftover, 4);
                         $reserveUsedRaw = bcsub($qtyConsumed, $qtyRecipe, 4);
@@ -885,11 +911,12 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                     if (bccomp($qtyConsumed, $qtyPosted, 4) < 0) {
                         throw DomainValidationException::unprocessable(
                             'VAL-002',
-                            'Jumlah bahan terpakai (' . ($snap['item_code'] ?? '') . ') tidak boleh lebih kecil dari jumlah yang sudah dipotong dari WH-PROD (' . $qtyPosted . ').'
+                            'Jumlah bahan terpakai (' . ($snap['item_code'] ?? '') . ') tidak boleh lebih kecil dari jumlah yang sudah dipotong dari WH-PROD (' . $qtyPosted . ').',
+                            [$consumedField => ['Jumlah bahan terpakai tidak boleh lebih kecil dari ' . $qtyPosted . ' yang sudah dipotong dari WH-PROD.']]
                         );
                     }
-                    $rmReason = $this->snapshotVarianceReason($rowIn, $snap);
-                    $this->assertSnapshotVarianceReason($snap, 'rm', 'bahan', $qtyRecipe, $qtyConsumed, $rmReason, $isComplete);
+                    $rmReason = $this->snapshotVarianceReason($rowIn, $snap, 'rm[' . $rowKey . '][variance_reason]');
+                    $this->assertSnapshotVarianceReason($snap, 'rm', 'bahan', $qtyRecipe, $qtyConsumed, $rmReason, $isComplete, $rowKey);
                     $subtotal    = bcmul($qtyConsumed, $stdCost, 2);
                     $hppMaterial = bcadd($hppMaterial, $subtotal, 2);
                     $rmUpdate = [
@@ -899,7 +926,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                         'subtotal_cost'    => $subtotal,
                     ];
                     if (array_key_exists('variance_reason', $rowIn) && $this->db->fieldExists('variance_reason', 'wo_bom_snapshots')) {
-                        $rmUpdate['variance_reason'] = $rmReason !== '' ? substr($rmReason, 0, 500) : null;
+                        $rmUpdate['variance_reason'] = $rmReason !== '' ? $rmReason : null;
                     }
                     $this->repo->updateWoSnapshot($snapId, $rmUpdate);
                     $newValues['snapshots'][] = [
@@ -1058,15 +1085,17 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             }
 
             // Berat sampel hanya dicatat pada inspeksi L3. Sampel minimum
-            // di bawah berat bersih standar menggagalkan seluruh batch.
+            // di bawah berat bersih standar tidak mengubah hasil QC yang
+            // dipilih QC Inspector, lulus tetap lulus dan tidak lulus
+            // tetap tidak lulus.
             $sampleMin = null;
             $sampleAvg = null;
             if ((string) $wo['wo_type'] === 'L3') {
                 if (isset($payload['sample_weight_min_g']) && $payload['sample_weight_min_g'] !== '' && $payload['sample_weight_min_g'] !== null) {
-                    $sampleMin = bcadd($this->strictDecimal($payload['sample_weight_min_g'], 'Berat sampel minimum'), '0', 2);
+                    $sampleMin = $this->strictDecimal($payload['sample_weight_min_g'], 'Berat sampel minimum', 'sample_weight_min_g', null, 2);
                 }
                 if (isset($payload['sample_weight_avg_g']) && $payload['sample_weight_avg_g'] !== '' && $payload['sample_weight_avg_g'] !== null) {
-                    $sampleAvg = bcadd($this->strictDecimal($payload['sample_weight_avg_g'], 'Berat sampel rata rata'), '0', 2);
+                    $sampleAvg = $this->strictDecimal($payload['sample_weight_avg_g'], 'Berat sampel rata rata', 'sample_weight_avg_g', null, 2);
                 }
                 foreach (['Berat sampel minimum' => $sampleMin, 'Berat sampel rata rata' => $sampleAvg] as $label => $value) {
                     if ($value !== null && bccomp($value, '0.00', 2) <= 0) {
@@ -1075,16 +1104,6 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 }
                 if ($sampleMin !== null && $sampleAvg !== null && bccomp($sampleAvg, $sampleMin, 2) < 0) {
                     throw DomainValidationException::unprocessable('VAL-002', 'Berat sampel rata rata tidak boleh lebih kecil dari berat sampel minimum.');
-                }
-                $netWeight = PpicMasterService::decimal($wo['net_weight_grams'] ?? '100', 2);
-                if (bccomp($netWeight, '0.00', 2) <= 0) {
-                    $netWeight = '100.00';
-                }
-                if ($sampleMin !== null && bccomp($sampleMin, $netWeight, 2) < 0) {
-                    $qcStatus = 'TIDAK_LULUS';
-                    if ($notes === '') {
-                        $notes = 'Berat sampel minimum ' . $sampleMin . 'g di bawah standar ' . $netWeight . 'g.';
-                    }
                 }
             }
 
@@ -1347,6 +1366,16 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 throw DomainValidationException::unprocessable('VAL-002', 'Perlengkapan QC tidak terdaftar pada snapshot Work Order ini.');
             }
         }
+        $itemBySnapshot = [];
+        foreach ($snapshots as $snap) {
+            $itemBySnapshot[(int) $snap['id']] = (int) $snap['item_id'];
+        }
+        foreach ($inputBySnapshot as $snapshotId => $entry) {
+            $entryItemId = (int) ($entry['item_id'] ?? 0);
+            if ($entryItemId > 0 && ($itemBySnapshot[$snapshotId] ?? 0) !== $entryItemId) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Pasangan snapshot dan item Perlengkapan QC tidak cocok.');
+            }
+        }
 
         $usageRows = [];
         $stockItems = [];
@@ -1357,7 +1386,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             if ($entry === null || ! array_key_exists('qty_used', $entry)) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Qty terpakai Perlengkapan QC ' . ($snap['item_code'] ?? '') . ' wajib diisi.', ['qc_consumables' => ['Isi qty terpakai nyata tiap Perlengkapan QC, termasuk 0 bila tidak terpakai.']]);
             }
-            $qtyUsed = $this->strictDecimal($entry['qty_used'], 'Qty terpakai Perlengkapan QC');
+            $qtyUsed = $this->strictDecimal($entry['qty_used'], 'Qty terpakai Perlengkapan QC', 'qty_used');
             if (bccomp($qtyUsed, '0.0000', 4) < 0) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Qty terpakai Perlengkapan QC tidak boleh negatif.');
             }
@@ -1699,12 +1728,35 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
     }
 
     /**
-     * Dokumen SPBB WO ini menurut kontrak D2 API-11 (list polos, filter wo_id).
-     * Kegagalan query baca tidak menggagalkan halaman detail; pemanggil yang
-     * butuh angka pasti memakai hasil kosong sebagai 0 tambahan.
+     * Kunci reservasi sisa WH-PROD per item selama transaksi rilis WO.
      *
-     * @return list<array<string, mixed>>
+     * Advisory lock transaksi dipakai, bukan hanya FOR UPDATE baris saldo,
+     * karena item bisa belum punya baris stock_balances di WH-PROD dan
+     * jatah WO lain adalah agregat wo_bom_snapshots, bukan satu baris.
+     * Rilis kedua untuk item yang sama menunggu sampai rilis pertama
+     * commit atau rollback, lalu membaca qty_from_wh_prod terbaru,
+     * jadi sisa yang sama tidak terambil dua kali. Item dikunci urut
+     * item_id naik agar dua rilis multi-item tidak saling deadlock.
+     * Lock lepas sendiri saat transaksi selesai.
+     *
+     * @param list<int> $itemIds
      */
+    private function lockWhProdItemsForRelease(array $itemIds): void
+    {
+        $cleanIds = array_values(array_filter(array_unique(array_map('intval', $itemIds)), static fn (int $id): bool => $id > 0));
+        sort($cleanIds, SORT_NUMERIC);
+
+        foreach ($cleanIds as $itemId) {
+            $locked = $this->db->query(
+                '/*wh-prod-release-lock*/ SELECT pg_advisory_xact_lock(hashtext(?))',
+                ['wh-prod-release-item-' . $itemId]
+            );
+            if ($locked === false) {
+                throw new \RuntimeException('Kunci reservasi WH-PROD gagal diambil.');
+            }
+        }
+    }
+
     /**
      * Hitung jatah WH-PROD yang masih dipegang WO aktif lain (belum dipotong),
      * supaya WO baru tidak ikut menghitung saldo tersebut sebagai sisa bebas.
@@ -1782,6 +1834,13 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
         return false;
     }
 
+    /**
+     * Dokumen SPBB WO ini menurut kontrak D2 API-11 (list polos, filter wo_id).
+     * Kegagalan query baca tidak menggagalkan halaman detail; pemanggil yang
+     * butuh angka pasti memakai hasil kosong sebagai 0 tambahan.
+     *
+     * @return list<array<string, mixed>>
+     */
     private function fetchSpbbDocs(int $woId, bool $strict = false): array
     {
         try {
@@ -1833,21 +1892,32 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
         return $totals;
     }
 
-    /** Angka input wajib numerik polos; format aneh ditolak, bukan jadi 0/500. */
-    private function strictDecimal(mixed $value, string $label): string
+    /** Angka input wajib numerik polos dengan presisi terbatas, tanpa pemotongan diam-diam. */
+    private function strictDecimal(mixed $value, string $label, string $field = 'qty', ?string $unitCode = null, int $scale = 4): string
     {
-        if (is_int($value) || is_float($value)) {
-            $value = number_format((float) $value, 4, '.', '');
+        return D3ValidationHelper::decimal($value, $field, $label, $scale, true, false, $unitCode);
+    }
+
+    /**
+     * Baris input snapshot beserta kunci baris yang dikirim pemanggil.
+     * Form web memakai snapshot id sebagai kunci, API boleh memakai list
+     * per item_id. Kunci itu dipakai ulang sebagai kunci error field.
+     *
+     * @param array<int|string, mixed> $input
+     * @return array{0: array<string, mixed>, 1: int|string}
+     */
+    private function snapshotRowInput(array $input, int $snapId, int $itemId): array
+    {
+        if (is_array($input[$snapId] ?? null) && $input[$snapId] !== []) {
+            return [$input[$snapId], $snapId];
         }
-        if (! is_string($value)) {
-            throw DomainValidationException::unprocessable('VAL-002', $label . ' harus berupa angka.');
-        }
-        $normalized = str_replace(',', '.', trim($value));
-        if (! preg_match('/^-?\d+(\.\d+)?$/', $normalized)) {
-            throw DomainValidationException::unprocessable('VAL-002', $label . ' harus berupa angka yang valid.');
+        foreach ($input as $key => $candidate) {
+            if (is_array($candidate) && (int) ($candidate['item_id'] ?? 0) === $itemId) {
+                return [$candidate, $key];
+            }
         }
 
-        return bcadd($normalized, '0', 4);
+        return [[], $snapId];
     }
 
     /**
@@ -1858,10 +1928,10 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
      * @param array<string, mixed> $rowIn
      * @param array<string, mixed> $snap
      */
-    private function snapshotVarianceReason(array $rowIn, array $snap): string
+    private function snapshotVarianceReason(array $rowIn, array $snap, string $field = 'variance_reason'): string
     {
         if (array_key_exists('variance_reason', $rowIn)) {
-            return is_scalar($rowIn['variance_reason']) ? trim((string) $rowIn['variance_reason']) : '';
+            return D3ValidationHelper::text($rowIn['variance_reason'], $field, 'Catatan selisih', D3ValidationHelper::MAX_REASON_LENGTH);
         }
 
         return is_scalar($snap['variance_reason'] ?? null) ? trim((string) $snap['variance_reason']) : '';
@@ -1874,7 +1944,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
      *
      * @param array<string, mixed> $snap
      */
-    private function assertSnapshotVarianceReason(array $snap, string $field, string $kind, string $standard, string $consumed, string $reason, bool $isComplete): void
+    private function assertSnapshotVarianceReason(array $snap, string $field, string $kind, string $standard, string $consumed, string $reason, bool $isComplete, int|string|null $rowKey = null): void
     {
         $comparison = bccomp($consumed, $standard, 4);
         $requiresReason = $comparison > 0 || ($isComplete && $kind === 'bahan' && $comparison < 0);
@@ -1892,17 +1962,17 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             . ' wajib diisi karena pemakaian ' . $direction . ' standar BOM.';
 
         throw DomainValidationException::unprocessable('VAL-002', $message, [
-            $field . '[' . (int) ($snap['id'] ?? 0) . '][variance_reason]' => [$message],
+            $field . '[' . ($rowKey ?? (int) ($snap['id'] ?? 0)) . '][variance_reason]' => [$message],
         ]);
     }
 
-    private function parseExecutionTime(mixed $value, string $label, DateTimeZone $tz): ?DateTimeImmutable
+    private function parseExecutionTime(mixed $value, string $label, DateTimeZone $tz, string $field = 'started_at'): ?DateTimeImmutable
     {
         if ($value === null || (is_string($value) && trim($value) === '')) {
             return null;
         }
         if (! is_string($value)) {
-            throw DomainValidationException::unprocessable('VAL-002', $label . ' tidak valid.');
+            throw DomainValidationException::unprocessable('VAL-002', $label . ' tidak valid.', [$field => [$label . ' tidak valid.']]);
         }
         $raw = trim($value);
         foreach (['Y-m-d\TH:i', 'Y-m-d\TH:i:s', 'Y-m-d H:i', 'Y-m-d H:i:s'] as $format) {
@@ -1912,7 +1982,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             }
         }
 
-        throw DomainValidationException::unprocessable('VAL-002', $label . ' tidak valid.');
+        throw DomainValidationException::unprocessable('VAL-002', $label . ' tidak valid.', [$field => [$label . ' tidak valid.']]);
     }
 
     /** @param list<array<string, mixed>> $siblings */

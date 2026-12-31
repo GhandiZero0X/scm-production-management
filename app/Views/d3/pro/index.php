@@ -27,7 +27,7 @@ $openOrders = $openOrders ?? [];
   <form method="get" class="ppic-filter-grid ppic-filter-grid--bom">
     <div>
       <label class="form-label jfn-label" for="q"><?= esc(lang('Production.pro.filter_search')) ?></label>
-      <input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="<?= esc(lang('Production.pro.filter_search_ph'), 'attr') ?>">
+      <input class="form-control" id="q" name="q" type="search" maxlength="100" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="<?= esc(lang('Production.pro.filter_search_ph'), 'attr') ?>">
     </div>
     <div>
       <label class="form-label jfn-label" for="pro_type"><?= esc(lang('Production.pro.filter_type')) ?></label>
