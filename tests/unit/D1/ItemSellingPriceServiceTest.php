@@ -144,10 +144,10 @@ final class ItemSellingPriceServiceTest extends CIUnitTestCase
         $repo    = $this->makeRepo();
         $audit   = new InMemoryAuditLogService();
         $service = new ItemSellingPriceService($repo, $this->makeHppStub('7000.00'), $audit);
-        $admin   = ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master'];
+        $manager   = ['user_id' => 3, 'actor_username' => 'mgr_sales', 'role_code' => 'manager_sales'];
 
-        $first  = $service->create(['item_id' => 1, 'standard_margin_pct' => '35.00', 'effective_date' => '2026-10-01'], $admin);
-        $second = $service->create(['item_id' => 1, 'standard_margin_pct' => '40.00', 'effective_date' => '2026-12-01'], $admin);
+        $first  = $service->create(['item_id' => 1, 'standard_margin_pct' => '35.00', 'effective_date' => '2026-10-01'], $manager);
+        $second = $service->create(['item_id' => 1, 'standard_margin_pct' => '40.00', 'effective_date' => '2026-12-01'], $manager);
 
         $this->assertFalse($repo->findById((int) $first['id'])['is_active']);
         $this->assertTrue($repo->findById((int) $second['id'])['is_active']);
@@ -162,11 +162,11 @@ final class ItemSellingPriceServiceTest extends CIUnitTestCase
     public function testRejectsInvalidMarginAndNonAdminWriteVal018Val019(): void
     {
         $service = new ItemSellingPriceService($this->makeRepo(), $this->makeHppStub(), new InMemoryAuditLogService());
-        $admin   = ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master'];
+        $manager   = ['user_id' => 3, 'actor_username' => 'mgr_sales', 'role_code' => 'manager_sales'];
 
         // Margin <= 0 -> VAL-018
         try {
-            $service->create(['item_id' => 1, 'standard_margin_pct' => '0'], $admin);
+            $service->create(['item_id' => 1, 'standard_margin_pct' => '0'], $manager);
             $this->fail('Expected VAL-018 for zero margin');
         } catch (DomainValidationException $e) {
             $this->assertSame('VAL-018', $e->getErrorCode());
@@ -174,7 +174,7 @@ final class ItemSellingPriceServiceTest extends CIUnitTestCase
 
         // Margin < min_margin_pct (15.00) -> VAL-018
         try {
-            $service->create(['item_id' => 1, 'standard_margin_pct' => '12.50'], $admin);
+            $service->create(['item_id' => 1, 'standard_margin_pct' => '12.50'], $manager);
             $this->fail('Expected VAL-018 for margin below min_margin_pct');
         } catch (DomainValidationException $e) {
             $this->assertSame('VAL-018', $e->getErrorCode());
@@ -182,7 +182,7 @@ final class ItemSellingPriceServiceTest extends CIUnitTestCase
 
         // Non-admin write -> 403 VAL-019
         try {
-            $service->create(['item_id' => 1, 'standard_margin_pct' => '40.00'], ['user_id' => 3, 'actor_username' => 'mgr_so', 'role_code' => 'manager_so']);
+            $service->create(['item_id' => 1, 'standard_margin_pct' => '40.00'], ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master']);
             $this->fail('Expected VAL-019');
         } catch (DomainValidationException $e) {
             $this->assertSame('VAL-019', $e->getErrorCode());
