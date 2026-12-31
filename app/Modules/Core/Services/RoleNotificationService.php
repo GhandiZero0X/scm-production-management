@@ -400,7 +400,7 @@ class RoleNotificationService
                     'max_sql'     => "SELECT COALESCE(MAX(sr.id), 0) AS max_id FROM sales_returns sr WHERE sr.status = 'Replacement In Progress' AND NOT EXISTS (SELECT 1 FROM pro_so_allocations psa INNER JOIN production_orders po ON po.id = psa.pro_id WHERE psa.sales_return_id = sr.id AND po.pro_type = 'TAMBAHAN_RETUR')",
                     'rows_sql'    => "SELECT sr.id, sr.return_number AS doc_number, COALESCE(sr.updated_at, sr.created_at) AS event_at FROM sales_returns sr WHERE sr.status = 'Replacement In Progress' AND sr.id > ? AND NOT EXISTS (SELECT 1 FROM pro_so_allocations psa INNER JOIN production_orders po ON po.id = psa.pro_id WHERE psa.sales_return_id = sr.id AND po.pro_type = 'TAMBAHAN_RETUR') ORDER BY sr.id DESC LIMIT ?",
                     'summary_fn'  => static fn (array $r): string => ($r['doc_number'] ?? "RET-{$r['id']}") . ' memerlukan pembuatan PRO Tambahan Retur.',
-                    'url_fn'      => static fn (array $r): string => 'production/orders/create',
+                    'url_fn'      => static fn (array $r): string => 'production/orders/create?sales_return_id=' . (int) ($r['id'] ?? 0),
                 ],
                 'spbb_posted' => [
                     'category'    => 'spbb_posted',
@@ -429,6 +429,26 @@ class RoleNotificationService
                     },
                     'variant_fn'  => static fn (array $r): string => strtoupper((string) ($r['result_status'] ?? '')) === 'LULUS' ? 'green' : 'red',
                     'url_fn'      => static fn (array $r): string => 'production/work-orders/' . (int) ($r['work_order_id'] ?? 0),
+                ],
+                'pro_result_qc' => [
+                    'category'    => 'pro_result_qc',
+                    'badge_label' => 'QC Hasil PRO',
+                    'variant'     => 'green',
+                    'title'       => 'Hasil PRO Selesai Diinspeksi QC',
+                    'count_sql'   => "SELECT COUNT(*) AS cnt FROM inspection_reports WHERE status = 'Posted'",
+                    'max_sql'     => "SELECT COALESCE(MAX(id), 0) AS max_id FROM inspection_reports WHERE status = 'Posted'",
+                    'rows_sql'    => "SELECT ir.id, ir.pro_result_id, ir.ir_number AS doc_number, po.pro_number, ir.qty_accepted, ir.qty_hold, ir.qty_rejected, COALESCE(ir.inspected_at, ir.created_at) AS event_at FROM inspection_reports ir INNER JOIN pro_results pr ON pr.id = ir.pro_result_id INNER JOIN production_orders po ON po.id = pr.pro_id WHERE ir.status = 'Posted' AND ir.id > ? ORDER BY ir.id DESC LIMIT ?",
+                    'summary_fn'  => static function (array $r): string {
+                        $acc  = (int) round((float) ($r['qty_accepted'] ?? 0));
+                        $hold = (int) round((float) ($r['qty_hold'] ?? 0));
+                        $rej  = (int) round((float) ($r['qty_rejected'] ?? 0));
+                        $pro  = (string) ($r['pro_number'] ?? '');
+                        $doc  = (string) ($r['doc_number'] ?? "IR-{$r['id']}");
+
+                        return "{$doc}" . ($pro !== '' ? " ({$pro})" : '') . ": Terima {$acc} pcs, Hold {$hold} pcs, Reject {$rej} pcs.";
+                    },
+                    'variant_fn'  => static fn (array $r): string => (float) ($r['qty_rejected'] ?? 0) > 0 ? 'red' : ((float) ($r['qty_hold'] ?? 0) > 0 ? 'amber' : 'green'),
+                    'url_fn'      => static fn (array $r): string => 'production/results/' . (int) ($r['pro_result_id'] ?? 0),
                 ],
             ],
 

@@ -64,7 +64,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
           <td class="jfn-nowrap" data-order="<?= esc((string) ($row['expired_date'] ?? ''), 'attr') ?>">
             <?php if (! empty($row['expired_date'])): ?>
-              <span class="jfn-chip jfn-chip-blue jfn-mono"><i class="bi bi-lock-fill me-1"></i><?= esc(date('d/m/Y', strtotime((string) $row['expired_date']))) ?></span>
+              <div class="jfn-mono fw-semibold"><?= esc(date('d/m/Y', strtotime((string) $row['expired_date']))) ?></div>
               <div class="jfn-caption"><?= esc(lang('Production.pro_results.expired_source_short', ['months' => (int) ($row['shelf_life_months_snapshot'] ?? 6)])) ?></div>
             <?php else: ?>
               <span class="text-muted">-</span>
