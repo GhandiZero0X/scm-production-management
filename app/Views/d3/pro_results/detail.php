@@ -36,20 +36,20 @@ $soList = array_values(array_filter(array_map('trim', explode(',', (string) ($re
     </div>
   </div>
   <div class="jfn-page-actions ppic-actions d-flex flex-wrap gap-2">
-    <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('reports/material-usage/export.xlsx?q=' . urlencode((string) $res['pro_number'])) ?>">
+    <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('reports/material-usage/export.xlsx?pro_number=' . urlencode((string) $res['pro_number'])) ?>">
       <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
       <span><?= esc(lang('Production.pro_results.dl_excel_mat')) ?></span>
     </a>
-    <a class="btn-jfn-danger-outline d-inline-flex align-items-center gap-2" href="<?= site_url('reports/material-usage/export.pdf?q=' . urlencode((string) $res['pro_number'])) ?>">
+    <a class="btn-jfn-danger-outline d-inline-flex align-items-center gap-2" href="<?= site_url('reports/material-usage/export.pdf?pro_number=' . urlencode((string) $res['pro_number'])) ?>">
       <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
       <span><?= esc(lang('Production.pro_results.dl_pdf_mat')) ?></span>
     </a>
     <?php if (! empty($canViewFinancials)): ?>
-      <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('reports/production-hpp/export.xlsx?q=' . urlencode((string) $res['pro_number'])) ?>">
+      <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('reports/production-hpp/export.xlsx?pro_number=' . urlencode((string) $res['pro_number'])) ?>">
         <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
         <span><?= esc(lang('Production.pro_results.dl_excel_hpp')) ?></span>
       </a>
-      <a class="btn-jfn-danger-outline d-inline-flex align-items-center gap-2" href="<?= site_url('reports/production-hpp/export.pdf?q=' . urlencode((string) $res['pro_number'])) ?>">
+      <a class="btn-jfn-danger-outline d-inline-flex align-items-center gap-2" href="<?= site_url('reports/production-hpp/export.pdf?pro_number=' . urlencode((string) $res['pro_number'])) ?>">
         <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
         <span><?= esc(lang('Production.pro_results.dl_pdf_hpp')) ?></span>
       </a>
@@ -108,7 +108,7 @@ $soList = array_values(array_filter(array_map('trim', explode(',', (string) ($re
             $resPackDate  = (string) ($res['packaging_date'] ?? '');
             ?>
             <?php if ($resExpDate !== ''): ?>
-              <span class="jfn-chip jfn-chip-blue jfn-mono fw-semibold"><i class="bi bi-lock-fill me-1"></i><?= esc(date('d/m/Y', strtotime($resExpDate))) ?></span>
+              <span class="jfn-mono fw-semibold d-inline-flex align-items-center gap-1"><i class="bi bi-calendar3 text-secondary" aria-hidden="true"></i><?= esc(date('d/m/Y', strtotime($resExpDate))) ?></span>
               <span class="jfn-caption">
                 <?= esc($resPackDate !== ''
                     ? lang('Production.pro_results.expired_source_hint', ['date' => date('d/m/Y', strtotime($resPackDate)), 'months' => $resShelfLife])

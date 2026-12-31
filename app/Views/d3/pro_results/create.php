@@ -87,7 +87,7 @@ $summaryErrors = array_values(array_filter($errors ?? [], static fn ($e) => $e !
           <div class="col-md-4">
             <div class="d-flex justify-content-between align-items-center mb-1">
               <label class="form-label jfn-label mb-0" for="expiredDateDisp"><?= esc(lang('Production.pro_results.lbl_expired_locked')) ?></label>
-              <span class="jfn-chip jfn-chip-blue"><i class="bi bi-lock-fill me-1"></i><?= esc(lang('Production.pro_results.badge_locked')) ?></span>
+              <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Production.pro_results.badge_locked')) ?></span>
             </div>
             <input class="form-control d3-locked-control jfn-mono fw-semibold" id="expiredDateDisp" type="text" readonly aria-readonly="true" value="-">
             <div class="form-text" id="expiredDateSource"

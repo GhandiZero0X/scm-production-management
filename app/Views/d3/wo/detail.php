@@ -246,7 +246,7 @@ if ($canProductionManage && ! empty($userName) && ($metaOperator === '-' || $met
             <div class="jfn-kv-label"><?= esc(lang('Production.wo.lbl_calc_expiry')) ?></div>
             <div class="jfn-kv-value">
               <?php if ($woCalcExp !== ''): ?>
-                <span class="jfn-chip jfn-chip-blue jfn-mono fw-semibold"><i class="bi bi-calendar-check me-1"></i><?= esc($woCalcExpFmt) ?></span>
+                <span class="jfn-mono fw-semibold d-inline-flex align-items-center gap-1"><i class="bi bi-calendar3 text-secondary" aria-hidden="true"></i><?= esc($woCalcExpFmt) ?></span>
                 <div class="jfn-caption mt-1"><?= esc(lang('Production.wo.calc_expiry_source', ['date' => $woPackFmt, 'months' => $woShelfLife])) ?></div>
               <?php else: ?>
                 <span class="text-muted small"><?= esc(lang('Production.wo.calc_expiry_pending', ['months' => $woShelfLife])) ?></span>
@@ -826,7 +826,7 @@ $tabErrorBadge = static fn (string $tab): string => empty($woTabErrorCounts[$tab
   <section class="jfn-card mb-3">
     <div class="jfn-card-header"><h2 class="jfn-h3"><?= esc(lang('Production.wo.tab_qc')) ?></h2></div>
     <div class="d3-stat-grid">
-      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption"><?= esc(lang('Production.wo.col_status')) ?></div><div class="fw-semibold"><?= esc($woStatusLabel((string) $wo['status'])) ?></div></div></div>
+      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption"><?= esc(lang('Production.wo.filter_status')) ?></div><div class="fw-semibold"><?= esc($woStatusLabel((string) $wo['status'])) ?></div></div></div>
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption"><?= esc(lang('Production.wo.qc_result_lbl')) ?></div><div class="fw-semibold"><?= esc($qcStatusLabel((string) $wo['qc_status'], (string) $wo['status'])) ?></div></div></div>
     </div>
     <?php if ($qcInspections === [] && ($wo['qc_status'] ?? '') === 'PENDING' && $wo['status'] === 'Completed'): ?>
