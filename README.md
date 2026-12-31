@@ -141,11 +141,11 @@ Sistem diimplementasikan sebagai **Modular Monolith** dengan **55 tabel PostgreS
 ### Alur Proses Bisnis End-to-End (Make-to-Order)
 
 ```mermaid
-flowchart LR
+flowchart TD
     RM["Receiving RM (PERUSAHAAN / UMKM, Input Expiry Manual, WH-RM)"] --> SO["Sales Order Multi-Satuan, Kredit & Approval Berjenjang"]
-    SO -->|"SO Reguler (MTO)"| PRO["PRO (BTH-PRO) & Rilis WO L1-L3 (KG / PCS)"]
-    SO -->|"SO-REJ (Bypass Produksi)"| DOREJ["DO-REJ (WH-DEFECT)"]
-    PRO -->|"SPBB Awal (Requested -> Posted)"| SPBB["SPBB FEFO Netto (Potong Sisa WH-PROD)"]
+    SO -->|"SO Reguler MTO"| PRO["PRO (BTH-PRO) & Rilis WO L1-L3 (KG / PCS)"]
+    SO -->|"SO-REJ Bypass Produksi"| DOREJ["DO-REJ (WH-DEFECT)"]
+    PRO -->|"SPBB Awal Requested ke Posted"| SPBB["SPBB FEFO Netto (Potong Sisa WH-PROD)"]
     SPBB --> EXEC["Eksekusi WO L1-L3, Meteran Utilitas & Sisa WH-PROD"]
     EXEC --> QCI["Gatekeeper QC Lini WO L1-L3 (QCI) & Pemakaian Perlengkapan QC"]
     QCI -->|"TIDAK_LULUS"| REWORK["Alur Rework (Cadangan WH-PROD) & Cek Ulang"]
@@ -153,11 +153,11 @@ flowchart LR
     QCI -->|"L1-L3 LULUS"| PRORES["PRO Result (Kunci HPP & expired_date Otomatis dari WO L3)"]
     PRORES --> QC["Final IR (Parameter Dinamis & Verifikasi Label/Batch/Expiry)"]
     QC -->|"Accepted"| WHFG["IR Receipt ke WH-FG (Terkunci so_id, Expiry Read-Only)"]
-    QC -->|"Rejected"| WHDEF["IR Receipt ke WH-DEFECT (-RJ, Expiry Read-Only) & Disposisi"]
-    QC -->|"Hold + hold_notes"| HOLD["Karantina QC (Release / Confirm)"]
+    QC -->|"Rejected"| WHDEF["IR Receipt ke WH-DEFECT (Sub-batch RJ, Expiry Read-Only) & Disposisi"]
+    QC -->|"Hold dengan hold_notes"| HOLD["Karantina QC (Release / Confirm)"]
     WHFG --> DO["Delivery Order Multi-Satuan, Diterima (received_at) & Pelunasan"]
     DOREJ --> DO
-    DO -->|"Retur (Min. 1.000 PCS, Batas 20%)"| RET["Retur, Return Receipt & PRO/DO Pengganti"]
+    DO -->|"Retur Min 1.000 PCS, Batas 20%"| RET["Retur, Return Receipt & PRO/DO Pengganti"]
     DO -->|"Selesai"| RPT["Laporan Penjualan, HPP, Laba Rugi, Verifikasi PDF & Master Log"]
     RET --> RPT
 ```
