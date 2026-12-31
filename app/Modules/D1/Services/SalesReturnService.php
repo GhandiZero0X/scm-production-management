@@ -111,7 +111,11 @@ class SalesReturnService
                     }
                 }
 
+                $unitRow = $db->table('units')->select('code')->where('id', $unitId)->get()->getRowArray();
+                PricingMathHelper::assertDiscreteQty($qtyReturn, (string) ($unitRow['code'] ?? ''), "items.{$idx}.qty_return");
+
                 $qtyReturnBase = bcmul($qtyReturn, $convFactor, 4);
+                PricingMathHelper::assertDiscreteQty($qtyReturnBase, 'PCS', "items.{$idx}.qty_return");
 
                 // Hitung akumulasi retur aktif (non-Cancelled) pada delivery_order_item_id ini
                 $prevRet = $db->table('sales_return_items sri')

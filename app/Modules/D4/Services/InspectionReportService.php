@@ -420,6 +420,10 @@ class InspectionReportService
         $qtyHold     = $this->normalizeDecimal($payload['qty_hold'] ?? '0') ?? '0.0000';
         $qtyRejected = $this->normalizeDecimal($payload['qty_rejected'] ?? '0') ?? '0.0000';
 
+        foreach (['qty_accepted' => $qtyAccepted, 'qty_hold' => $qtyHold, 'qty_rejected' => $qtyRejected] as $qtyField => $qtyValue) {
+            $this->assertWholePcs($qtyValue, $qtyField);
+        }
+
         if (
             bccomp($qtyAccepted, '0', self::SCALE) < 0
             || bccomp($qtyHold, '0', self::SCALE) < 0
@@ -561,6 +565,8 @@ class InspectionReportService
 
         $qtyRelease = $this->normalizeDecimal($payload['qty_release'] ?? '0') ?? '0.0000';
         $qtyReject  = $this->normalizeDecimal($payload['qty_reject'] ?? '0') ?? '0.0000';
+        $this->assertWholePcs($qtyRelease, 'qty_release');
+        $this->assertWholePcs($qtyReject, 'qty_reject');
 
         if (bccomp($qtyRelease, '0', self::SCALE) < 0 || bccomp($qtyReject, '0', self::SCALE) < 0) {
             throw new QcValidationException('VAL-002', 'Kuantitas Release maupun Reject tidak boleh negatif.');
@@ -889,6 +895,18 @@ class InspectionReportService
             'parameters'                 => $params,
             'resolutions'                => $resolutions,
         ];
+    }
+
+    /** Qty hasil inspeksi akhir dalam PCS, wajib bilangan bulat. */
+    private function assertWholePcs(string $qty, string $field): void
+    {
+        if (preg_match('/\.[0-9]*[1-9]/', $qty) === 1) {
+            throw new QcValidationException(
+                'VAL-002',
+                'Kuantitas untuk satuan PCS wajib berupa bilangan bulat, tidak boleh desimal.',
+                [$field => 'Qty PCS wajib bilangan bulat, tidak boleh desimal.']
+            );
+        }
     }
 
     private function normalizeDecimal(mixed $value): ?string
