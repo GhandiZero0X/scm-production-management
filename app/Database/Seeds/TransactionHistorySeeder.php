@@ -273,6 +273,20 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 29, 'batch_number' => 'BTH-QC-202612-002', 'item_id' => 13, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2028-12-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-01 08:00:00+07', 'updated_at' => '2026-12-01 08:00:00+07'],
             ['id' => 30, 'batch_number' => 'BTH-QC-202612-003', 'item_id' => 32, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2028-12-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-01 08:00:00+07', 'updated_at' => '2026-12-01 08:00:00+07'],
             ['id' => 31, 'batch_number' => 'BTH-RM-202612-007', 'item_id' => 6, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2027-12-15', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-05 09:00:00+07', 'updated_at' => '2026-12-05 09:00:00+07'],
+            // Desember 2026 RM & QC Consumable Segar dari RCV-202612-0003 (32-39) untuk skenario demo 15-30 Des
+            ['id' => 32, 'batch_number' => 'BTH-RM-202612-008', 'item_id' => 4, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2027-06-15', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-15 08:00:00+07', 'updated_at' => '2026-12-15 08:00:00+07'],
+            ['id' => 33, 'batch_number' => 'BTH-RM-202612-009', 'item_id' => 5, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2027-12-15', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-15 08:00:00+07', 'updated_at' => '2026-12-15 08:00:00+07'],
+            ['id' => 34, 'batch_number' => 'BTH-RM-202612-010', 'item_id' => 6, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2027-12-15', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-15 08:00:00+07', 'updated_at' => '2026-12-15 08:00:00+07'],
+            ['id' => 35, 'batch_number' => 'BTH-RM-202612-011', 'item_id' => 7, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2027-12-15', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-15 08:00:00+07', 'updated_at' => '2026-12-15 08:00:00+07'],
+            ['id' => 36, 'batch_number' => 'BTH-RM-202612-012', 'item_id' => 8, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2028-12-15', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-15 08:00:00+07', 'updated_at' => '2026-12-15 08:00:00+07'],
+            ['id' => 37, 'batch_number' => 'BTH-QC-202612-004', 'item_id' => 12, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2028-12-15', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-15 08:00:00+07', 'updated_at' => '2026-12-15 08:00:00+07'],
+            ['id' => 38, 'batch_number' => 'BTH-QC-202612-005', 'item_id' => 13, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2028-12-15', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-15 08:00:00+07', 'updated_at' => '2026-12-15 08:00:00+07'],
+            ['id' => 39, 'batch_number' => 'BTH-QC-202612-006', 'item_id' => 32, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2028-12-15', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-15 08:00:00+07', 'updated_at' => '2026-12-15 08:00:00+07'],
+            // Desember 2026 FG demo (40-43) - nomor batch diupdate ke BTH-PRO-... di seedProductionAndWorkOrders()
+            ['id' => 40, 'batch_number' => 'BTH-FG-202612-003', 'item_id' => 2, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-06-19', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-20 15:00:00+07', 'updated_at' => '2026-12-20 15:00:00+07'],
+            ['id' => 41, 'batch_number' => 'BTH-FG-202612-004', 'item_id' => 1, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-06-21', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-21 19:30:00+07', 'updated_at' => '2026-12-21 19:30:00+07'],
+            ['id' => 42, 'batch_number' => 'BTH-FG-202612-005', 'item_id' => 1, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-06-24', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-25 11:00:00+07', 'updated_at' => '2026-12-25 11:00:00+07'],
+            ['id' => 43, 'batch_number' => 'BTH-FG-202612-006', 'item_id' => 2, 'source_type' => 'IR_RECEIPT', 'expired_date' => '2027-06-26', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-27 11:30:00+07', 'updated_at' => '2026-12-27 11:30:00+07'],
         ];
 
         foreach ($rows as $r) {
@@ -293,6 +307,7 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 2, 'receiving_number' => 'RCV-202611-0001', 'supplier_type' => 'PERUSAHAAN', 'supplier_doc_ref' => 'SJ-SUP-20261102', 'receipt_date' => '2026-11-02', 'warehouse_id' => 1, 'notes' => 'Penerimaan bahan baku November 2026', 'idempotency_key' => 'idem-rcv-202611-01', 'created_by' => 6, 'created_at' => '2026-11-02 08:30:00+07'],
             ['id' => 3, 'receiving_number' => 'RCV-202612-0001', 'supplier_type' => 'PERUSAHAAN', 'supplier_doc_ref' => 'SJ-SUP-20261201', 'receipt_date' => '2026-12-01', 'warehouse_id' => 1, 'notes' => 'Penerimaan bahan baku Desember 2026 (termasuk batch near-expiry & short-expiry)', 'idempotency_key' => 'idem-rcv-202612-01', 'created_by' => 6, 'created_at' => '2026-12-01 08:30:00+07'],
             ['id' => 4, 'receiving_number' => 'RCV-202612-0002', 'supplier_type' => 'UMKM', 'supplier_doc_ref' => null, 'receipt_date' => '2026-12-05', 'warehouse_id' => 1, 'notes' => 'Pembelian bahan tambahan dari UMKM / Toko Kelontong tanpa surat jalan', 'idempotency_key' => 'idem-rcv-202612-02', 'created_by' => 6, 'created_at' => '2026-12-05 09:00:00+07'],
+            ['id' => 5, 'receiving_number' => 'RCV-202612-0003', 'supplier_type' => 'PERUSAHAAN', 'supplier_doc_ref' => 'SJ-SUP-20261215', 'receipt_date' => '2026-12-15', 'warehouse_id' => 1, 'notes' => 'Penerimaan stok segar bahan baku & perlengkapan QC pertengahan Desember 2026', 'idempotency_key' => 'idem-rcv-202612-03', 'created_by' => 6, 'created_at' => '2026-12-15 08:30:00+07'],
         ]);
 
         $items = [
@@ -323,6 +338,15 @@ class TransactionHistorySeeder extends Seeder
             [21, 3, 32, 2, 30, 200.0, '2028-12-01', 'RCV-202612-0001', '2026-12-01 08:30:00+07'],
             // Pembelian kecil UMKM / Toko Kelontong (tanpa dokumen supplier)
             [22, 4, 6, 1, 31, 10.0, '2027-12-15', 'RCV-202612-0002', '2026-12-05 09:00:00+07'],
+            // Stok segar pertengahan Desember 2026 (RCV-202612-0003)
+            [23, 5, 4, 1, 32, 3000.0, '2027-06-15', 'RCV-202612-0003', '2026-12-15 08:30:00+07'],
+            [24, 5, 5, 1, 33, 600.0, '2027-12-15', 'RCV-202612-0003', '2026-12-15 08:30:00+07'],
+            [25, 5, 6, 1, 34, 200.0, '2027-12-15', 'RCV-202612-0003', '2026-12-15 08:30:00+07'],
+            [26, 5, 7, 1, 35, 200.0, '2027-12-15', 'RCV-202612-0003', '2026-12-15 08:30:00+07'],
+            [27, 5, 8, 2, 36, 10000.0, '2028-12-15', 'RCV-202612-0003', '2026-12-15 08:30:00+07'],
+            [28, 5, 12, 2, 37, 200.0, '2028-12-15', 'RCV-202612-0003', '2026-12-15 08:30:00+07'],
+            [29, 5, 13, 2, 38, 200.0, '2028-12-15', 'RCV-202612-0003', '2026-12-15 08:30:00+07'],
+            [30, 5, 32, 2, 39, 200.0, '2028-12-15', 'RCV-202612-0003', '2026-12-15 08:30:00+07'],
         ];
 
         $rows = [];
@@ -369,6 +393,26 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 17, 'so_number' => 'SO-202612-0010', 'so_type' => 'REGULER', 'customer_id' => 3, 'so_date' => '2026-12-15', 'status' => 'Approved', 'hpp_zone' => 'AMAN', 'gross_amount' => '5510400.00', 'total_discount_amount' => '0.00', 'net_amount' => '5510400.00', 'revision_notes' => null, 'approval_level' => 'MANAGER_SO', 'approval_reasons' => '[]', 'credit_limit_snapshot' => '25000000.00', 'credit_exposure_snapshot' => '16388540.00', 'arrears_amount_snapshot' => '0.00', 'required_guarantee_amount' => '0.00', 'created_by' => 2, 'approved_by' => 3, 'approved_at' => '2026-12-15 09:30:00+07', 'created_at' => '2026-12-15 08:30:00+07', 'updated_at' => '2026-12-15 09:30:00+07'],
         ]);
 
+        // SO demo lanjutan (18-25, periode 16-30 Desember 2026) khusus CUST-001 & CUST-002
+        $this->db->table('sales_orders')->insertBatch([
+            // Skenario 1: IR Receipt + QC Hold Resolution
+            ['id' => 18, 'so_number' => 'SO-202612-0011', 'so_type' => 'REGULER', 'customer_id' => 1, 'so_date' => '2026-12-16', 'status' => 'Approved', 'hpp_zone' => 'AMAN', 'gross_amount' => '4480000.00', 'total_discount_amount' => '0.00', 'net_amount' => '4480000.00', 'revision_notes' => null, 'approval_level' => 'MANAGER_SO', 'approval_reasons' => '[]', 'non_profit_reason' => null, 'non_profit_notes' => null, 'credit_limit_snapshot' => '50000000.00', 'credit_exposure_snapshot' => '9856000.00', 'arrears_amount_snapshot' => '0.00', 'required_guarantee_amount' => '0.00', 'created_by' => 2, 'approved_by' => 3, 'approved_at' => '2026-12-16 10:00:00+07', 'created_at' => '2026-12-16 09:00:00+07', 'updated_at' => '2026-12-16 10:00:00+07'],
+            // Skenario 2: Goods Issue DO Siap Kirim + Logistics Buat DO Reguler (WH-FG > 0)
+            ['id' => 19, 'so_number' => 'SO-202612-0012', 'so_type' => 'REGULER', 'customer_id' => 2, 'so_date' => '2026-12-18', 'status' => 'Approved', 'hpp_zone' => 'AMAN', 'gross_amount' => '9184000.00', 'total_discount_amount' => '172200.00', 'net_amount' => '9011800.00', 'revision_notes' => null, 'approval_level' => 'MANAGER_SO', 'approval_reasons' => '[]', 'non_profit_reason' => null, 'non_profit_notes' => null, 'credit_limit_snapshot' => '30000000.00', 'credit_exposure_snapshot' => '8344000.00', 'arrears_amount_snapshot' => '0.00', 'required_guarantee_amount' => '0.00', 'created_by' => 2, 'approved_by' => 3, 'approved_at' => '2026-12-18 10:30:00+07', 'created_at' => '2026-12-18 09:30:00+07', 'updated_at' => '2026-12-18 10:30:00+07'],
+            // Skenario 3: Logistics Konfirmasi DO Diterima (DO-11 status Kirim)
+            ['id' => 20, 'so_number' => 'SO-202612-0013', 'so_type' => 'REGULER', 'customer_id' => 1, 'so_date' => '2026-12-20', 'status' => 'Fully Delivered', 'hpp_zone' => 'AMAN', 'gross_amount' => '4480000.00', 'total_discount_amount' => '0.00', 'net_amount' => '4480000.00', 'revision_notes' => null, 'approval_level' => 'MANAGER_SO', 'approval_reasons' => '[]', 'non_profit_reason' => null, 'non_profit_notes' => null, 'credit_limit_snapshot' => '50000000.00', 'credit_exposure_snapshot' => '14336000.00', 'arrears_amount_snapshot' => '0.00', 'required_guarantee_amount' => '0.00', 'created_by' => 2, 'approved_by' => 3, 'approved_at' => '2026-12-20 10:00:00+07', 'created_at' => '2026-12-20 09:00:00+07', 'updated_at' => '2026-12-22 09:00:00+07'],
+            // Skenario 4A: Sales Buat Retur Normal (>= 1.000 PCS, 30 DUS = 1.200 PCS, DO-12 Diterima & LUNAS)
+            ['id' => 21, 'so_number' => 'SO-202612-0014', 'so_type' => 'REGULER', 'customer_id' => 1, 'so_date' => '2026-12-23', 'status' => 'Fully Delivered', 'hpp_zone' => 'AMAN', 'gross_amount' => '13440000.00', 'total_discount_amount' => '392000.00', 'net_amount' => '13048000.00', 'revision_notes' => null, 'approval_level' => 'MANAGER_SO', 'approval_reasons' => '[]', 'non_profit_reason' => null, 'non_profit_notes' => null, 'credit_limit_snapshot' => '50000000.00', 'credit_exposure_snapshot' => '18816000.00', 'arrears_amount_snapshot' => '0.00', 'required_guarantee_amount' => '0.00', 'created_by' => 2, 'approved_by' => 3, 'approved_at' => '2026-12-23 10:00:00+07', 'created_at' => '2026-12-23 09:00:00+07', 'updated_at' => '2026-12-26 10:00:00+07'],
+            // Skenario 4B: Warehouse Return Receipt (RET-2 Approved) & QC Verifikasi Retur (RET-3 Pending QC)
+            ['id' => 22, 'so_number' => 'SO-202612-0015', 'so_type' => 'REGULER', 'customer_id' => 2, 'so_date' => '2026-12-25', 'status' => 'Fully Delivered', 'hpp_zone' => 'AMAN', 'gross_amount' => '11480000.00', 'total_discount_amount' => '287000.00', 'net_amount' => '11193000.00', 'revision_notes' => null, 'approval_level' => 'MANAGER_SO', 'approval_reasons' => '[]', 'non_profit_reason' => null, 'non_profit_notes' => null, 'credit_limit_snapshot' => '30000000.00', 'credit_exposure_snapshot' => '17355800.00', 'arrears_amount_snapshot' => '0.00', 'required_guarantee_amount' => '0.00', 'created_by' => 2, 'approved_by' => 3, 'approved_at' => '2026-12-25 10:30:00+07', 'created_at' => '2026-12-25 09:30:00+07', 'updated_at' => '2026-12-28 11:00:00+07'],
+            // Skenario 5A: QC Final IR (PRO-18 -> PRO Result 13 Pending QC)
+            ['id' => 23, 'so_number' => 'SO-202612-0016', 'so_type' => 'REGULER', 'customer_id' => 1, 'so_date' => '2026-12-27', 'status' => 'Approved', 'hpp_zone' => 'AMAN', 'gross_amount' => '4760000.00', 'total_discount_amount' => '0.00', 'net_amount' => '4760000.00', 'revision_notes' => null, 'approval_level' => 'MANAGER_SO', 'approval_reasons' => '[]', 'non_profit_reason' => null, 'non_profit_notes' => null, 'credit_limit_snapshot' => '50000000.00', 'credit_exposure_snapshot' => '18816000.00', 'arrears_amount_snapshot' => '0.00', 'required_guarantee_amount' => '0.00', 'created_by' => 2, 'approved_by' => 3, 'approved_at' => '2026-12-27 12:00:00+07', 'created_at' => '2026-12-27 11:00:00+07', 'updated_at' => '2026-12-27 12:00:00+07'],
+            // Skenario 5B: QC Inspeksi WO Lini (PRO-19 -> WO L1 Completed + PENDING)
+            ['id' => 24, 'so_number' => 'SO-202612-0017', 'so_type' => 'REGULER', 'customer_id' => 2, 'so_date' => '2026-12-28', 'status' => 'Approved', 'hpp_zone' => 'AMAN', 'gross_amount' => '4480000.00', 'total_discount_amount' => '0.00', 'net_amount' => '4480000.00', 'revision_notes' => null, 'approval_level' => 'MANAGER_SO', 'approval_reasons' => '[]', 'non_profit_reason' => null, 'non_profit_notes' => null, 'credit_limit_snapshot' => '30000000.00', 'credit_exposure_snapshot' => '17355800.00', 'arrears_amount_snapshot' => '0.00', 'required_guarantee_amount' => '0.00', 'created_by' => 2, 'approved_by' => 3, 'approved_at' => '2026-12-28 15:30:00+07', 'created_at' => '2026-12-28 15:00:00+07', 'updated_at' => '2026-12-28 15:30:00+07'],
+            // Skenario 5C: Manajemen Approval SO Zona Bahaya (DIREKSI)
+            ['id' => 25, 'so_number' => 'SO-202612-0018', 'so_type' => 'REGULER', 'customer_id' => 1, 'so_date' => '2026-12-30', 'status' => 'Pending Approval', 'hpp_zone' => 'BAHAYA', 'gross_amount' => '2240000.00', 'total_discount_amount' => '840000.00', 'net_amount' => '1400000.00', 'revision_notes' => null, 'approval_level' => 'DIREKSI', 'approval_reasons' => '["ZONA_BAHAYA"]', 'non_profit_reason' => 'PROMO', 'non_profit_notes' => 'Promo penetrasi outlet baru Surabaya Barat', 'credit_limit_snapshot' => '50000000.00', 'credit_exposure_snapshot' => '23576000.00', 'arrears_amount_snapshot' => '0.00', 'required_guarantee_amount' => '0.00', 'created_by' => 2, 'approved_by' => null, 'approved_at' => null, 'created_at' => '2026-12-30 09:00:00+07', 'updated_at' => '2026-12-30 09:05:00+07'],
+        ]);
+
         $this->db->table('sales_order_items')->insertBatch([
             ['id' => 1, 'sales_order_id' => 1, 'item_id' => 1, 'unit_id' => 3, 'conversion_factor_snapshot' => '40.0000', 'qty_ordered' => '20.0000', 'qty_ordered_base' => '800.0000', 'qty_delivered' => '20.0000', 'qty_delivered_base' => '800.0000', 'base_unit_price' => '448000.00', 'standard_margin_pct_snapshot' => '40.00', 'tiered_discount_amount' => '168000.00', 'net_unit_price' => '439600.00', 'subtotal_net' => '8792000.00', 'estimated_hpp_unit_snapshot' => '320000.00', 'floor_price_snapshot' => '368000.00', 'hpp_zone' => 'AMAN', 'selling_price_id' => 1, 'discount_scheme_id' => 1, 'reject_price_scheme_id' => null],
             ['id' => 2, 'sales_order_id' => 2, 'item_id' => 2, 'unit_id' => 5, 'conversion_factor_snapshot' => '800.0000', 'qty_ordered' => '1.0000', 'qty_ordered_base' => '800.0000', 'qty_delivered' => '1.0000', 'qty_delivered_base' => '800.0000', 'base_unit_price' => '9184000.00', 'standard_margin_pct_snapshot' => '40.00', 'tiered_discount_amount' => '172200.00', 'net_unit_price' => '9011800.00', 'subtotal_net' => '9011800.00', 'estimated_hpp_unit_snapshot' => '6560000.00', 'floor_price_snapshot' => '7544000.00', 'hpp_zone' => 'AMAN', 'selling_price_id' => 2, 'discount_scheme_id' => 1, 'reject_price_scheme_id' => null],
@@ -390,6 +434,15 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 15, 'sales_order_id' => 15, 'item_id' => 1, 'unit_id' => 3, 'conversion_factor_snapshot' => '40.0000', 'qty_ordered' => '10.0000', 'qty_ordered_base' => '400.0000', 'qty_delivered' => '0.0000', 'qty_delivered_base' => '0.0000', 'base_unit_price' => '448000.00', 'standard_margin_pct_snapshot' => '40.00', 'tiered_discount_amount' => '0.00', 'net_unit_price' => '448000.00', 'subtotal_net' => '4480000.00', 'estimated_hpp_unit_snapshot' => '320000.00', 'floor_price_snapshot' => '368000.00', 'hpp_zone' => 'AMAN', 'selling_price_id' => 1, 'discount_scheme_id' => 1, 'reject_price_scheme_id' => null],
             ['id' => 16, 'sales_order_id' => 16, 'item_id' => 1, 'unit_id' => 3, 'conversion_factor_snapshot' => '40.0000', 'qty_ordered' => '8.0000', 'qty_ordered_base' => '320.0000', 'qty_delivered' => '0.0000', 'qty_delivered_base' => '0.0000', 'base_unit_price' => '448000.00', 'standard_margin_pct_snapshot' => '40.00', 'tiered_discount_amount' => '0.00', 'net_unit_price' => '448000.00', 'subtotal_net' => '3584000.00', 'estimated_hpp_unit_snapshot' => '320000.00', 'floor_price_snapshot' => '368000.00', 'hpp_zone' => 'AMAN', 'selling_price_id' => 1, 'discount_scheme_id' => 1, 'reject_price_scheme_id' => null],
             ['id' => 17, 'sales_order_id' => 17, 'item_id' => 2, 'unit_id' => 3, 'conversion_factor_snapshot' => '40.0000', 'qty_ordered' => '12.0000', 'qty_ordered_base' => '480.0000', 'qty_delivered' => '0.0000', 'qty_delivered_base' => '0.0000', 'base_unit_price' => '459200.00', 'standard_margin_pct_snapshot' => '40.00', 'tiered_discount_amount' => '0.00', 'net_unit_price' => '459200.00', 'subtotal_net' => '5510400.00', 'estimated_hpp_unit_snapshot' => '328000.00', 'floor_price_snapshot' => '377200.00', 'hpp_zone' => 'AMAN', 'selling_price_id' => 2, 'discount_scheme_id' => 1, 'reject_price_scheme_id' => null],
+            // Item SO demo lanjutan (18-25)
+            ['id' => 18, 'sales_order_id' => 18, 'item_id' => 1, 'unit_id' => 3, 'conversion_factor_snapshot' => '40.0000', 'qty_ordered' => '10.0000', 'qty_ordered_base' => '400.0000', 'qty_delivered' => '0.0000', 'qty_delivered_base' => '0.0000', 'base_unit_price' => '448000.00', 'standard_margin_pct_snapshot' => '40.00', 'tiered_discount_amount' => '0.00', 'net_unit_price' => '448000.00', 'subtotal_net' => '4480000.00', 'estimated_hpp_unit_snapshot' => '320000.00', 'floor_price_snapshot' => '368000.00', 'hpp_zone' => 'AMAN', 'selling_price_id' => 1, 'discount_scheme_id' => 1, 'reject_price_scheme_id' => null],
+            ['id' => 19, 'sales_order_id' => 19, 'item_id' => 2, 'unit_id' => 3, 'conversion_factor_snapshot' => '40.0000', 'qty_ordered' => '20.0000', 'qty_ordered_base' => '800.0000', 'qty_delivered' => '0.0000', 'qty_delivered_base' => '0.0000', 'base_unit_price' => '459200.00', 'standard_margin_pct_snapshot' => '40.00', 'tiered_discount_amount' => '172200.00', 'net_unit_price' => '450590.00', 'subtotal_net' => '9011800.00', 'estimated_hpp_unit_snapshot' => '328000.00', 'floor_price_snapshot' => '377200.00', 'hpp_zone' => 'AMAN', 'selling_price_id' => 2, 'discount_scheme_id' => 1, 'reject_price_scheme_id' => null],
+            ['id' => 20, 'sales_order_id' => 20, 'item_id' => 1, 'unit_id' => 3, 'conversion_factor_snapshot' => '40.0000', 'qty_ordered' => '10.0000', 'qty_ordered_base' => '400.0000', 'qty_delivered' => '10.0000', 'qty_delivered_base' => '400.0000', 'base_unit_price' => '448000.00', 'standard_margin_pct_snapshot' => '40.00', 'tiered_discount_amount' => '0.00', 'net_unit_price' => '448000.00', 'subtotal_net' => '4480000.00', 'estimated_hpp_unit_snapshot' => '320000.00', 'floor_price_snapshot' => '368000.00', 'hpp_zone' => 'AMAN', 'selling_price_id' => 1, 'discount_scheme_id' => 1, 'reject_price_scheme_id' => null],
+            ['id' => 21, 'sales_order_id' => 21, 'item_id' => 1, 'unit_id' => 3, 'conversion_factor_snapshot' => '40.0000', 'qty_ordered' => '30.0000', 'qty_ordered_base' => '1200.0000', 'qty_delivered' => '30.0000', 'qty_delivered_base' => '1200.0000', 'base_unit_price' => '448000.00', 'standard_margin_pct_snapshot' => '40.00', 'tiered_discount_amount' => '392000.00', 'net_unit_price' => '434933.33', 'subtotal_net' => '13048000.00', 'estimated_hpp_unit_snapshot' => '320000.00', 'floor_price_snapshot' => '368000.00', 'hpp_zone' => 'AMAN', 'selling_price_id' => 1, 'discount_scheme_id' => 1, 'reject_price_scheme_id' => null],
+            ['id' => 22, 'sales_order_id' => 22, 'item_id' => 2, 'unit_id' => 3, 'conversion_factor_snapshot' => '40.0000', 'qty_ordered' => '25.0000', 'qty_ordered_base' => '1000.0000', 'qty_delivered' => '25.0000', 'qty_delivered_base' => '1000.0000', 'base_unit_price' => '459200.00', 'standard_margin_pct_snapshot' => '40.00', 'tiered_discount_amount' => '287000.00', 'net_unit_price' => '447720.00', 'subtotal_net' => '11193000.00', 'estimated_hpp_unit_snapshot' => '328000.00', 'floor_price_snapshot' => '377200.00', 'hpp_zone' => 'AMAN', 'selling_price_id' => 2, 'discount_scheme_id' => 1, 'reject_price_scheme_id' => null],
+            ['id' => 23, 'sales_order_id' => 23, 'item_id' => 3, 'unit_id' => 3, 'conversion_factor_snapshot' => '40.0000', 'qty_ordered' => '10.0000', 'qty_ordered_base' => '400.0000', 'qty_delivered' => '0.0000', 'qty_delivered_base' => '0.0000', 'base_unit_price' => '476000.00', 'standard_margin_pct_snapshot' => '40.00', 'tiered_discount_amount' => '0.00', 'net_unit_price' => '476000.00', 'subtotal_net' => '4760000.00', 'estimated_hpp_unit_snapshot' => '340000.00', 'floor_price_snapshot' => '391000.00', 'hpp_zone' => 'AMAN', 'selling_price_id' => 3, 'discount_scheme_id' => 2, 'reject_price_scheme_id' => null],
+            ['id' => 24, 'sales_order_id' => 24, 'item_id' => 1, 'unit_id' => 3, 'conversion_factor_snapshot' => '40.0000', 'qty_ordered' => '10.0000', 'qty_ordered_base' => '400.0000', 'qty_delivered' => '0.0000', 'qty_delivered_base' => '0.0000', 'base_unit_price' => '448000.00', 'standard_margin_pct_snapshot' => '40.00', 'tiered_discount_amount' => '0.00', 'net_unit_price' => '448000.00', 'subtotal_net' => '4480000.00', 'estimated_hpp_unit_snapshot' => '320000.00', 'floor_price_snapshot' => '368000.00', 'hpp_zone' => 'AMAN', 'selling_price_id' => 1, 'discount_scheme_id' => 1, 'reject_price_scheme_id' => null],
+            ['id' => 25, 'sales_order_id' => 25, 'item_id' => 1, 'unit_id' => 3, 'conversion_factor_snapshot' => '40.0000', 'qty_ordered' => '5.0000', 'qty_ordered_base' => '200.0000', 'qty_delivered' => '0.0000', 'qty_delivered_base' => '0.0000', 'base_unit_price' => '448000.00', 'standard_margin_pct_snapshot' => '40.00', 'tiered_discount_amount' => '840000.00', 'net_unit_price' => '280000.00', 'subtotal_net' => '1400000.00', 'estimated_hpp_unit_snapshot' => '320000.00', 'floor_price_snapshot' => '368000.00', 'hpp_zone' => 'BAHAYA', 'selling_price_id' => 1, 'discount_scheme_id' => 1, 'reject_price_scheme_id' => null],
         ]);
     }
 
@@ -409,6 +462,14 @@ class TransactionHistorySeeder extends Seeder
             [10, 'PRO-202612-0005', '202612', 'TUNGGAL', 3, 6, '400.0000', 'In Progress', '2026-12-12 13:00:00+07', '2026-12-14 08:00:00+07'],
             [11, 'PRO-202612-0006', '202612', 'TUNGGAL', 14, 8, '800.0000', 'In Progress', '2026-12-12 15:00:00+07', '2026-12-14 09:00:00+07'],
             [12, 'PRO-202612-0007', '202612', 'TUNGGAL', 1, 4, '400.0000', 'In Progress', '2026-12-13 10:00:00+07', '2026-12-14 09:00:00+07'],
+            // PRO demo lanjutan (13-19, 16-29 Desember 2026)
+            [13, 'PRO-202612-0008', '202612', 'TUNGGAL', 1, 4, '400.0000', 'Completed', '2026-12-16 11:00:00+07', '2026-12-18 11:00:00+07'],
+            [14, 'PRO-202612-0009', '202612', 'TUNGGAL', 2, 5, '800.0000', 'Completed', '2026-12-18 11:30:00+07', '2026-12-20 11:00:00+07'],
+            [15, 'PRO-202612-0010', '202612', 'TUNGGAL', 1, 4, '400.0000', 'Completed', '2026-12-20 11:00:00+07', '2026-12-21 19:00:00+07'],
+            [16, 'PRO-202612-0011', '202612', 'TUNGGAL', 1, 4, '1200.0000', 'Completed', '2026-12-23 11:00:00+07', '2026-12-25 10:00:00+07'],
+            [17, 'PRO-202612-0012', '202612', 'TUNGGAL', 2, 5, '1000.0000', 'Completed', '2026-12-25 11:30:00+07', '2026-12-27 10:30:00+07'],
+            [18, 'PRO-202612-0013', '202612', 'TUNGGAL', 3, 6, '400.0000', 'Completed', '2026-12-27 13:00:00+07', '2026-12-29 09:00:00+07'],
+            [19, 'PRO-202612-0014', '202612', 'TUNGGAL', 1, 4, '400.0000', 'In Progress', '2026-12-28 16:00:00+07', '2026-12-29 11:30:00+07'],
         ];
 
         $proRows = [];
@@ -448,6 +509,10 @@ class TransactionHistorySeeder extends Seeder
             16 => [5, 'GOOD', null],
             22 => [6, 'GOOD', null],
             24 => [7, 'GOOD', null],
+            40 => [14, 'GOOD', null],
+            41 => [15, 'GOOD', null],
+            42 => [16, 'GOOD', null],
+            43 => [17, 'GOOD', null],
         ];
         foreach ($batchMap as $batchId => [$proId, $kind, $parentId]) {
             $number = $this->proBatchNumbers[$proId] . ($kind === 'REJECT' ? '-RJ' : '');
@@ -474,6 +539,14 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 11, 'pro_id' => 10, 'sales_order_id' => 12, 'sales_order_item_id' => 12, 'sales_return_id' => null, 'priority_order' => 1, 'qty_allocated' => '400.0000', 'qty_fulfilled' => '0.0000'],
             ['id' => 12, 'pro_id' => 11, 'sales_order_id' => 13, 'sales_order_item_id' => 13, 'sales_return_id' => null, 'priority_order' => 1, 'qty_allocated' => '800.0000', 'qty_fulfilled' => '0.0000'],
             ['id' => 13, 'pro_id' => 12, 'sales_order_id' => 14, 'sales_order_item_id' => 14, 'sales_return_id' => null, 'priority_order' => 1, 'qty_allocated' => '400.0000', 'qty_fulfilled' => '0.0000'],
+            // Alokasi PRO demo lanjutan (14-20)
+            ['id' => 14, 'pro_id' => 13, 'sales_order_id' => 18, 'sales_order_item_id' => 18, 'sales_return_id' => null, 'priority_order' => 1, 'qty_allocated' => '400.0000', 'qty_fulfilled' => '0.0000'],
+            ['id' => 15, 'pro_id' => 14, 'sales_order_id' => 19, 'sales_order_item_id' => 19, 'sales_return_id' => null, 'priority_order' => 1, 'qty_allocated' => '800.0000', 'qty_fulfilled' => '800.0000'],
+            ['id' => 16, 'pro_id' => 15, 'sales_order_id' => 20, 'sales_order_item_id' => 20, 'sales_return_id' => null, 'priority_order' => 1, 'qty_allocated' => '400.0000', 'qty_fulfilled' => '400.0000'],
+            ['id' => 17, 'pro_id' => 16, 'sales_order_id' => 21, 'sales_order_item_id' => 21, 'sales_return_id' => null, 'priority_order' => 1, 'qty_allocated' => '1200.0000', 'qty_fulfilled' => '1200.0000'],
+            ['id' => 18, 'pro_id' => 17, 'sales_order_id' => 22, 'sales_order_item_id' => 22, 'sales_return_id' => null, 'priority_order' => 1, 'qty_allocated' => '1000.0000', 'qty_fulfilled' => '1000.0000'],
+            ['id' => 19, 'pro_id' => 18, 'sales_order_id' => 23, 'sales_order_item_id' => 23, 'sales_return_id' => null, 'priority_order' => 1, 'qty_allocated' => '400.0000', 'qty_fulfilled' => '0.0000'],
+            ['id' => 20, 'pro_id' => 19, 'sales_order_id' => 24, 'sales_order_item_id' => 24, 'sales_return_id' => null, 'priority_order' => 1, 'qty_allocated' => '400.0000', 'qty_fulfilled' => '0.0000'],
         ]);
 
         // Work Orders (3 WOs per PRO = 36 WOs)
@@ -497,6 +570,13 @@ class TransactionHistorySeeder extends Seeder
             10 => ['PRO-202612-0005', 3, 400, '2026-12-13'],
             11 => ['PRO-202612-0006', 14, 800, '2026-12-13'],
             12 => ['PRO-202612-0007', 1, 400, '2026-12-13'],
+            13 => ['PRO-202612-0008', 1, 400, '2026-12-17'],
+            14 => ['PRO-202612-0009', 2, 800, '2026-12-19'],
+            15 => ['PRO-202612-0010', 1, 400, '2026-12-21'],
+            16 => ['PRO-202612-0011', 1, 1200, '2026-12-24'],
+            17 => ['PRO-202612-0012', 2, 1000, '2026-12-26'],
+            18 => ['PRO-202612-0013', 3, 400, '2026-12-28'],
+            19 => ['PRO-202612-0014', 1, 400, '2026-12-29'],
         ];
 
         $woRows   = [];
@@ -610,6 +690,18 @@ class TransactionHistorySeeder extends Seeder
                     // PRO 12 siap PRO Result: target 400, L3 hasil jadi 398
                     $qtyOut    = 398;
                     $execNotes = 'Hasil jadi 398 pcs dari target 400 pcs, 2 pcs kemasan rusak saat pengemasan';
+                } elseif ($proId === 19) {
+                    if ($type === 'L1') {
+                        $status    = 'Completed';
+                        $qcStatus  = 'PENDING';
+                        $execNotes = 'Penggorengan L1 selesai 40 kg WIP, menunggu inspeksi QC Inspector';
+                    } else {
+                        $status   = 'Released';
+                        $qcStatus = 'PENDING';
+                        $qtyOut   = 0;
+                        $startAt  = null;
+                        $endAt    = null;
+                    }
                 }
 
                 $isWipKg     = in_array($type, ['L1', 'L2'], true);
@@ -953,9 +1045,9 @@ class TransactionHistorySeeder extends Seeder
                 if ($proId >= 6) {
                     // Snapshot Perlengkapan QC dari BOM aktif. Qty terpakai hanya dari inspeksi QC Inspector.
                     [$qcItem, $qcCostId, $qcCost, $qcStd, $qcReserve, $qcBasis, $qcConsumed] = match ($type) {
-                        'L1'    => [13, 10, 800.0, 2.0, 2.0, 'PER_INSPECTION', 2.0],
-                        'L2'    => [12, 9, 500.0, 2.0, 2.0, 'PER_INSPECTION', in_array($proId, [6, 7, 9, 12], true) ? 2.0 : 0.0],
-                        default => [32, 11, 350.0, 1.0, 1.0, 'PER_BATCH', in_array($proId, [6, 7, 12], true) ? 1.0 : 0.0],
+                        'L1'    => [13, 10, 800.0, 2.0, 2.0, 'PER_INSPECTION', $proId === 19 ? 0.0 : 2.0],
+                        'L2'    => [12, 9, 500.0, 2.0, 2.0, 'PER_INSPECTION', in_array($proId, [6, 7, 9, 12, 13, 14, 15, 16, 17, 18], true) ? 2.0 : 0.0],
+                        default => [32, 11, 350.0, 1.0, 1.0, 'PER_BATCH', in_array($proId, [6, 7, 12, 13, 14, 15, 16, 17, 18], true) ? 1.0 : 0.0],
                     };
                     $qcAlloc = $qcStd + $qcReserve;
                     $snapRows[] = [
@@ -1019,7 +1111,21 @@ class TransactionHistorySeeder extends Seeder
 
         // Batch RM & QC di WH-RM yang dipakai per periode.
         // Batch 17 (Near-Expiry, item 4) dan Batch 18 (Expired, item 6) sengaja dibiarkan utuh di WH-RM.
-        $resolveRmSource = static function (int $itemId, string $ym): array {
+        // PRO >= 13 mengambil stok segar dari RCV-202612-0003 (batch 32-39) agar batch historis tidak tersentuh.
+        $resolveRmSource = static function (int $itemId, string $ym, int $proId): array {
+            if ($proId >= 13) {
+                return match ($itemId) {
+                    4       => [32, 1],
+                    5       => [33, 1],
+                    6       => [34, 1],
+                    7       => [35, 1],
+                    8       => [36, 2],
+                    12      => [37, 2],
+                    13      => [38, 2],
+                    32      => [39, 2],
+                    default => throw new RuntimeException("Batch sumber demo tidak ditemukan untuk item {$itemId} (PRO {$proId})."),
+                };
+            }
             if ($ym === '202611') {
                 return match ($itemId) {
                     4       => [9, 1],
@@ -1149,7 +1255,7 @@ class TransactionHistorySeeder extends Seeder
                 ];
 
                 foreach ($spbbLines as $line) {
-                    [$batchId, $srcLoc] = $resolveRmSource($line['item_id'], $ym);
+                    [$batchId, $srcLoc] = $resolveRmSource($line['item_id'], $ym, $proId);
                     $qtyStr             = number_format($line['qty_scl'] / 10000, 4, '.', '');
                     $spbbItems[]        = [
                         'id'                     => $itemRowId++,
@@ -1291,6 +1397,13 @@ class TransactionHistorySeeder extends Seeder
             10 => ['202612', '2026-12-13'],
             11 => ['202612', '2026-12-13'],
             12 => ['202612', '2026-12-13'],
+            // PRO demo lanjutan (13-18 lulus L1-L3; PRO 19 L1 masih PENDING belum diinspeksi QC)
+            13 => ['202612', '2026-12-17'],
+            14 => ['202612', '2026-12-19'],
+            15 => ['202612', '2026-12-21'],
+            16 => ['202612', '2026-12-24'],
+            17 => ['202612', '2026-12-26'],
+            18 => ['202612', '2026-12-28'],
         ];
 
         $periodSeq = ['202610' => 1, '202611' => 1, '202612' => 1];
@@ -1548,18 +1661,26 @@ class TransactionHistorySeeder extends Seeder
             ]);
         }
 
-        // 3. Insert PRO Results (for PRO 1..7) memakai snapshot HPP hasil perhitungan aktual & expired_date terkunci dari WO L3 + 6 bulan
+        // 3. Insert PRO Results (for PRO 1..7 historis & PRO 13..18 demo) memakai snapshot HPP aktual & expired_date terkunci dari WO L3 + 6 bulan
+        // [pro_result_id, pro_id, qty_produced, status, created_at, shelf_life_months, expired_date]
         $proResMeta = [
-            1 => ['800.0000', '2026-10-06 12:00:00+07', 6, '2027-04-04'],
-            2 => ['800.0000', '2026-10-12 12:00:00+07', 6, '2027-04-10'],
-            3 => ['400.0000', '2026-10-18 12:00:00+07', 6, '2027-04-16'],
-            4 => ['1000.0000', '2026-11-08 12:00:00+07', 6, '2027-05-04'],
-            5 => ['400.0000', '2026-11-15 12:00:00+07', 6, '2027-05-13'],
-            6 => ['400.0000', '2026-12-04 12:00:00+07', 6, '2027-06-03'],
-            7 => ['20.0000', '2026-12-08 12:00:00+07', 6, '2027-06-07'],
+            [1, 1, '800.0000', 'Inspected', '2026-10-06 12:00:00+07', 6, '2027-04-04'],
+            [2, 2, '800.0000', 'Inspected', '2026-10-12 12:00:00+07', 6, '2027-04-10'],
+            [3, 3, '400.0000', 'Inspected', '2026-10-18 12:00:00+07', 6, '2027-04-16'],
+            [4, 4, '1000.0000', 'Inspected', '2026-11-08 12:00:00+07', 6, '2027-05-04'],
+            [5, 5, '400.0000', 'Inspected', '2026-11-15 12:00:00+07', 6, '2027-05-13'],
+            [6, 6, '400.0000', 'Inspected', '2026-12-04 12:00:00+07', 6, '2027-06-03'],
+            [7, 7, '20.0000', 'Inspected', '2026-12-08 12:00:00+07', 6, '2027-06-07'],
+            // PRO Result demo (8-13)
+            [8, 13, '400.0000', 'Inspected', '2026-12-18 09:00:00+07', 6, '2027-06-17'],
+            [9, 14, '800.0000', 'Inspected', '2026-12-20 09:00:00+07', 6, '2027-06-19'],
+            [10, 15, '400.0000', 'Inspected', '2026-12-21 18:30:00+07', 6, '2027-06-21'],
+            [11, 16, '1200.0000', 'Inspected', '2026-12-25 09:00:00+07', 6, '2027-06-24'],
+            [12, 17, '1000.0000', 'Inspected', '2026-12-27 09:00:00+07', 6, '2027-06-26'],
+            [13, 18, '400.0000', 'Pending QC', '2026-12-29 09:00:00+07', 6, '2027-06-28'],
         ];
         $proResRows = [];
-        foreach ($proResMeta as $proId => [$qtyProduced, $ts, $shelfLifeMonths, $expiredDate]) {
+        foreach ($proResMeta as [$resId, $proId, $qtyProduced, $resStatus, $ts, $shelfLifeMonths, $expiredDate]) {
             $pro = $this->db->table('production_orders')
                 ->select('total_hpp, hpp_per_unit')
                 ->where('id', $proId)
@@ -1567,13 +1688,13 @@ class TransactionHistorySeeder extends Seeder
                 ->getRowArray();
 
             $proResRows[] = [
-                'id'                         => $proId,
+                'id'                         => $resId,
                 'pro_id'                     => $proId,
                 'qty_produced'               => $qtyProduced,
                 'qty_good'                   => $qtyProduced,
                 'qty_reject'                 => '0.0000',
                 'qty_rework'                 => '0.0000',
-                'status'                     => 'Inspected',
+                'status'                     => $resStatus,
                 'total_hpp_snapshot'         => (string) $pro['total_hpp'],
                 'hpp_per_unit_snapshot'      => (string) $pro['hpp_per_unit'],
                 'shelf_life_months_snapshot' => $shelfLifeMonths,
@@ -1595,11 +1716,17 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 5, 'ir_number' => 'IR-202611-0002', 'pro_result_id' => 5, 'qty_inspected' => '400.0000', 'qty_accepted' => '400.0000', 'qty_hold' => '0.0000', 'hold_notes' => null, 'qty_rejected' => '0.0000', 'qty_hold_remaining' => '0.0000', 'status' => 'Closed', 'inspector_id' => 7, 'inspected_at' => '2026-11-15 14:00:00+07', 'created_at' => '2026-11-15 14:00:00+07', 'updated_at' => '2026-11-15 14:00:00+07'],
             ['id' => 6, 'ir_number' => 'IR-202612-0001', 'pro_result_id' => 6, 'qty_inspected' => '400.0000', 'qty_accepted' => '400.0000', 'qty_hold' => '0.0000', 'hold_notes' => null, 'qty_rejected' => '0.0000', 'qty_hold_remaining' => '0.0000', 'status' => 'Closed', 'inspector_id' => 7, 'inspected_at' => '2026-12-04 14:00:00+07', 'created_at' => '2026-12-04 14:00:00+07', 'updated_at' => '2026-12-04 14:00:00+07'],
             ['id' => 7, 'ir_number' => 'IR-202612-0002', 'pro_result_id' => 7, 'qty_inspected' => '20.0000', 'qty_accepted' => '20.0000', 'qty_hold' => '0.0000', 'hold_notes' => null, 'qty_rejected' => '0.0000', 'qty_hold_remaining' => '0.0000', 'status' => 'Closed', 'inspector_id' => 7, 'inspected_at' => '2026-12-08 14:00:00+07', 'created_at' => '2026-12-08 14:00:00+07', 'updated_at' => '2026-12-08 14:00:00+07'],
+            // IR demo lanjutan (8-12)
+            ['id' => 8, 'ir_number' => 'IR-202612-0003', 'pro_result_id' => 8, 'qty_inspected' => '400.0000', 'qty_accepted' => '360.0000', 'qty_hold' => '20.0000', 'hold_notes' => '20 pcs terindikasi segel kemasan atas kurang rapat; dikarantina untuk inspeksi ulang QC', 'qty_rejected' => '20.0000', 'qty_hold_remaining' => '20.0000', 'status' => 'Hold Pending', 'inspector_id' => 7, 'inspected_at' => '2026-12-18 11:00:00+07', 'created_at' => '2026-12-18 11:00:00+07', 'updated_at' => '2026-12-18 11:00:00+07'],
+            ['id' => 9, 'ir_number' => 'IR-202612-0004', 'pro_result_id' => 9, 'qty_inspected' => '800.0000', 'qty_accepted' => '800.0000', 'qty_hold' => '0.0000', 'hold_notes' => null, 'qty_rejected' => '0.0000', 'qty_hold_remaining' => '0.0000', 'status' => 'Closed', 'inspector_id' => 7, 'inspected_at' => '2026-12-20 11:00:00+07', 'created_at' => '2026-12-20 11:00:00+07', 'updated_at' => '2026-12-20 11:00:00+07'],
+            ['id' => 10, 'ir_number' => 'IR-202612-0005', 'pro_result_id' => 10, 'qty_inspected' => '400.0000', 'qty_accepted' => '400.0000', 'qty_hold' => '0.0000', 'hold_notes' => null, 'qty_rejected' => '0.0000', 'qty_hold_remaining' => '0.0000', 'status' => 'Closed', 'inspector_id' => 7, 'inspected_at' => '2026-12-21 19:00:00+07', 'created_at' => '2026-12-21 19:00:00+07', 'updated_at' => '2026-12-21 19:00:00+07'],
+            ['id' => 11, 'ir_number' => 'IR-202612-0006', 'pro_result_id' => 11, 'qty_inspected' => '1200.0000', 'qty_accepted' => '1200.0000', 'qty_hold' => '0.0000', 'hold_notes' => null, 'qty_rejected' => '0.0000', 'qty_hold_remaining' => '0.0000', 'status' => 'Closed', 'inspector_id' => 7, 'inspected_at' => '2026-12-25 10:00:00+07', 'created_at' => '2026-12-25 10:00:00+07', 'updated_at' => '2026-12-25 10:00:00+07'],
+            ['id' => 12, 'ir_number' => 'IR-202612-0007', 'pro_result_id' => 12, 'qty_inspected' => '1000.0000', 'qty_accepted' => '1000.0000', 'qty_hold' => '0.0000', 'hold_notes' => null, 'qty_rejected' => '0.0000', 'qty_hold_remaining' => '0.0000', 'status' => 'Closed', 'inspector_id' => 7, 'inspected_at' => '2026-12-27 10:30:00+07', 'created_at' => '2026-12-27 10:30:00+07', 'updated_at' => '2026-12-27 10:30:00+07'],
         ]);
 
         $paramRows = [];
         $prId      = 1;
-        foreach ([1, 2, 3, 4, 5, 6, 7] as $irId) {
+        foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as $irId) {
             $paramRows[] = ['id' => $prId++, 'inspection_report_id' => $irId, 'qc_parameter_id' => 9, 'measured_value' => null, 'result_label' => 'Sesuai', 'is_passed' => true, 'notes' => 'Kode batch, tanggal kedaluwarsa, dan label tercetak jelas'];
             $paramRows[] = ['id' => $prId++, 'inspection_report_id' => $irId, 'qc_parameter_id' => 10, 'measured_value' => null, 'result_label' => 'Lulus', 'is_passed' => true, 'notes' => 'Bebas kontaminan logam / benda asing (Metal Detector OK)'];
         }
@@ -1621,6 +1748,11 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 6, 'ir_receipt_number' => 'IRR-RCV-202611-0003', 'inspection_report_id' => 5, 'hold_resolution_id' => null, 'receipt_date' => '2026-11-15', 'idempotency_key' => 'idem-irrcv-202611-03', 'posted_by' => 6, 'created_at' => '2026-11-15 15:00:00+07'],
             ['id' => 7, 'ir_receipt_number' => 'IRR-RCV-202612-0001', 'inspection_report_id' => 6, 'hold_resolution_id' => null, 'receipt_date' => '2026-12-04', 'idempotency_key' => 'idem-irrcv-202612-01', 'posted_by' => 6, 'created_at' => '2026-12-04 15:00:00+07'],
             ['id' => 8, 'ir_receipt_number' => 'IRR-RCV-202612-0002', 'inspection_report_id' => 7, 'hold_resolution_id' => null, 'receipt_date' => '2026-12-08', 'idempotency_key' => 'idem-irrcv-202612-02', 'posted_by' => 6, 'created_at' => '2026-12-08 15:00:00+07'],
+            // IR Receipt demo lanjutan (9-12; IR-8 sengaja belum diposting agar tampil di antrean Warehouse IR Receipt)
+            ['id' => 9, 'ir_receipt_number' => 'IRR-RCV-202612-0003', 'inspection_report_id' => 9, 'hold_resolution_id' => null, 'receipt_date' => '2026-12-20', 'idempotency_key' => 'idem-irrcv-202612-03', 'posted_by' => 6, 'created_at' => '2026-12-20 15:00:00+07'],
+            ['id' => 10, 'ir_receipt_number' => 'IRR-RCV-202612-0004', 'inspection_report_id' => 10, 'hold_resolution_id' => null, 'receipt_date' => '2026-12-21', 'idempotency_key' => 'idem-irrcv-202612-04', 'posted_by' => 6, 'created_at' => '2026-12-21 19:30:00+07'],
+            ['id' => 11, 'ir_receipt_number' => 'IRR-RCV-202612-0005', 'inspection_report_id' => 11, 'hold_resolution_id' => null, 'receipt_date' => '2026-12-25', 'idempotency_key' => 'idem-irrcv-202612-05', 'posted_by' => 6, 'created_at' => '2026-12-25 11:00:00+07'],
+            ['id' => 12, 'ir_receipt_number' => 'IRR-RCV-202612-0006', 'inspection_report_id' => 12, 'hold_resolution_id' => null, 'receipt_date' => '2026-12-27', 'idempotency_key' => 'idem-irrcv-202612-06', 'posted_by' => 6, 'created_at' => '2026-12-27 11:30:00+07'],
         ]);
 
         $items = [
@@ -1634,6 +1766,11 @@ class TransactionHistorySeeder extends Seeder
             [8, 6, 2, 'ACCEPTED', 6, 3, 6, 16, 400.0, '2027-05-13', 'IRR-RCV-202611-0003', '2026-11-15 15:00:00+07'],
             [9, 7, 1, 'ACCEPTED', 8, 3, 6, 22, 400.0, '2027-06-03', 'IRR-RCV-202612-0001', '2026-12-04 15:00:00+07'],
             [10, 8, 1, 'ACCEPTED', 8, 3, 6, 24, 20.0, '2027-06-07', 'IRR-RCV-202612-0002', '2026-12-08 15:00:00+07'],
+            // Item IR Receipt demo lanjutan (11-14)
+            [11, 9, 2, 'ACCEPTED', 19, 3, 6, 40, 800.0, '2027-06-19', 'IRR-RCV-202612-0003', '2026-12-20 15:00:00+07'],
+            [12, 10, 1, 'ACCEPTED', 20, 3, 6, 41, 400.0, '2027-06-21', 'IRR-RCV-202612-0004', '2026-12-21 19:30:00+07'],
+            [13, 11, 1, 'ACCEPTED', 21, 3, 6, 42, 1200.0, '2027-06-24', 'IRR-RCV-202612-0005', '2026-12-25 11:00:00+07'],
+            [14, 12, 2, 'ACCEPTED', 22, 3, 6, 43, 1000.0, '2027-06-26', 'IRR-RCV-202612-0006', '2026-12-27 11:30:00+07'],
         ];
 
         $rows = [];
@@ -1666,24 +1803,46 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 6, 'do_number' => 'DO-REJ-202611-0001', 'do_type' => 'REJECT', 'sales_order_id' => 7, 'sales_return_id' => null, 'is_billable' => true, 'status' => 'Diterima', 'shipping_address' => 'Jl. Raya Krian No. 12, Sidoarjo', 'delivery_notes' => 'Pengiriman Reject Grade B SO-REJ-202611-0001', 'dispatched_by' => 6, 'dispatched_at' => '2026-11-11 10:00:00+07', 'received_at' => '2026-11-11 16:00:00+07', 'received_confirmed_by' => 8, 'created_by' => 8, 'created_at' => '2026-11-11 09:00:00+07', 'updated_at' => '2026-11-11 16:00:00+07'],
             ['id' => 7, 'do_number' => 'DO-202611-0003', 'do_type' => 'REGULER', 'sales_order_id' => 6, 'sales_return_id' => null, 'is_billable' => true, 'status' => 'Diterima', 'shipping_address' => 'Jl. Soekarno Hatta No. 88, Malang', 'delivery_notes' => 'Pengiriman SO-202611-0003', 'dispatched_by' => 6, 'dispatched_at' => '2026-11-16 09:00:00+07', 'received_at' => '2026-11-17 14:00:00+07', 'received_confirmed_by' => 8, 'created_by' => 8, 'created_at' => '2026-11-16 08:00:00+07', 'updated_at' => '2026-11-17 14:00:00+07'],
             ['id' => 8, 'do_number' => 'DO-202612-0001', 'do_type' => 'REGULER', 'sales_order_id' => 8, 'sales_return_id' => null, 'is_billable' => true, 'status' => 'Diterima', 'shipping_address' => 'Jl. Raya Darmo No. 45, Surabaya', 'delivery_notes' => 'Pengiriman SO-202612-0001', 'dispatched_by' => 6, 'dispatched_at' => '2026-12-04 16:30:00+07', 'received_at' => '2026-12-05 10:00:00+07', 'received_confirmed_by' => 8, 'created_by' => 8, 'created_at' => '2026-12-04 16:00:00+07', 'updated_at' => '2026-12-05 10:00:00+07'],
+            // DO demo lanjutan (10-13; ID 9 dipakai oleh DO-202612-0002 PENGGANTI pada seedSalesReturnsAndReplacements)
+            ['id' => 10, 'do_number' => 'DO-202612-0003', 'do_type' => 'REGULER', 'sales_order_id' => 19, 'sales_return_id' => null, 'is_billable' => true, 'status' => 'Siap Kirim', 'shipping_address' => 'Jl. Soekarno Hatta No. 88, Malang', 'delivery_notes' => 'Pengiriman tahap 1 (10 dari 20 DUS) SO-202612-0012 menunggu Goods Issue Gudang', 'dispatched_by' => null, 'dispatched_at' => null, 'received_at' => null, 'received_confirmed_by' => null, 'created_by' => 8, 'created_at' => '2026-12-20 16:00:00+07', 'updated_at' => '2026-12-20 16:00:00+07'],
+            ['id' => 11, 'do_number' => 'DO-202612-0004', 'do_type' => 'REGULER', 'sales_order_id' => 20, 'sales_return_id' => null, 'is_billable' => true, 'status' => 'Kirim', 'shipping_address' => 'Jl. Raya Darmo No. 45, Surabaya', 'delivery_notes' => 'Pengiriman SO-202612-0013 sedang dalam perjalanan menuju customer', 'dispatched_by' => 6, 'dispatched_at' => '2026-12-22 09:00:00+07', 'received_at' => null, 'received_confirmed_by' => null, 'created_by' => 8, 'created_at' => '2026-12-22 08:00:00+07', 'updated_at' => '2026-12-22 09:00:00+07'],
+            ['id' => 12, 'do_number' => 'DO-202612-0005', 'do_type' => 'REGULER', 'sales_order_id' => 21, 'sales_return_id' => null, 'is_billable' => true, 'status' => 'Diterima', 'shipping_address' => 'Jl. Raya Darmo No. 45, Surabaya', 'delivery_notes' => 'Pengiriman penuh 30 DUS (1.200 PCS) SO-202612-0014', 'dispatched_by' => 6, 'dispatched_at' => '2026-12-25 14:00:00+07', 'received_at' => '2026-12-26 10:00:00+07', 'received_confirmed_by' => 8, 'created_by' => 8, 'created_at' => '2026-12-25 13:00:00+07', 'updated_at' => '2026-12-26 10:00:00+07'],
+            ['id' => 13, 'do_number' => 'DO-202612-0006', 'do_type' => 'REGULER', 'sales_order_id' => 22, 'sales_return_id' => null, 'is_billable' => true, 'status' => 'Diterima', 'shipping_address' => 'Jl. Soekarno Hatta No. 88, Malang', 'delivery_notes' => 'Pengiriman penuh 25 DUS (1.000 PCS) SO-202612-0015', 'dispatched_by' => 6, 'dispatched_at' => '2026-12-27 14:30:00+07', 'received_at' => '2026-12-28 11:00:00+07', 'received_confirmed_by' => 8, 'created_by' => 8, 'created_at' => '2026-12-27 13:30:00+07', 'updated_at' => '2026-12-28 11:00:00+07'],
         ]);
 
-        $doItems = [
-            [1, 1, 1, 1, 3, 40.0, 20.0, 800.0, 3, 6, 6, 1, 'DO-202610-0001', '2026-10-07 09:00:00+07'],
-            [2, 2, 2, 2, 5, 800.0, 1.0, 800.0, 3, 6, 7, 2, 'DO-202610-0002', '2026-10-13 09:00:00+07'],
-            [3, 3, 3, 3, 2, 10.0, 40.0, 400.0, 3, 7, 8, 3, 'DO-202610-0003', '2026-10-19 09:00:00+07'],
-            [4, 4, 4, 1, 3, 40.0, 16.0, 640.0, 3, 6, 14, 4, 'DO-202611-0001', '2026-11-09 13:00:00+07'],
-            [5, 5, 5, 1, 3, 40.0, 8.0, 320.0, 3, 6, 14, 5, 'DO-202611-0002', '2026-11-10 09:00:00+07'],
-            [6, 6, 7, 1, 3, 40.0, 1.0, 40.0, 4, 8, 15, null, 'DO-REJ-202611-0001', '2026-11-11 10:00:00+07'],
-            [7, 7, 6, 2, 3, 40.0, 10.0, 400.0, 3, 6, 16, 6, 'DO-202611-0003', '2026-11-16 09:00:00+07'],
-            [8, 8, 8, 1, 3, 40.0, 10.0, 400.0, 3, 6, 22, 8, 'DO-202612-0001', '2026-12-04 16:30:00+07'],
+        // DO-10 (Siap Kirim): hanya delivery_order_items (belum di-dispatch -> tanpa do_dispatch_allocations & DO_OUT)
+        $doiRows = [
+            [
+                'id'                         => 10,
+                'delivery_order_id'          => 10,
+                'sales_order_item_id'        => 19,
+                'item_id'                    => 2,
+                'unit_id'                    => 3,
+                'conversion_factor_snapshot' => '40.0000',
+                'qty_delivered'              => '10.0000',
+                'qty_delivered_base'         => '400.0000',
+            ],
         ];
 
-        $doiRows   = [];
+        $doItems = [
+            [1, 1, 1, 1, 1, 3, 40.0, 20.0, 800.0, 3, 6, 6, 1, 'DO-202610-0001', '2026-10-07 09:00:00+07'],
+            [2, 2, 2, 2, 2, 5, 800.0, 1.0, 800.0, 3, 6, 7, 2, 'DO-202610-0002', '2026-10-13 09:00:00+07'],
+            [3, 3, 3, 3, 3, 2, 10.0, 40.0, 400.0, 3, 7, 8, 3, 'DO-202610-0003', '2026-10-19 09:00:00+07'],
+            [4, 4, 4, 4, 1, 3, 40.0, 16.0, 640.0, 3, 6, 14, 4, 'DO-202611-0001', '2026-11-09 13:00:00+07'],
+            [5, 5, 5, 5, 1, 3, 40.0, 8.0, 320.0, 3, 6, 14, 5, 'DO-202611-0002', '2026-11-10 09:00:00+07'],
+            [6, 6, 6, 7, 1, 3, 40.0, 1.0, 40.0, 4, 8, 15, null, 'DO-REJ-202611-0001', '2026-11-11 10:00:00+07'],
+            [7, 7, 7, 6, 2, 3, 40.0, 10.0, 400.0, 3, 6, 16, 6, 'DO-202611-0003', '2026-11-16 09:00:00+07'],
+            [8, 8, 8, 8, 1, 3, 40.0, 10.0, 400.0, 3, 6, 22, 8, 'DO-202612-0001', '2026-12-04 16:30:00+07'],
+            // DO demo yang sudah di-dispatch (alloc_id 10..12 agar tidak bentrok dengan alloc_id=9 milik DO-9)
+            [11, 10, 11, 20, 1, 3, 40.0, 10.0, 400.0, 3, 6, 41, 20, 'DO-202612-0004', '2026-12-22 09:00:00+07'],
+            [12, 11, 12, 21, 1, 3, 40.0, 30.0, 1200.0, 3, 6, 42, 21, 'DO-202612-0005', '2026-12-25 14:00:00+07'],
+            [13, 12, 13, 22, 2, 3, 40.0, 25.0, 1000.0, 3, 6, 43, 22, 'DO-202612-0006', '2026-12-27 14:30:00+07'],
+        ];
+
         $allocRows = [];
-        foreach ($doItems as [$id, $doId, $soiId, $itemId, $unitId, $conv, $qtyDel, $qtyBase, $whId, $locId, $batchId, $soId, $doNum, $ts]) {
+        foreach ($doItems as [$doiId, $allocId, $doId, $soiId, $itemId, $unitId, $conv, $qtyDel, $qtyBase, $whId, $locId, $batchId, $soId, $doNum, $ts]) {
             $doiRows[] = [
-                'id'                         => $id,
+                'id'                         => $doiId,
                 'delivery_order_id'          => $doId,
                 'sales_order_item_id'        => $soiId,
                 'item_id'                    => $itemId,
@@ -1693,9 +1852,9 @@ class TransactionHistorySeeder extends Seeder
                 'qty_delivered_base'         => number_format($qtyBase, 4, '.', ''),
             ];
             $allocRows[] = [
-                'id'                     => $id,
+                'id'                     => $allocId,
                 'delivery_order_id'      => $doId,
-                'delivery_order_item_id' => $id,
+                'delivery_order_item_id' => $doiId,
                 'item_id'                => $itemId,
                 'warehouse_id'           => $whId,
                 'location_id'            => $locId,
@@ -1708,21 +1867,28 @@ class TransactionHistorySeeder extends Seeder
             $this->addStockLedger('OUT', $itemId, $whId, $locId, $batchId, $soId, $qtyBase, 'DO_OUT', $doId, $doNum, "Pengiriman {$doNum}", 6, $ts);
         }
 
+        usort($doiRows, static fn (array $a, array $b): int => $a['id'] <=> $b['id']);
+
         $this->db->table('delivery_order_items')->insertBatch($doiRows);
         $this->db->table('do_dispatch_allocations')->insertBatch($allocRows);
     }
 
     private function seedSalesReturnsAndReplacements(): void
     {
-        $pro6Batch = $this->proBatchNumbers[6];
+        $pro6Batch  = $this->proBatchNumbers[6];
+        $pro17Batch = $this->proBatchNumbers[17];
 
-        // Retur atas DO-202612-0001 (informasi: diajukan 6 jam setelah diterima, tanpa batas waktu)
+        // Retur atas DO-202612-0001 (historis) & DO-202612-0006 (demo RET-2 Approved + RET-3 Pending QC)
         $this->db->table('sales_returns')->insertBatch([
             ['id' => 1, 'return_number' => 'RET-202612-0001', 'delivery_order_id' => 8, 'sales_order_id' => 8, 'status' => 'Completed', 'do_received_at_snapshot' => '2026-12-05 10:00:00+07', 'submitted_at' => '2026-12-05 16:00:00+07', 'claim_notes' => '20 pcs kemasan bocor & kempis (gas nitrogen keluar)', 'exception_notes' => 'Pesanan item hanya 400 PCS (di bawah minimal 1.000 PCS untuk retur). Defect sudah terverifikasi QC dan disetujui Manager SO sebagai pengecualian.', 'ir_evidence_id' => 6, 'qc_verification_notes' => "Terverifikasi defect kerapatan segel & integritas gas dari batch {$pro6Batch}", 'qc_verified_by' => 7, 'qc_verified_at' => '2026-12-05 17:00:00+07', 'approved_by' => 3, 'approved_at' => '2026-12-05 17:30:00+07', 'created_by' => 2, 'created_at' => '2026-12-05 16:00:00+07', 'updated_at' => '2026-12-09 14:00:00+07'],
+            ['id' => 2, 'return_number' => 'RET-202612-0002', 'delivery_order_id' => 13, 'sales_order_id' => 22, 'status' => 'Approved', 'do_received_at_snapshot' => '2026-12-28 11:00:00+07', 'submitted_at' => '2026-12-28 16:00:00+07', 'claim_notes' => '2 DUS (80 PCS) kemasan BBQ sobek & bocor saat penerimaan gudang customer', 'exception_notes' => null, 'ir_evidence_id' => 12, 'qc_verification_notes' => "Terverifikasi defect segel kemasan merujuk IR-202612-0007 (batch {$pro17Batch}); layak ditarik ke WH-DEFECT", 'qc_verified_by' => 7, 'qc_verified_at' => '2026-12-28 17:00:00+07', 'approved_by' => 3, 'approved_at' => '2026-12-28 17:30:00+07', 'created_by' => 2, 'created_at' => '2026-12-28 16:00:00+07', 'updated_at' => '2026-12-28 17:30:00+07'],
+            ['id' => 3, 'return_number' => 'RET-202612-0003', 'delivery_order_id' => 13, 'sales_order_id' => 22, 'status' => 'Pending QC', 'do_received_at_snapshot' => '2026-12-28 11:00:00+07', 'submitted_at' => '2026-12-29 10:00:00+07', 'claim_notes' => '1 DUS (40 PCS) bumbu BBQ kurang merata & sebagian keripik remuk', 'exception_notes' => null, 'ir_evidence_id' => null, 'qc_verification_notes' => null, 'qc_verified_by' => null, 'qc_verified_at' => null, 'approved_by' => null, 'approved_at' => null, 'created_by' => 2, 'created_at' => '2026-12-29 10:00:00+07', 'updated_at' => '2026-12-29 10:00:00+07'],
         ]);
 
         $this->db->table('sales_return_items')->insertBatch([
             ['id' => 1, 'sales_return_id' => 1, 'delivery_order_item_id' => 8, 'sales_order_item_id' => 8, 'item_id' => 1, 'unit_id' => 1, 'conversion_factor_snapshot' => '1.0000', 'qty_return' => '20.0000', 'qty_return_base' => '20.0000', 'exceeds_qty_limit' => false, 'below_min_order_qty' => true, 'qty_received_defect' => '20.0000', 'qty_received_defect_base' => '20.0000', 'qty_replaced' => '20.0000', 'qty_replaced_base' => '20.0000'],
+            ['id' => 2, 'sales_return_id' => 2, 'delivery_order_item_id' => 13, 'sales_order_item_id' => 22, 'item_id' => 2, 'unit_id' => 3, 'conversion_factor_snapshot' => '40.0000', 'qty_return' => '2.0000', 'qty_return_base' => '80.0000', 'exceeds_qty_limit' => false, 'below_min_order_qty' => false, 'qty_received_defect' => '0.0000', 'qty_received_defect_base' => '0.0000', 'qty_replaced' => '0.0000', 'qty_replaced_base' => '0.0000'],
+            ['id' => 3, 'sales_return_id' => 3, 'delivery_order_item_id' => 13, 'sales_order_item_id' => 22, 'item_id' => 2, 'unit_id' => 3, 'conversion_factor_snapshot' => '40.0000', 'qty_return' => '1.0000', 'qty_return_base' => '40.0000', 'exceeds_qty_limit' => false, 'below_min_order_qty' => false, 'qty_received_defect' => '0.0000', 'qty_received_defect_base' => '0.0000', 'qty_replaced' => '0.0000', 'qty_replaced_base' => '0.0000'],
         ]);
 
         // Return Receipt (RR-202612-0001) -> WH-DEFECT (id=4, loc=8, batch=23)
@@ -1769,6 +1935,10 @@ class TransactionHistorySeeder extends Seeder
             6 => ['2026-11-25', 'LUNAS', '2026-11-12 09:00:00+07', 'TRF-MDR-20261112-001'],
             7 => ['2026-12-01', 'LUNAS', '2026-11-30 14:00:00+07', 'TRF-BCA-20261130-001'],
             8 => ['2026-12-19', 'LUNAS', '2026-12-12 10:30:00+07', 'TRF-BCA-20261212-001'],
+            // DO demo lanjutan (DO-10 Siap Kirim dibiarkan NULL; DO-11 Kirim = BELUM; DO-12 & DO-13 Diterima = LUNAS)
+            11 => [null, 'BELUM', null, null],
+            12 => ['2027-01-09', 'LUNAS', '2026-12-27 10:00:00+07', 'TRF-BCA-20261227-001'],
+            13 => ['2027-01-11', 'LUNAS', '2026-12-28 14:00:00+07', 'TRF-BCA-20261228-001'],
         ];
         foreach ($payments as $doId => [$due, $status, $paidAt, $ref]) {
             $this->db->table('delivery_orders')->where('id', $doId)->update([
@@ -1813,6 +1983,9 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 6, 'customer_id' => 2, 'sales_order_id' => 6, 'delivery_order_id' => 7, 'payment_type' => 'PELUNASAN_DO', 'payment_method' => 'TRANSFER', 'amount' => '4592000.00', 'payment_date' => '2026-11-30', 'payment_reference' => 'TRF-BCA-20261130-001', 'proof_path' => 'payment_proofs/202611/trf-bca-20261130-001.pdf', 'proof_original_name' => 'bukti-trf-do-202611-0003.pdf', 'proof_mime_type' => 'application/pdf', 'proof_size_bytes' => 24576, 'status' => 'CONFIRMED', 'notes' => 'Pelunasan DO-202611-0003', 'confirmed_by' => 2, 'confirmed_at' => '2026-11-30 14:00:00+07', 'created_at' => '2026-11-30 14:00:00+07', 'updated_at' => '2026-11-30 14:00:00+07'],
             ['id' => 7, 'customer_id' => 1, 'sales_order_id' => 8, 'delivery_order_id' => 8, 'payment_type' => 'PELUNASAN_DO', 'payment_method' => 'TRANSFER', 'amount' => '4480000.00', 'payment_date' => '2026-12-12', 'payment_reference' => 'TRF-BCA-20261212-001', 'proof_path' => 'payment_proofs/202612/trf-bca-20261212-001.pdf', 'proof_original_name' => 'bukti-trf-do-202612-0001.pdf', 'proof_mime_type' => 'application/pdf', 'proof_size_bytes' => 24576, 'status' => 'CONFIRMED', 'notes' => 'Pelunasan DO-202612-0001', 'confirmed_by' => 2, 'confirmed_at' => '2026-12-12 10:30:00+07', 'created_at' => '2026-12-12 10:30:00+07', 'updated_at' => '2026-12-12 10:30:00+07'],
             ['id' => 8, 'customer_id' => 4, 'sales_order_id' => 10, 'delivery_order_id' => null, 'payment_type' => 'DP', 'payment_method' => 'TRANSFER', 'amount' => '13000000.00', 'payment_date' => '2026-12-12', 'payment_reference' => 'DP-BCA-0012345', 'proof_path' => 'payment_proofs/202612/dp-bca-0012345.pdf', 'proof_original_name' => 'bukti-dp-so-202612-0003.pdf', 'proof_mime_type' => 'application/pdf', 'proof_size_bytes' => 24576, 'status' => 'CONFIRMED', 'notes' => 'DP pembayaran awal SO-202612-0003', 'confirmed_by' => 2, 'confirmed_at' => '2026-12-12 09:50:00+07', 'created_at' => '2026-12-12 09:50:00+07', 'updated_at' => '2026-12-12 09:50:00+07'],
+            // Pelunasan DO demo lanjutan agar tidak membebani eksposur kredit customer
+            ['id' => 9, 'customer_id' => 1, 'sales_order_id' => 21, 'delivery_order_id' => 12, 'payment_type' => 'PELUNASAN_DO', 'payment_method' => 'TRANSFER', 'amount' => '13048000.00', 'payment_date' => '2026-12-27', 'payment_reference' => 'TRF-BCA-20261227-001', 'proof_path' => 'payment_proofs/202612/trf-bca-20261227-001.pdf', 'proof_original_name' => 'bukti-trf-do-202612-0005.pdf', 'proof_mime_type' => 'application/pdf', 'proof_size_bytes' => 24576, 'status' => 'CONFIRMED', 'notes' => 'Pelunasan DO-202612-0005 (SO-202612-0014)', 'confirmed_by' => 2, 'confirmed_at' => '2026-12-27 10:00:00+07', 'created_at' => '2026-12-27 10:00:00+07', 'updated_at' => '2026-12-27 10:00:00+07'],
+            ['id' => 10, 'customer_id' => 2, 'sales_order_id' => 22, 'delivery_order_id' => 13, 'payment_type' => 'PELUNASAN_DO', 'payment_method' => 'TRANSFER', 'amount' => '11193000.00', 'payment_date' => '2026-12-28', 'payment_reference' => 'TRF-BCA-20261228-001', 'proof_path' => 'payment_proofs/202612/trf-bca-20261228-001.pdf', 'proof_original_name' => 'bukti-trf-do-202612-0006.pdf', 'proof_mime_type' => 'application/pdf', 'proof_size_bytes' => 24576, 'status' => 'CONFIRMED', 'notes' => 'Pelunasan DO-202612-0006 (SO-202612-0015)', 'confirmed_by' => 2, 'confirmed_at' => '2026-12-28 14:00:00+07', 'created_at' => '2026-12-28 14:00:00+07', 'updated_at' => '2026-12-28 14:00:00+07'],
         ]);
     }
 
@@ -1960,5 +2133,416 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 15, 'event_category' => 'TRANSACTION', 'domain_code' => 'D1', 'action' => 'PAYMENT_PAID', 'status' => 'SUCCESS', 'entity_type' => 'delivery_orders', 'entity_id' => 4, 'entity_label' => 'DO-202611-0001', 'document_number' => 'DO-202611-0001', 'parent_spbb_id' => null, 'old_values' => json_encode(['payment_status' => 'BELUM']), 'new_values' => json_encode(['payment_status' => 'LUNAS', 'payment_reference' => 'TRF-BCA-20261122-001']), 'payload' => json_encode(['payment_due_date' => '2026-11-24']), 'source' => 'app', 'user_id' => 2, 'actor_username' => 'sales_jfn', 'role_code' => 'sales', 'ip_address' => '192.168.1.10', 'user_agent' => 'Mozilla/5.0', 'created_at' => '2026-11-22 10:15:00+07'],
             ['id' => 16, 'event_category' => 'TRANSACTION', 'domain_code' => 'D1', 'action' => 'SUBMIT_WITH_GUARANTEE', 'status' => 'SUCCESS', 'entity_type' => 'sales_orders', 'entity_id' => 10, 'entity_label' => 'SO-202612-0003', 'document_number' => 'SO-202612-0003', 'parent_spbb_id' => null, 'old_values' => json_encode(['status' => 'Draft']), 'new_values' => json_encode(['status' => 'Pending Approval', 'approval_level' => 'MANAGER_SO']), 'payload' => json_encode(['guarantee_type' => 'DP', 'guarantee_value' => 13000000, 'required_guarantee_amount' => 8308000]), 'source' => 'app', 'user_id' => 2, 'actor_username' => 'sales_jfn', 'role_code' => 'sales', 'ip_address' => '192.168.1.10', 'user_agent' => 'Mozilla/5.0', 'created_at' => '2026-12-12 10:05:00+07'],
         ]);
+
+        // Log kronologis lengkap seluruh transaksi demo baru (Skenario 1-5, periode 15-30 Des 2026, id >= 17)
+        $actors = [
+            2 => ['sales_jfn', 'sales', '192.168.1.10'],
+            3 => ['mgr_sales', 'manager_sales', '192.168.1.12'],
+            5 => ['prod_jfn', 'production', '192.168.1.20'],
+            6 => ['wh_jfn', 'warehouse', '192.168.1.25'],
+            7 => ['qc_jfn', 'qc_inspector', '192.168.1.30'],
+            8 => ['log_jfn', 'logistics', '192.168.1.35'],
+        ];
+
+        $makeLog = static function (
+            string $domain,
+            string $action,
+            string $entityType,
+            int $entityId,
+            string $docNum,
+            int $userId,
+            string $createdAt,
+            ?array $oldValues = null,
+            ?array $newValues = null,
+            array $payload = [],
+            ?int $parentSpbbId = null,
+            ?string $entityLabel = null
+        ) use ($actors): array {
+            [$username, $roleCode, $ip] = $actors[$userId];
+
+            return [
+                'event_category'  => 'TRANSACTION',
+                'domain_code'     => $domain,
+                'action'          => $action,
+                'status'          => 'SUCCESS',
+                'entity_type'     => $entityType,
+                'entity_id'       => $entityId,
+                'entity_label'    => $entityLabel ?? $docNum,
+                'document_number' => $docNum,
+                'parent_spbb_id'  => $parentSpbbId,
+                'old_values'      => $oldValues !== null ? json_encode($oldValues) : null,
+                'new_values'      => $newValues !== null ? json_encode($newValues) : null,
+                'payload'         => json_encode($payload),
+                'source'          => 'app',
+                'user_id'         => $userId,
+                'actor_username'  => $username,
+                'role_code'       => $roleCode,
+                'ip_address'      => $ip,
+                'user_agent'      => 'Mozilla/5.0',
+                'created_at'      => $createdAt,
+            ];
+        };
+
+        $demoLogs = [];
+
+        // 1. Receiving RM segar (RCV-202612-0003)
+        $demoLogs[] = $makeLog(
+            'D2',
+            'RECEIVING_RM',
+            'rm_receivings',
+            5,
+            'RCV-202612-0003',
+            6,
+            '2026-12-15 08:30:00+07',
+            null,
+            ['receiving_number' => 'RCV-202612-0003', 'supplier_type' => 'PERUSAHAAN', 'supplier_doc_ref' => 'SJ-SUP-20261215'],
+            ['warehouse' => 'WH-RM', 'item_count' => 8, 'receipt_date' => '2026-12-15']
+        );
+
+        // 2. Pembuatan & Approval SO (SO-18 s.d. SO-25)
+        $demoSoRows = $this->db->table('sales_orders')
+            ->where('id >=', 18)
+            ->orderBy('id', 'ASC')
+            ->get()
+            ->getResultArray();
+        foreach ($demoSoRows as $so) {
+            $soId  = (int) $so['id'];
+            $soNum = (string) $so['so_number'];
+            $isPending = (string) $so['status'] === 'Pending Approval';
+            $demoLogs[] = $makeLog(
+                'D1',
+                $isPending ? 'SUBMIT_NON_PROFIT' : 'CREATE',
+                'sales_orders',
+                $soId,
+                $soNum,
+                2,
+                (string) $so['created_at'],
+                $isPending ? ['status' => 'Draft'] : null,
+                [
+                    'so_number'      => $soNum,
+                    'status'         => $isPending ? 'Pending Approval' : 'Submitted',
+                    'hpp_zone'       => $so['hpp_zone'],
+                    'net_amount'     => (float) $so['net_amount'],
+                    'approval_level' => $so['approval_level'],
+                ],
+                array_filter([
+                    'customer_id'       => (int) $so['customer_id'],
+                    'non_profit_reason' => $so['non_profit_reason'],
+                ], static fn ($v): bool => $v !== null)
+            );
+            if (! empty($so['approved_by']) && ! empty($so['approved_at'])) {
+                $demoLogs[] = $makeLog(
+                    'D1',
+                    'APPROVE',
+                    'sales_orders',
+                    $soId,
+                    $soNum,
+                    (int) $so['approved_by'],
+                    (string) $so['approved_at'],
+                    ['status' => 'Submitted'],
+                    ['status' => 'Approved', 'net_amount' => (float) $so['net_amount']],
+                    ['hpp_zone' => $so['hpp_zone'], 'approval_level' => $so['approval_level']]
+                );
+            }
+        }
+
+        // 3. Pembuatan PRO (PRO-13 s.d. PRO-19)
+        $demoPros = $this->db->table('production_orders')
+            ->where('id >=', 13)
+            ->orderBy('id', 'ASC')
+            ->get()
+            ->getResultArray();
+        foreach ($demoPros as $pro) {
+            $demoLogs[] = $makeLog(
+                'D3',
+                'CREATE',
+                'production_orders',
+                (int) $pro['id'],
+                (string) $pro['pro_number'],
+                5,
+                (string) $pro['created_at'],
+                null,
+                [
+                    'pro_number'   => $pro['pro_number'],
+                    'pro_type'     => $pro['pro_type'],
+                    'batch_number' => $pro['batch_number'],
+                    'qty_target'   => (float) $pro['qty_target'],
+                ],
+                ['item_fg_id' => (int) $pro['item_fg_id'], 'bom_header_id' => (int) $pro['bom_header_id']]
+            );
+        }
+
+        // 4. Posting SPBB Awal untuk PRO-13 s.d. PRO-19 (yang sudah Posted)
+        $demoSpbbs = $this->db->table('spbb_documents sd')
+            ->select('sd.id, sd.spbb_number, sd.spbb_type, sd.pro_id, sd.wo_id, sd.parent_spbb_id, sd.posted_at, wo.wo_number')
+            ->join('work_orders wo', 'wo.id = sd.wo_id', 'inner')
+            ->where('sd.pro_id >=', 13)
+            ->where('sd.status', 'Posted')
+            ->orderBy('sd.posted_at', 'ASC')
+            ->orderBy('sd.id', 'ASC')
+            ->get()
+            ->getResultArray();
+        foreach ($demoSpbbs as $spbb) {
+            $demoLogs[] = $makeLog(
+                'D2',
+                'POST',
+                'spbb_documents',
+                (int) $spbb['id'],
+                (string) $spbb['spbb_number'],
+                6,
+                (string) $spbb['posted_at'],
+                ['status' => 'Requested'],
+                ['status' => 'Posted', 'spbb_type' => $spbb['spbb_type']],
+                ['wo_number' => $spbb['wo_number'], 'pro_id' => (int) $spbb['pro_id']],
+                $spbb['parent_spbb_id'] !== null ? (int) $spbb['parent_spbb_id'] : null
+            );
+        }
+
+        // 5. Inspeksi QC Lini (QC_PASS) untuk PRO-13 s.d. PRO-18
+        $demoQcis = $this->db->table('wo_qc_inspections qci')
+            ->select('qci.id, qci.inspection_number, qci.pro_id, qci.work_order_id, qci.wo_type, qci.check_sequence, qci.result_status, qci.inspected_at, wo.wo_number')
+            ->join('work_orders wo', 'wo.id = qci.work_order_id', 'inner')
+            ->where('qci.pro_id >=', 13)
+            ->orderBy('qci.inspected_at', 'ASC')
+            ->orderBy('qci.id', 'ASC')
+            ->get()
+            ->getResultArray();
+        foreach ($demoQcis as $qci) {
+            $demoLogs[] = $makeLog(
+                'D4',
+                'QC_PASS',
+                'wo_qc_inspections',
+                (int) $qci['id'],
+                (string) $qci['inspection_number'],
+                7,
+                (string) $qci['inspected_at'],
+                ['qc_status' => 'PENDING'],
+                ['result_status' => $qci['result_status'], 'check_sequence' => (int) $qci['check_sequence']],
+                ['wo_number' => $qci['wo_number'], 'wo_type' => $qci['wo_type']]
+            );
+        }
+
+        // 6. Input PRO Result (PRO Result 8 s.d. 13 untuk PRO-13 s.d. PRO-18)
+        $demoProResults = $this->db->table('pro_results pr')
+            ->select('pr.id, pr.pro_id, pr.qty_produced, pr.status, pr.expired_date, pr.shelf_life_months_snapshot, pr.created_at, po.pro_number, po.batch_number')
+            ->join('production_orders po', 'po.id = pr.pro_id', 'inner')
+            ->where('pr.id >=', 8)
+            ->orderBy('pr.created_at', 'ASC')
+            ->orderBy('pr.id', 'ASC')
+            ->get()
+            ->getResultArray();
+        foreach ($demoProResults as $pr) {
+            $demoLogs[] = $makeLog(
+                'D3',
+                'CREATE_PRO_RESULT',
+                'pro_results',
+                (int) $pr['id'],
+                (string) $pr['pro_number'],
+                5,
+                (string) $pr['created_at'],
+                null,
+                [
+                    'qty_produced'               => (float) $pr['qty_produced'],
+                    'status'                     => 'Pending QC',
+                    'batch_number'               => $pr['batch_number'],
+                    'shelf_life_months_snapshot' => (int) $pr['shelf_life_months_snapshot'],
+                    'expired_date'               => $pr['expired_date'],
+                ],
+                ['pro_id' => (int) $pr['pro_id']]
+            );
+        }
+
+        // 7. Posting Final IR (IR-8 s.d. IR-12)
+        $demoIrs = $this->db->table('inspection_reports')
+            ->where('id >=', 8)
+            ->orderBy('inspected_at', 'ASC')
+            ->orderBy('id', 'ASC')
+            ->get()
+            ->getResultArray();
+        foreach ($demoIrs as $ir) {
+            $demoLogs[] = $makeLog(
+                'D4',
+                'POST_IR',
+                'inspection_reports',
+                (int) $ir['id'],
+                (string) $ir['ir_number'],
+                7,
+                (string) $ir['inspected_at'],
+                null,
+                [
+                    'ir_number'          => $ir['ir_number'],
+                    'qty_inspected'      => (float) $ir['qty_inspected'],
+                    'qty_accepted'       => (float) $ir['qty_accepted'],
+                    'qty_hold'           => (float) $ir['qty_hold'],
+                    'qty_rejected'       => (float) $ir['qty_rejected'],
+                    'qty_hold_remaining' => (float) $ir['qty_hold_remaining'],
+                    'status'             => $ir['status'],
+                ],
+                ['pro_result_id' => (int) $ir['pro_result_id']]
+            );
+        }
+
+        // 8. Posting IR Receipt (IRR-RCV-202612-0003 s.d. 0006)
+        $demoIrReceipts = $this->db->table('ir_receipts irr')
+            ->select('irr.id, irr.ir_receipt_number, irr.inspection_report_id, irr.receipt_date, irr.created_at, ir.ir_number')
+            ->join('inspection_reports ir', 'ir.id = irr.inspection_report_id', 'inner')
+            ->where('irr.id >=', 9)
+            ->orderBy('irr.created_at', 'ASC')
+            ->orderBy('irr.id', 'ASC')
+            ->get()
+            ->getResultArray();
+        foreach ($demoIrReceipts as $irr) {
+            $demoLogs[] = $makeLog(
+                'D2',
+                'POST_IR_RECEIPT',
+                'ir_receipts',
+                (int) $irr['id'],
+                (string) $irr['ir_receipt_number'],
+                6,
+                (string) $irr['created_at'],
+                null,
+                ['ir_receipt_number' => $irr['ir_receipt_number'], 'receipt_date' => $irr['receipt_date']],
+                ['inspection_report_id' => (int) $irr['inspection_report_id'], 'ir_number' => $irr['ir_number']]
+            );
+        }
+
+        // 9. Penerbitan DO (DO-10 s.d. DO-13), Dispatch DO (DO-11 s.d. DO-13), Konfirmasi Diterima & Pelunasan (DO-12, DO-13)
+        $demoDos = $this->db->table('delivery_orders')
+            ->where('id >=', 10)
+            ->orderBy('id', 'ASC')
+            ->get()
+            ->getResultArray();
+        foreach ($demoDos as $do) {
+            $doId  = (int) $do['id'];
+            $doNum = (string) $do['do_number'];
+            $demoLogs[] = $makeLog(
+                'D4',
+                'DO_CREATED',
+                'delivery_orders',
+                $doId,
+                $doNum,
+                8,
+                (string) $do['created_at'],
+                null,
+                ['do_number' => $doNum, 'do_type' => $do['do_type'], 'status' => 'Siap Kirim'],
+                ['sales_order_id' => (int) $do['sales_order_id']]
+            );
+            if (! empty($do['dispatched_at'])) {
+                $demoLogs[] = $makeLog(
+                    'D2',
+                    'DO_DISPATCH',
+                    'delivery_orders',
+                    $doId,
+                    $doNum,
+                    6,
+                    (string) $do['dispatched_at'],
+                    ['status' => 'Siap Kirim'],
+                    ['status' => 'Kirim'],
+                    ['sales_order_id' => (int) $do['sales_order_id'], 'warehouse' => 'WH-FG']
+                );
+            }
+            if (! empty($do['received_at'])) {
+                $demoLogs[] = $makeLog(
+                    'D4',
+                    'CONFIRM_RECEIVED',
+                    'delivery_orders',
+                    $doId,
+                    $doNum,
+                    8,
+                    (string) $do['received_at'],
+                    ['status' => 'Kirim'],
+                    ['status' => 'Diterima', 'received_at' => $do['received_at']],
+                    ['sales_order_id' => (int) $do['sales_order_id'], 'payment_due_date' => $do['payment_due_date']]
+                );
+            }
+            if ((string) ($do['payment_status'] ?? '') === 'LUNAS' && ! empty($do['paid_at'])) {
+                $demoLogs[] = $makeLog(
+                    'D1',
+                    'PAYMENT_PAID',
+                    'delivery_orders',
+                    $doId,
+                    $doNum,
+                    2,
+                    (string) $do['paid_at'],
+                    ['payment_status' => 'BELUM'],
+                    ['payment_status' => 'LUNAS', 'payment_reference' => $do['payment_reference']],
+                    ['sales_order_id' => (int) $do['sales_order_id'], 'payment_due_date' => $do['payment_due_date']]
+                );
+            }
+        }
+
+        // 10. Pengajuan Retur (RET-2, RET-3), Verifikasi QC & Approval Manager Sales pada RET-2
+        $demoReturns = $this->db->table('sales_returns')
+            ->where('id >=', 2)
+            ->orderBy('id', 'ASC')
+            ->get()
+            ->getResultArray();
+        foreach ($demoReturns as $ret) {
+            $retId  = (int) $ret['id'];
+            $retNum = (string) $ret['return_number'];
+            $demoLogs[] = $makeLog(
+                'D1',
+                'CREATE',
+                'sales_returns',
+                $retId,
+                $retNum,
+                2,
+                (string) $ret['submitted_at'],
+                null,
+                ['return_number' => $retNum, 'status' => 'Pending QC'],
+                ['delivery_order_id' => (int) $ret['delivery_order_id'], 'sales_order_id' => (int) $ret['sales_order_id']]
+            );
+            if (! empty($ret['qc_verified_by']) && ! empty($ret['qc_verified_at'])) {
+                $demoLogs[] = $makeLog(
+                    'D4',
+                    'RETURN_QC_VERIFY',
+                    'sales_returns',
+                    $retId,
+                    $retNum,
+                    (int) $ret['qc_verified_by'],
+                    (string) $ret['qc_verified_at'],
+                    ['status' => 'Pending QC'],
+                    ['status' => 'Verified Defect', 'ir_evidence_id' => (int) $ret['ir_evidence_id']],
+                    ['delivery_order_id' => (int) $ret['delivery_order_id']]
+                );
+            }
+            if (! empty($ret['approved_by']) && ! empty($ret['approved_at'])) {
+                $demoLogs[] = $makeLog(
+                    'D1',
+                    'APPROVE',
+                    'sales_returns',
+                    $retId,
+                    $retNum,
+                    (int) $ret['approved_by'],
+                    (string) $ret['approved_at'],
+                    ['status' => 'Verified Defect'],
+                    ['status' => 'Approved'],
+                    ['delivery_order_id' => (int) $ret['delivery_order_id'], 'sales_order_id' => (int) $ret['sales_order_id']]
+                );
+            }
+        }
+
+        // Urutkan seluruh entri log baru secara kronologis (created_at ASC) lalu beri id >= 17
+        usort($demoLogs, static function (array $a, array $b): int {
+            $cmp = strcmp((string) $a['created_at'], (string) $b['created_at']);
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            $cmp = strcmp((string) $a['domain_code'], (string) $b['domain_code']);
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            return strcmp((string) $a['document_number'], (string) $b['document_number']);
+        });
+
+        $nextLogId = 17;
+        foreach ($demoLogs as &$logRow) {
+            $logRow['id'] = $nextLogId++;
+        }
+        unset($logRow);
+
+        if ($demoLogs !== []) {
+            $this->db->table('master_log_activities')->insertBatch($demoLogs);
+        }
     }
 }
