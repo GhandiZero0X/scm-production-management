@@ -390,34 +390,7 @@ class ReturnInspectionService
             );
         }
 
-        // Evaluasi parameter FINAL_IR dari Master Parameter QC
-        $finalParams = $this->getFinalIrParameters();
-        if ($finalParams === []) {
-            throw new QcValidationException('VAL-004', 'Master parameter QC tahap FINAL_IR tidak ditemukan / tidak aktif.');
-        }
-
-        $paramValues  = is_array($payload['final_ir_values'] ?? null) ? $payload['final_ir_values'] : [];
         $summaryParts = [];
-
-        foreach ($finalParams as $param) {
-            $code   = (string) ($param['code'] ?? '');
-            $rawVal = $paramValues[$code] ?? null;
-                $mandatory = filter_var($param['is_mandatory'] ?? true, FILTER_VALIDATE_BOOLEAN);
-                if (! $mandatory && ($rawVal === null || $rawVal === '')) {
-                    continue;
-                }
-            $eval   = $this->qcParameterModel->evaluateParameterValue($param, $rawVal);
-
-            if ($eval['error'] !== null) {
-                throw new QcValidationException('VAL-002', ($param['name'] ?? $code) . ': ' . $eval['error'], [
-                    'final_ir_values' => $eval['error'],
-                ]);
-            }
-
-            $unit           = trim((string) ($param['unit_label'] ?? ''));
-            $valDisplay     = (string) $eval['measured_value'] . ($unit !== '' ? ' ' . $unit : '');
-            $summaryParts[] = ($param['name'] ?? $code) . ': ' . $valDisplay . ' (' . $eval['result_label'] . ')';
-        }
 
         $defectClass = trim((string) ($payload['defect_classification'] ?? ''));
         $physNotes   = trim((string) ($payload['physical_condition_notes'] ?? ''));

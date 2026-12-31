@@ -360,25 +360,8 @@ class DeliveryOrderService
                 throw new QcValidationException('VAL-003', 'Kuantitas kirim melebihi sisa order SO yang belum dibuatkan DO untuk item #' . $soiId . '.');
             }
 
-            $unitCode = strtoupper(trim((string) ($soi['unit_code'] ?? 'PCS')));
-            if (in_array($unitCode, ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR', 'SET', 'ROLL', 'BAG', 'CTN'], true)
-                && preg_match('/\.[0-9]*[1-9]/', $qtyStr) === 1) {
-                throw new QcValidationException(
-                    'VAL-002',
-                    "Kuantitas kirim untuk satuan {$unitCode} wajib berupa bilangan bulat, tidak boleh desimal.",
-                    ['qty_delivered' => "Qty {$unitCode} wajib bilangan bulat, tidak boleh desimal."]
-                );
-            }
-
             $factor  = $this->normalizeDecimal($soi['conversion_factor_snapshot'] ?? '1') ?? '1.0000';
             $qtyBase = bcmul($qtyStr, $factor, self::SCALE);
-            if (preg_match('/\.[0-9]*[1-9]/', $qtyBase) === 1) {
-                throw new QcValidationException(
-                    'VAL-002',
-                    'Kuantitas kirim dalam PCS wajib berupa bilangan bulat, tidak boleh desimal.',
-                    ['qty_delivered' => 'Qty PCS wajib bilangan bulat, tidak boleh desimal.']
-                );
-            }
 
             $insertItems[] = [
                 'sales_order_item_id'        => $soiId,

@@ -127,9 +127,28 @@ class NotificationService
                 $add('Verifikasi Retur', "{$retQc} retur menunggu verifikasi QC.", 'amber', 'qc/return-inspections', $retQc);
             }
         } elseif ($roleCode === 'logistics') {
-            $soOpen = $countQuery("SELECT COUNT(*) AS cnt FROM sales_orders WHERE status IN ('Approved', 'Partially Delivered')");
+            $soOpen = $countQuery(
+                "SELECT COUNT(DISTINCT so.id) AS cnt
+                 FROM sales_orders so
+                 WHERE so.status IN ('Approved', 'Partially Delivered')
+                   AND EXISTS (
+                       SELECT 1 FROM stock_balances sb
+                       INNER JOIN warehouses w ON w.id = sb.warehouse_id
+                       WHERE sb.qty_on_hand > 0
+                         AND (
+                             (COALESCE(UPPER(so.so_type), 'REGULER') <> 'REJECT' AND w.code = 'WH-FG' AND sb.sales_order_id = so.id)
+                             OR (UPPER(so.so_type) = 'REJECT' AND w.code = 'WH-DEFECT' AND EXISTS (
+                                 SELECT 1 FROM sales_order_items soi
+                                 WHERE soi.sales_order_id = so.id AND soi.item_id = sb.item_id
+                             ) AND EXISTS (
+                                 SELECT 1 FROM batches bt
+                                 WHERE bt.id = sb.batch_id AND bt.reject_disposition = 'SIAP_JUAL_REJECT'
+                             ))
+                         )
+                   )"
+            );
             if ($soOpen > 0) {
-                $add('Sales Order Siap DO', "{$soOpen} Sales Order menunggu pembuatan Surat Jalan (DO).", 'amber', 'delivery-orders', $soOpen);
+                $add('Sales Order Siap DO', "{$soOpen} Sales Order memiliki stok siap kirim untuk pembuatan Surat Jalan (DO).", 'amber', 'delivery-orders', $soOpen);
             }
             $doActive = $countQuery("SELECT COUNT(*) AS cnt FROM delivery_orders WHERE status IN ('Siap Kirim', 'Kirim')");
             if ($doActive > 0) {
