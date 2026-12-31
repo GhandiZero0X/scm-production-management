@@ -58,7 +58,7 @@ class ProductionReports extends BaseController
         $filters = $this->hppFilters();
         $lines = [];
         $lines = [];
-        $lines[] = ['No. PRO', 'Batch', 'Dibuat', 'Tipe', 'Kode FG', 'Produk Jadi', 'Target (PCS)', 'Qty Bagus (PCS)', 'Reject (PCS)', 'Selisih Variansi (PCS)', 'Alasan Variansi', 'Bahan Fisik', 'Jasa Utilitas', 'SPBB Lanjutan', 'Pengurang Sisa', 'Total HPP', 'HPP per Qty Bagus'];
+        $lines[] = ['No. PRO', 'No. Batch', 'Waktu Dibuat', 'Jenis PRO', 'Kode Produk', 'Nama Produk', 'Target (PCS)', 'Hasil Lolos QC (PCS)', 'Rusak/Reject (PCS)', 'Selisih Target (PCS)', 'Catatan (WO & Selisih Bahan)', 'Biaya Bahan Baku', 'Biaya Utilitas', 'Biaya SPBB Lanjutan', 'Potongan Sisa Bahan', 'Total Biaya Produksi (HPP)', 'Biaya per PCS'];
         foreach ($data['pro_rows'] as $r) {
             $qtyGood = PpicMasterService::decimal($r['qty_good'] ?? $r['qty_produced'] ?? '0', 4);
             $lines[] = [
@@ -141,6 +141,7 @@ class ProductionReports extends BaseController
                 'Rp ' . self::formatDecimal($r['total_hpp_overhead'], 0),
                 'Rp ' . self::formatDecimal($r['effective_total_hpp'], 0),
                 'Rp ' . self::formatDecimal($r['effective_hpp_per_unit'], 2),
+                trim((string) ($r['variance_reason'] ?? '')) !== '' ? trim((string) $r['variance_reason']) : '-',
             ];
         }
 
@@ -156,10 +157,10 @@ class ProductionReports extends BaseController
         }
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Laporan Produksi & Rekap HPP - PT Jatim Food Nusantara',
-            'Rekapitulasi berbasis snapshot historis: Bahan Fisik, Jasa Utilitas, SPBB Lanjutan, dan Pengurang Sisa WH-PROD.',
-            ['No. PRO', 'Batch', 'Produk Jadi', 'Target', 'Qty Bagus', 'Selisih', 'Bahan Fisik', 'Utilitas', 'Total HPP', 'HPP/Qty Bagus'],
+            'Ringkasan hasil produksi, biaya (bahan, utilitas, SPBB lanjutan, potongan sisa), serta seluruh catatan WO dan selisih bahan.',
+            ['No. PRO', 'Batch', 'Produk', 'Target', 'Lolos QC', 'Selisih', 'Bahan Baku', 'Utilitas', 'Total HPP', 'Biaya/PCS', 'Catatan'],
             $rows,
-            [11, 14, 16, 7, 8, 7, 9, 8, 10, 10],
+            [10, 11, 13, 6, 7, 6, 8, 7, 9, 8, 15],
             $summary
         );
         $filename = $this->reportFilename('Laporan_Produksi_Hpp', $filters, 'pdf');
@@ -205,8 +206,9 @@ class ProductionReports extends BaseController
         $canViewFinancials = FinancialVisibility::canViewCurrent();
         $filters = $this->usageFilters();
         $lines = [];
-        $lines = [];
-        $lines[] = $canViewFinancials ? ['No. WO', 'Waktu WO', 'No. PRO', 'Batch', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Takaran Resep', 'Cadangan Awal', 'Cadangan Terpakai', 'Cadangan Sisa', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai', 'Subtotal Biaya'] : ['No. WO', 'Waktu WO', 'No. PRO', 'Batch', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Takaran Resep', 'Cadangan Awal', 'Cadangan Terpakai', 'Cadangan Sisa', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai'];
+        $lines[] = $canViewFinancials
+            ? ['No. WO', 'Waktu WO', 'No. PRO', 'No. Batch', 'Tahap', 'Kode Barang', 'Nama Barang', 'Jenis', 'Satuan', 'Standar Resep', 'Cadangan Awal', 'Cadangan Terpakai', 'Sisa Cadangan', 'Dari Sisa WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Total Terpakai', 'Biaya', 'Catatan (Selisih & WO)']
+            : ['No. WO', 'Waktu WO', 'No. PRO', 'No. Batch', 'Tahap', 'Kode Barang', 'Nama Barang', 'Jenis', 'Satuan', 'Standar Resep', 'Cadangan Awal', 'Cadangan Terpakai', 'Sisa Cadangan', 'Dari Sisa WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Total Terpakai', 'Catatan (Selisih & WO)'];
         foreach ($data['rows'] as $r) {
             $reserveInitial = PpicMasterService::decimal($r['qty_reserve'] ?? '0', 4);
             $reserveUsed = PpicMasterService::decimal($r['qty_reserve_used'] ?? '0', 4);
@@ -231,10 +233,11 @@ class ProductionReports extends BaseController
                 PpicMasterService::decimal($r['qty_consumed'], 4),
             ];
             if ($canViewFinancials) { $line[] = PpicMasterService::decimal($r['subtotal_cost'], 2); }
+            $line[] = self::combineUsageNotes($r);
             $lines[] = $line;
         }
 
-        $stringCols    = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+        $stringCols    = $canViewFinancials ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 19] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 18];
         $decimalScales = [
             9  => 4,
             10 => 4,
@@ -289,6 +292,8 @@ class ProductionReports extends BaseController
                 self::formatDecimal($r['qty_consumed'], 2) . ' ' . $r['unit_code'],
             ];
             if ($canViewFinancials) { $pdfRow[] = 'Rp ' . self::formatDecimal($r['subtotal_cost'], 0); }
+            $note = self::combineUsageNotes($r);
+            $pdfRow[] = $note !== '' ? $note : '-';
             $rows[] = $pdfRow;
         }
 
@@ -304,10 +309,10 @@ class ProductionReports extends BaseController
         }
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Laporan Pemakaian Bahan & Utilitas - PT Jatim Food Nusantara',
-            $canViewFinancials ? 'Rincian pemakaian bahan fisik (RM) dan meter utilitas (JASA) per Work Order berdasarkan snapshot harga standar.' : 'Rincian qty pemakaian bahan fisik (RM) dan meter utilitas (JASA) per Work Order.',
-            $canViewFinancials ? ['No. WO', 'No. PRO', 'Waktu WO', 'Nama Bahan / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa Akhir', 'Terpakai', 'Biaya'] : ['No. WO', 'No. PRO', 'Waktu WO', 'Nama Bahan / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa Akhir', 'Terpakai'],
+            $canViewFinancials ? 'Rincian pemakaian bahan baku, utilitas, Perlengkapan QC, biaya, serta catatan selisih dan catatan WO.' : 'Rincian jumlah pemakaian bahan baku, utilitas, Perlengkapan QC, serta catatan selisih dan catatan WO.',
+            $canViewFinancials ? ['No. WO', 'No. PRO', 'Waktu WO', 'Barang / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa', 'Terpakai', 'Biaya', 'Catatan'] : ['No. WO', 'No. PRO', 'Waktu WO', 'Barang / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa', 'Terpakai', 'Catatan'],
             $rows,
-            $canViewFinancials ? [11, 11, 14, 15, 7, 7, 7, 7, 7, 7, 7] : [12, 12, 15, 17, 8, 8, 8, 8, 7, 8],
+            $canViewFinancials ? [10, 10, 11, 13, 6, 6, 6, 6, 6, 6, 7, 13] : [10, 10, 12, 14, 7, 7, 6, 6, 6, 7, 15],
             $summary
         );
         $filename = $this->reportFilename('Laporan_Pemakaian_Bahan_Baku', $filters, 'pdf');
@@ -348,6 +353,23 @@ class ProductionReports extends BaseController
         };
     }
 
+    /** @param array<string, mixed> $row */
+    private static function combineUsageNotes(array $row): string
+    {
+        $parts = [];
+        $varReason = trim((string) ($row['variance_reason'] ?? ''));
+        if ($varReason !== '') {
+            $parts[] = 'Selisih: ' . $varReason;
+        }
+        $woNotes = trim((string) ($row['wo_execution_notes'] ?? ''));
+        if ($woNotes !== '') {
+            $stage = trim((string) ($row['wo_type'] ?? 'WO'));
+            $parts[] = $stage . ': ' . $woNotes;
+        }
+
+        return implode(' | ', $parts);
+    }
+
     /**
      * Nama file seperti dokumen perusahaan: jenis laporan, periode filter,
      * lalu tanggal jam menit detik WIB saat dibuat.
@@ -356,12 +378,17 @@ class ProductionReports extends BaseController
      */
     private function reportFilename(string $jenis, array $filters, string $ext): string
     {
-        $from = trim((string) ($filters['date_from'] ?? ''));
-        $to = trim((string) ($filters['date_to'] ?? ''));
-        $periode = ($from !== '' && $to !== '') ? "_Periode_{$from}_sampai_{$to}"
-            : ($from !== '' ? "_Periode_mulai_{$from}" : ($to !== '' ? "_Periode_sampai_{$to}" : '_Periode_Semua'));
-        $dibuat = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d_H-i-s');
-        return "{$jenis}{$periode}_Dibuat_{$dibuat}_WIB.{$ext}";
+        $ts    = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Ymd_His');
+        $proNo = trim((string) ($filters['pro_number'] ?? ''));
+        if ($proNo !== '') {
+            $safePro = preg_replace('/[^A-Za-z0-9_-]/', '', $proNo) ?? $proNo;
+            return "{$jenis}_{$safePro}_{$ts}.{$ext}";
+        }
+        $from = str_replace('-', '', trim((string) ($filters['date_from'] ?? '')));
+        $to   = str_replace('-', '', trim((string) ($filters['date_to'] ?? '')));
+        $periode = ($from !== '' && $to !== '') ? "_{$from}-{$to}"
+            : ($from !== '' ? "_{$from}" : ($to !== '' ? "_sd_{$to}" : ''));
+        return "{$jenis}{$periode}_{$ts}.{$ext}";
     }
 
     /** @param array<string, mixed> $filters @return list<string> */
@@ -373,7 +400,7 @@ class ProductionReports extends BaseController
             ? trim(($from !== '' ? $from : 'awal') . ' sampai ' . ($to !== '' ? $to : 'akhir'))
             : 'Semua periode';
         $filterText = [];
-        foreach (['q' => 'Pencarian', 'pro_type' => 'Tipe PRO', 'wo_type' => 'Tahap WO', 'item_type' => 'Jenis item'] as $key => $label) {
+        foreach (['pro_number' => 'No. PRO', 'q' => 'Pencarian', 'pro_type' => 'Tipe PRO', 'wo_type' => 'Tahap WO', 'item_type' => 'Jenis item'] as $key => $label) {
             if (trim((string) ($filters[$key] ?? '')) !== '') {
                 $filterText[] = $label . ': ' . trim((string) $filters[$key]);
             }
@@ -435,12 +462,11 @@ class ProductionReports extends BaseController
     private function hppFilters(): array
     {
         $q = mb_substr(trim(is_scalar($this->request->getGet('q')) ? (string) $this->request->getGet('q') : ''), 0, 100);
-        if ($q === '') {
-            $q = trim((string) ($this->request->getGet('pro_number') ?? ''));
-        }
+        $proNumber = mb_substr(trim(is_scalar($this->request->getGet('pro_number')) ? (string) $this->request->getGet('pro_number') : ''), 0, 40);
 
         return [
             'q'          => $q,
+            'pro_number' => $proNumber,
             'date_from'  => (string) $this->request->getGet('date_from'),
             'date_to'    => (string) $this->request->getGet('date_to'),
             'item_fg_id' => (string) $this->request->getGet('item_fg_id'),
@@ -452,16 +478,15 @@ class ProductionReports extends BaseController
     private function usageFilters(): array
     {
         $q = mb_substr(trim(is_scalar($this->request->getGet('q')) ? (string) $this->request->getGet('q') : ''), 0, 100);
-        if ($q === '') {
-            $q = trim((string) ($this->request->getGet('pro_number') ?? ''));
-        }
+        $proNumber = mb_substr(trim(is_scalar($this->request->getGet('pro_number')) ? (string) $this->request->getGet('pro_number') : ''), 0, 40);
 
         return [
-            'q'         => $q,
-            'date_from' => (string) $this->request->getGet('date_from'),
-            'date_to'   => (string) $this->request->getGet('date_to'),
-            'wo_type'   => (string) $this->request->getGet('wo_type'),
-            'item_type' => (string) $this->request->getGet('item_type'),
+            'q'          => $q,
+            'pro_number' => $proNumber,
+            'date_from'  => (string) $this->request->getGet('date_from'),
+            'date_to'    => (string) $this->request->getGet('date_to'),
+            'wo_type'    => (string) $this->request->getGet('wo_type'),
+            'item_type'  => (string) $this->request->getGet('item_type'),
         ];
     }
 

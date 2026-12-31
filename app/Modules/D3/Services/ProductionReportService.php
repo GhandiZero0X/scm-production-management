@@ -236,6 +236,10 @@ class ProductionReportService implements HppReportServiceInterface
             $where[]  = 'po.pro_type = ?';
             $params[] = $proType;
         }
+        if (trim((string) ($filters['pro_number'] ?? '')) !== '') {
+            $where[]  = 'UPPER(po.pro_number) = UPPER(?)';
+            $params[] = trim((string) $filters['pro_number']);
+        }
         if (trim((string) ($filters['q'] ?? '')) !== '') {
             $like     = self::likePattern((string) $filters['q']);
             $where[]  = "(po.pro_number ILIKE ? ESCAPE '\\' OR i.code ILIKE ? ESCAPE '\\' OR i.name ILIKE ? ESCAPE '\\')";
@@ -250,7 +254,7 @@ class ProductionReportService implements HppReportServiceInterface
         // baris pro_results tidak terduplikasi di daftar maupun KPI.
         $resultJoin = <<<'SQL'
             LEFT JOIN LATERAL (
-                SELECT qty_produced, qty_good, qty_reject, qty_rework, total_hpp_snapshot, hpp_per_unit_snapshot, status
+                SELECT qty_produced, qty_good, qty_reject, qty_rework, variance_reason AS result_variance_reason, total_hpp_snapshot, hpp_per_unit_snapshot, status
                 FROM pro_results
                 WHERE pro_id = po.id
                 ORDER BY id DESC
@@ -269,7 +273,20 @@ class ProductionReportService implements HppReportServiceInterface
                    COALESCE(pr.qty_good, pr.qty_produced, 0) AS qty_good,
                    COALESCE(pr.qty_reject, 0) AS qty_reject,
                    COALESCE(pr.qty_rework, 0) AS qty_rework,
-                   (SELECT wo3.execution_notes FROM work_orders wo3 WHERE wo3.pro_id = po.id AND wo3.wo_type = 'L3' ORDER BY wo3.id DESC LIMIT 1) AS variance_reason,
+                   NULLIF(TRIM(CONCAT_WS(' | ',
+                       CASE WHEN NULLIF(TRIM(COALESCE(pr.result_variance_reason, '')), '') IS NOT NULL
+                            THEN 'Hasil PRO: ' || TRIM(pr.result_variance_reason) END,
+                       (SELECT STRING_AGG(wo_n.wo_type || ': ' || TRIM(wo_n.execution_notes), ' | ' ORDER BY wo_n.wo_type)
+                        FROM work_orders wo_n
+                        WHERE wo_n.pro_id = po.id
+                          AND NULLIF(TRIM(COALESCE(wo_n.execution_notes, '')), '') IS NOT NULL),
+                       (SELECT STRING_AGG(wo_s.wo_type || ' ' || si.name || ': ' || TRIM(s.variance_reason), ' | ' ORDER BY wo_s.wo_type, si.code)
+                        FROM wo_bom_snapshots s
+                        INNER JOIN work_orders wo_s ON wo_s.id = s.work_order_id
+                        INNER JOIN items si ON si.id = s.item_id
+                        WHERE wo_s.pro_id = po.id
+                          AND NULLIF(TRIM(COALESCE(s.variance_reason, '')), '') IS NOT NULL)
+                   )), '') AS variance_reason,
                    COALESCE(pr.total_hpp_snapshot, po.total_hpp) AS effective_total_hpp,
                    COALESCE(pr.hpp_per_unit_snapshot, po.hpp_per_unit) AS effective_hpp_per_unit,
                    pr.status AS result_status,
@@ -280,7 +297,7 @@ class ProductionReportService implements HppReportServiceInterface
             {$resultJoin}
             LEFT JOIN work_orders wo ON wo.pro_id = po.id
             WHERE {$whereSql}
-            GROUP BY po.id, i.code, i.name, pr.qty_produced, pr.qty_good, pr.qty_reject, pr.qty_rework, pr.total_hpp_snapshot, pr.hpp_per_unit_snapshot, pr.status
+            GROUP BY po.id, i.code, i.name, pr.qty_produced, pr.qty_good, pr.qty_reject, pr.qty_rework, pr.result_variance_reason, pr.total_hpp_snapshot, pr.hpp_per_unit_snapshot, pr.status
             ORDER BY po.created_at DESC, po.id DESC
             LIMIT {$fetchRows}
             SQL,
@@ -367,6 +384,10 @@ class ProductionReportService implements HppReportServiceInterface
             $where[]  = 'wbs.item_type_snapshot = ?';
             $params[] = $itemType;
         }
+        if (trim((string) ($filters['pro_number'] ?? '')) !== '') {
+            $where[]  = 'UPPER(po.pro_number) = UPPER(?)';
+            $params[] = trim((string) $filters['pro_number']);
+        }
         if (trim((string) ($filters['q'] ?? '')) !== '') {
             $like     = self::likePattern((string) $filters['q']);
             $where[]  = "(wo.wo_number ILIKE ? ESCAPE '\\' OR po.pro_number ILIKE ? ESCAPE '\\' OR i.code ILIKE ? ESCAPE '\\' OR i.name ILIKE ? ESCAPE '\\')";
@@ -390,7 +411,7 @@ class ProductionReportService implements HppReportServiceInterface
 
         $rows = $this->db->query(
             <<<SQL
-            SELECT wbs.*, wo.wo_number, wo.wo_type, wo.level_name,
+            SELECT wbs.*, wo.wo_number, wo.wo_type, wo.level_name, wo.execution_notes AS wo_execution_notes,
                    {$woDateExpr} AS wo_date,
                    po.id AS pro_id, po.pro_number, po.batch_number, po.created_at AS pro_date,
                    fg.code AS fg_code, fg.name AS fg_name,
