@@ -42,29 +42,34 @@ $RECYCLE.BIN/
 # These should never be under version control,
 # as it poses a security risk.
 .env
+.env.*
+!.env.example
 .vagrant
 Vagrantfile
 
 #-------------------------
-# Temporary Files
+# Database Backups & Dumps
 #-------------------------
+*.sql
+*.dump
+*.bak
+*.sqlite
+*.sqlite3
+
+#-------------------------
+# Temporary & Log Files
+#-------------------------
+*.tmp
+*.log
 /writable/cache/*
-!/writable/cache/index.html
-
 /writable/logs/*
-!/writable/logs/index.html
-
 /writable/session/*
-!/writable/session/index.html
-
 /writable/uploads/*
-!/writable/uploads/index.html
-
 /writable/debugbar/*
-!/writable/debugbar/index.html
-
 /writable/certs/*
-!/writable/certs/index.html
+!/writable/**/index.html
+!/writable/**/.htaccess
+!/writable/**/.gitkeep
 
 php_errors.log
 
@@ -83,6 +88,8 @@ php_errors.log
 
 # Don't save phpunit under version control.
 /phpunit
+.phpunit.result.cache
+/phpunit.xml
 
 #-------------------------
 # Composer
@@ -125,8 +132,8 @@ _modules/*
 # Visual Studio Code
 .vscode/
 
-# Local AI Agent Skills
+# Local AI Agent Skills & Development Artifacts
 .agents/
+development/
 
 /results/
-/phpunit.xml
