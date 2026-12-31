@@ -107,7 +107,7 @@ $bootData = [
 
     <div class="irr-filter-bar mb-3">
       <div class="irr-filter-item--search">
-        <input id="irrFilterSearch" type="search" class="form-control form-control-sm" placeholder="<?= esc(lang('QualityLogistics.return_inspections.search_placeholder'), 'attr') ?>" aria-label="<?= esc(lang('QualityLogistics.return_inspections.search_aria'), 'attr') ?>">
+        <input id="irrFilterSearch" type="search" maxlength="100" class="form-control form-control-sm" placeholder="<?= esc(lang('QualityLogistics.return_inspections.search_placeholder'), 'attr') ?>" aria-label="<?= esc(lang('QualityLogistics.return_inspections.search_aria'), 'attr') ?>">
       </div>
       <div class="irr-filter-item--select">
         <select id="irrFilterStatus" class="form-select form-select-sm" aria-label="<?= esc(lang('QualityLogistics.return_inspections.filter_status_aria'), 'attr') ?>">
@@ -209,7 +209,7 @@ $bootData = [
 
       <div class="mb-4">
         <label for="t1Notes" class="form-label fw-semibold small"><?= esc(lang('QualityLogistics.return_inspections.s1_notes_label')) ?> <span class="text-danger">*</span></label>
-        <textarea id="t1Notes" rows="2" class="form-control" placeholder="<?= esc(lang('QualityLogistics.return_inspections.s1_notes_placeholder'), 'attr') ?>"></textarea>
+        <textarea id="t1Notes" rows="2" maxlength="1000" class="form-control" placeholder="<?= esc(lang('QualityLogistics.return_inspections.s1_notes_placeholder'), 'attr') ?>"></textarea>
       </div>
 
       <div id="t1ReadOnlyNotice" class="jfn-alert-info mb-3" hidden>
@@ -269,88 +269,6 @@ $bootData = [
         <span id="t2RrStatusBadge" class="jfn-chip-warning"><?= esc(lang('QualityLogistics.return_inspections.s2_rr_waiting')) ?></span>
       </div>
 
-      <!-- Parameter FINAL_IR Dinamis -->
-      <div class="mb-4">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-          <div class="d-flex align-items-center gap-2">
-            <span class="jfn-tag-neutral"><?= esc(lang('QualityLogistics.return_inspections.badge_detail')) ?></span>
-            <h3 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.return_inspections.s2_params_title')) ?></h3>
-          </div>
-          <span class="text-muted small"><?= esc(lang('QualityLogistics.return_inspections.s2_params_hint')) ?></span>
-        </div>
-
-        <div class="row g-3" id="t2FinalParamsGrid">
-          <?php foreach ($finalIrParameters as $idx => $fp) : ?>
-            <?php
-              $code       = (string) ($fp['code'] ?? ('QCP-FIN-0' . ($idx + 1)));
-              $name       = (string) ($fp['name'] ?? 'Parameter FINAL_IR');
-              $desc       = (string) ($fp['description'] ?? '');
-              $dataType   = (string) ($fp['data_type'] ?? 'BOOLEAN_STATUS');
-              $passLabel  = (string) ($fp['pass_label'] ?? 'Lulus');
-              $failLabel  = (string) ($fp['fail_label'] ?? 'Tidak Lulus');
-              $minVal     = $fp['min_value'] !== null ? (float) $fp['min_value'] : null;
-              $maxVal     = $fp['max_value'] !== null ? (float) $fp['max_value'] : null;
-              $unitLabel  = (string) ($fp['unit_label'] ?? '');
-              $defaultNum = $minVal !== null ? number_format($minVal, 2, '.', '') : '0.00';
-            ?>
-            <div class="col-md-4">
-              <div class="irr-param-card">
-                <div class="irr-param-header">
-                  <div>
-                    <span class="irr-param-code"><?= esc($code) ?></span>
-                    <div class="irr-param-name"><?= ($idx + 1) . '. ' . esc($name) ?></div>
-                    <?php if ($desc !== '') : ?>
-                      <p class="irr-param-desc"><?= esc($desc) ?></p>
-                    <?php endif; ?>
-                  </div>
-                  <span class="jfn-chip-warning"><?= esc(lang('QualityLogistics.return_inspections.badge_required')) ?></span>
-                </div>
-
-                <?php if ($dataType === 'BOOLEAN_STATUS') : ?>
-                  <div class="irr-toggle-group">
-                    <button type="button"
-                            class="irr-toggle-btn is-pass"
-                            data-irr-toggle="<?= esc($code) ?>"
-                            data-label="<?= esc($name) ?>"
-                            data-value="<?= esc($passLabel) ?>"
-                            data-is-pass="1"><?= esc($passLabel) ?></button>
-                    <button type="button"
-                            class="irr-toggle-btn"
-                            data-irr-toggle="<?= esc($code) ?>"
-                            data-label="<?= esc($name) ?>"
-                            data-value="<?= esc($failLabel) ?>"
-                            data-is-pass="0"><?= esc($failLabel) ?></button>
-                  </div>
-                <?php else : ?>
-                  <div class="d-flex justify-content-between align-items-center">
-                    <span class="text-muted small"><?= esc(lang('QualityLogistics.return_inspections.auto_status_label')) ?></span>
-                    <span class="jfn-chip-success" data-irr-num-badge="<?= esc($code) ?>"><?= esc($passLabel) ?></span>
-                  </div>
-                  <div class="input-group input-group-sm">
-                    <input type="number"
-                           step="0.01"
-                           min="0.01"
-                           value="<?= esc($defaultNum) ?>"
-                           class="form-control fw-semibold text-end"
-                           data-irr-num="<?= esc($code) ?>"
-                           data-label="<?= esc($name) ?>"
-                           data-dtype="<?= esc($dataType) ?>"
-                           data-min="<?= $minVal !== null ? esc((string) $minVal) : '' ?>"
-                           data-max="<?= $maxVal !== null ? esc((string) $maxVal) : '' ?>"
-                           data-unit="<?= esc($unitLabel) ?>"
-                           data-pass-label="<?= esc($passLabel) ?>"
-                           data-fail-label="<?= esc($failLabel) ?>">
-                    <?php if ($unitLabel !== '') : ?>
-                      <span class="input-group-text"><?= esc($unitLabel) ?></span>
-                    <?php endif; ?>
-                  </div>
-                <?php endif; ?>
-              </div>
-            </div>
-          <?php endforeach; ?>
-        </div>
-      </div>
-
       <!-- Klasifikasi Cacat & Catatan Kondisi Fisik -->
       <div class="row g-3 mb-4">
         <div class="col-md-5">
@@ -365,7 +283,7 @@ $bootData = [
         </div>
         <div class="col-md-7">
           <label for="t2PhysNotes" class="form-label jfn-label"><?= esc(lang('QualityLogistics.return_inspections.s2_phys_notes_label')) ?> <span class="text-danger">*</span></label>
-          <input id="t2PhysNotes" type="text" class="form-control" placeholder="<?= esc(lang('QualityLogistics.return_inspections.s2_phys_notes_placeholder'), 'attr') ?>">
+          <input id="t2PhysNotes" type="text" maxlength="1000" class="form-control" placeholder="<?= esc(lang('QualityLogistics.return_inspections.s2_phys_notes_placeholder'), 'attr') ?>">
         </div>
       </div>
 
@@ -394,13 +312,13 @@ $bootData = [
           <div class="col-md-3">
             <label for="t2QtyDisposed" class="form-label fw-semibold small"><?= esc(lang('QualityLogistics.return_inspections.s2_qty_disposed_label')) ?></label>
             <div class="input-group">
-              <input id="t2QtyDisposed" type="number" min="1" step="1" class="form-control font-monospace text-end fw-semibold">
+              <input id="t2QtyDisposed" type="number" min="1" step="1" inputmode="numeric" data-jfn-int="1" class="form-control font-monospace text-end fw-semibold">
               <span class="input-group-text" id="t2QtyUnit">PCS</span>
             </div>
           </div>
           <div class="col-12" id="t2DispositionNotesGroup">
             <label for="t2DispositionNotes" class="form-label fw-semibold small"><?= esc(lang('QualityLogistics.return_inspections.s2_disp_notes_label')) ?></label>
-            <input id="t2DispositionNotes" type="text" class="form-control" placeholder="<?= esc(lang('QualityLogistics.return_inspections.s2_disp_notes_placeholder'), 'attr') ?>">
+            <input id="t2DispositionNotes" type="text" maxlength="255" class="form-control" placeholder="<?= esc(lang('QualityLogistics.return_inspections.s2_disp_notes_placeholder'), 'attr') ?>">
           </div>
         </div>
       </div>

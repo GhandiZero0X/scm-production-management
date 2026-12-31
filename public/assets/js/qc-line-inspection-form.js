@@ -214,7 +214,7 @@
             </div>
             <div class="d-flex flex-column gap-2">
               ${controlHtml}
-              <input type="text" class="form-control form-control-sm"
+              <input type="text" maxlength="500" class="form-control form-control-sm"
                 value="${JfnERP.escapeHtml(draft.notes)}"
                 data-note-param="${p.id}"
                 placeholder="${JfnERP.escapeHtml(I18N.ph_param_note || 'Catatan parameter (opsional)...')}"

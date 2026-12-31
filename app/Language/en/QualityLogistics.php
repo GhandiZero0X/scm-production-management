@@ -1111,4 +1111,9 @@ return [
         'excel_h_dispatched'          => 'Dispatched At',
         'excel_h_received'            => 'Received At',
     ],
+    'validation' => [
+        'server_error'         => 'An error occurred while processing your request. Please try again shortly.',
+        'max_length'           => '{field} must not exceed {max} characters.',
+        'payment_ref_required' => 'Payment reference is required.',
+    ],
 ];

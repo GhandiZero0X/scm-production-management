@@ -1111,4 +1111,9 @@ return [
         'excel_h_dispatched'          => 'Waktu Kirim',
         'excel_h_received'            => 'Waktu Diterima',
     ],
+    'validation' => [
+        'server_error'         => 'Terjadi kesalahan saat memproses permintaan. Silakan coba lagi beberapa saat lagi.',
+        'max_length'           => '{field} maksimal {max} karakter.',
+        'payment_ref_required' => 'Referensi bukti pembayaran wajib diisi.',
+    ],
 ];

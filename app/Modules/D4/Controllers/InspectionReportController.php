@@ -126,10 +126,11 @@ class InspectionReportController extends BaseController
                 'csrf_hash'  => csrf_hash(),
             ]);
         } catch (Throwable $e) {
+            log_message('error', '[InspectionReportController::store] ' . $e->getMessage());
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => lang('QualityLogistics.inspection_reports.flash_store_err', ['msg' => $e->getMessage()]),
+                'message'    => lang('QualityLogistics.validation.server_error'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -184,10 +185,11 @@ class InspectionReportController extends BaseController
                 'csrf_hash'  => csrf_hash(),
             ]);
         } catch (Throwable $e) {
+            log_message('error', '[InspectionReportController::resolveHold] ' . $e->getMessage());
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => lang('QualityLogistics.inspection_reports.flash_hold_err', ['msg' => $e->getMessage()]),
+                'message'    => lang('QualityLogistics.validation.server_error'),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }

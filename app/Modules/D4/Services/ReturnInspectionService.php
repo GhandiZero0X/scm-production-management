@@ -262,6 +262,13 @@ class ReturnInspectionService
         }
 
         $notes = trim((string) ($payload['qc_verification_notes'] ?? ''));
+        if (mb_strlen($notes) > 1000) {
+            throw new QcValidationException(
+                'VAL-107',
+                lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s1_notes_label'), 'max' => 1000]),
+                ['qc_verification_notes' => lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s1_notes_label'), 'max' => 1000])]
+            );
+        }
         if ($notes === '') {
             throw new QcValidationException(
                 'VAL-107',
@@ -383,37 +390,24 @@ class ReturnInspectionService
             );
         }
 
-        // Evaluasi parameter FINAL_IR dari Master Parameter QC
-        $finalParams = $this->getFinalIrParameters();
-        if ($finalParams === []) {
-            throw new QcValidationException('VAL-004', 'Master parameter QC tahap FINAL_IR tidak ditemukan / tidak aktif.');
-        }
-
-        $paramValues  = is_array($payload['final_ir_values'] ?? null) ? $payload['final_ir_values'] : [];
         $summaryParts = [];
-
-        foreach ($finalParams as $param) {
-            $code   = (string) ($param['code'] ?? '');
-            $rawVal = $paramValues[$code] ?? null;
-                $mandatory = filter_var($param['is_mandatory'] ?? true, FILTER_VALIDATE_BOOLEAN);
-                if (! $mandatory && ($rawVal === null || $rawVal === '')) {
-                    continue;
-                }
-            $eval   = $this->qcParameterModel->evaluateParameterValue($param, $rawVal);
-
-            if ($eval['error'] !== null) {
-                throw new QcValidationException('VAL-002', ($param['name'] ?? $code) . ': ' . $eval['error'], [
-                    'final_ir_values' => $eval['error'],
-                ]);
-            }
-
-            $unit           = trim((string) ($param['unit_label'] ?? ''));
-            $valDisplay     = (string) $eval['measured_value'] . ($unit !== '' ? ' ' . $unit : '');
-            $summaryParts[] = ($param['name'] ?? $code) . ': ' . $valDisplay . ' (' . $eval['result_label'] . ')';
-        }
 
         $defectClass = trim((string) ($payload['defect_classification'] ?? ''));
         $physNotes   = trim((string) ($payload['physical_condition_notes'] ?? ''));
+        if (mb_strlen($defectClass) > 100) {
+            throw new QcValidationException(
+                'VAL-107',
+                lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s2_defect_class_label'), 'max' => 100]),
+                ['defect_classification' => lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s2_defect_class_label'), 'max' => 100])]
+            );
+        }
+        if (mb_strlen($physNotes) > 1000) {
+            throw new QcValidationException(
+                'VAL-107',
+                lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s2_phys_notes_label'), 'max' => 1000]),
+                ['physical_condition_notes' => lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s2_phys_notes_label'), 'max' => 1000])]
+            );
+        }
         if ($defectClass === '' || $physNotes === '') {
             throw new QcValidationException(
                 'VAL-107',
@@ -455,6 +449,13 @@ class ReturnInspectionService
         $irrNumber  = (string) ($seq['document_number'] ?? '');
         $fullNotes  = $physNotes . ($summaryParts !== [] ? ' | Parameter FINAL_IR: ' . implode(' · ', $summaryParts) : '');
         $dispNotes  = trim((string) ($payload['disposition_notes'] ?? ''));
+        if (mb_strlen($dispNotes) > 255) {
+            throw new QcValidationException(
+                'VAL-107',
+                lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s2_disp_notes_label'), 'max' => 255]),
+                ['disposition_notes' => lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.return_inspections.s2_disp_notes_label'), 'max' => 255])]
+            );
+        }
         if ($dispNotes === '') {
             $dispNotes = 'Disposisi hasil retur defect (' . $defectClass . ')';
         }

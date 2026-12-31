@@ -180,7 +180,21 @@
       return 'csrf_test_name';
     },
 
+    getCsrfCookie() {
+      try {
+        const match = document.cookie.match(/(?:^|; )csrf_cookie_name=([^;]*)/);
+        return match ? decodeURIComponent(match[1]) : '';
+      } catch (_) {
+        return '';
+      }
+    },
+
     getCsrfToken() {
+      // Pada mode csrfProtection='cookie', cookie adalah sumber kebenaran terbaru
+      // (mencegah token basi akibat navigasi notifikasi, bfcache, multi-tab, atau keep-alive).
+      const cookieHash = this.getCsrfCookie();
+      if (cookieHash) return cookieHash;
+
       const metaHash = document.querySelector(`meta[name="${this.config.csrfHashMetaName}"]`);
       if (metaHash && metaHash.content) return metaHash.content;
       const tokenName = this.getCsrfTokenName();

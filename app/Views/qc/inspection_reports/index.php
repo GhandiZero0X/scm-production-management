@@ -170,7 +170,7 @@ $bootData = [
           <input id="irFilterDateTo" type="date" class="form-control form-control-sm" title="<?= esc(lang('QualityLogistics.inspection_reports.filter_date_to'), 'attr') ?>" aria-label="<?= esc(lang('QualityLogistics.inspection_reports.filter_date_to'), 'attr') ?>">
         </div>
         <div class="ir-filter-item--search">
-          <input id="irFilterSearch" type="search" class="form-control form-control-sm" placeholder="<?= esc(lang('QualityLogistics.inspection_reports.filter_search_placeholder'), 'attr') ?>" aria-label="<?= esc(lang('QualityLogistics.inspection_reports.filter_search_aria'), 'attr') ?>">
+          <input id="irFilterSearch" type="search" maxlength="100" class="form-control form-control-sm" placeholder="<?= esc(lang('QualityLogistics.inspection_reports.filter_search_placeholder'), 'attr') ?>" aria-label="<?= esc(lang('QualityLogistics.inspection_reports.filter_search_aria'), 'attr') ?>">
         </div>
       </div>
     </div>
@@ -316,7 +316,7 @@ $bootData = [
                 </div>
               <?php endif; ?>
 
-              <input type="text" class="form-control form-control-sm" data-ir-param-note="<?= esc($code) ?>" placeholder="<?= esc(lang('QualityLogistics.inspection_reports.param_note_placeholder'), 'attr') ?>">
+              <input type="text" maxlength="500" class="form-control form-control-sm" data-ir-param-note="<?= esc($code) ?>" placeholder="<?= esc(lang('QualityLogistics.inspection_reports.param_note_placeholder'), 'attr') ?>">
             </div>
           </div>
         <?php endforeach; ?>
@@ -341,7 +341,7 @@ $bootData = [
           <div class="ir-qty-box ir-qty-box--accepted">
             <label for="irQtyAccepted" class="ir-qty-label ir-qty-label--accepted"><?= esc(lang('QualityLogistics.inspection_reports.qty_accepted_label')) ?></label>
             <div class="input-group input-group-sm">
-              <input id="irQtyAccepted" type="number" step="1" min="0" value="0" class="form-control fw-semibold">
+              <input id="irQtyAccepted" type="number" step="1" min="0" inputmode="numeric" data-jfn-int="1" value="0" class="form-control fw-semibold">
               <span class="input-group-text"><?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></span>
             </div>
             <div class="text-muted mt-1 ux-fs-11-5px" ><?= esc(lang('QualityLogistics.inspection_reports.qty_accepted_hint')) ?></div>
@@ -351,7 +351,7 @@ $bootData = [
           <div class="ir-qty-box ir-qty-box--hold">
             <label for="irQtyHold" class="ir-qty-label ir-qty-label--hold"><?= esc(lang('QualityLogistics.inspection_reports.qty_hold_label')) ?></label>
             <div class="input-group input-group-sm">
-              <input id="irQtyHold" type="number" step="1" min="0" value="0" class="form-control fw-semibold">
+              <input id="irQtyHold" type="number" step="1" min="0" inputmode="numeric" data-jfn-int="1" value="0" class="form-control fw-semibold">
               <span class="input-group-text"><?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></span>
             </div>
             <div class="text-muted mt-1 ux-fs-11-5px" ><?= esc(lang('QualityLogistics.inspection_reports.qty_hold_hint')) ?></div>
@@ -361,7 +361,7 @@ $bootData = [
           <div class="ir-qty-box ir-qty-box--rejected">
             <label for="irQtyRejected" class="ir-qty-label ir-qty-label--rejected"><?= esc(lang('QualityLogistics.inspection_reports.qty_rejected_label')) ?></label>
             <div class="input-group input-group-sm">
-              <input id="irQtyRejected" type="number" step="1" min="0" value="0" class="form-control fw-semibold">
+              <input id="irQtyRejected" type="number" step="1" min="0" inputmode="numeric" data-jfn-int="1" value="0" class="form-control fw-semibold">
               <span class="input-group-text"><?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></span>
             </div>
             <div class="text-muted mt-1 ux-fs-11-5px" ><?= esc(lang('QualityLogistics.inspection_reports.qty_rejected_hint')) ?></div>
@@ -375,7 +375,7 @@ $bootData = [
 
       <div id="irHoldNotesGroup" class="mb-3" hidden>
         <label for="irHoldNotes" class="form-label fw-semibold small"><?= esc(lang('QualityLogistics.inspection_reports.hold_notes_label')) ?> <span class="text-danger">*</span></label>
-        <textarea id="irHoldNotes" rows="2" class="form-control" placeholder="<?= esc(lang('QualityLogistics.inspection_reports.hold_notes_placeholder'), 'attr') ?>"></textarea>
+        <textarea id="irHoldNotes" rows="2" maxlength="1000" class="form-control" placeholder="<?= esc(lang('QualityLogistics.inspection_reports.hold_notes_placeholder'), 'attr') ?>"></textarea>
       </div>
     </div>
 
@@ -516,7 +516,7 @@ $bootData = [
             <div class="ir-qty-box ir-qty-box--accepted">
               <label for="irHoldQtyRelease" class="ir-qty-label ir-qty-label--accepted"><?= esc(lang('QualityLogistics.inspection_reports.hold_qty_release_label')) ?></label>
               <div class="input-group input-group-sm">
-                <input id="irHoldQtyRelease" type="number" step="1" min="0" value="0" class="form-control fw-semibold">
+                <input id="irHoldQtyRelease" type="number" step="1" min="0" inputmode="numeric" data-jfn-int="1" value="0" class="form-control fw-semibold">
                 <span class="input-group-text"><?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></span>
               </div>
             </div>
@@ -525,7 +525,7 @@ $bootData = [
             <div class="ir-qty-box ir-qty-box--rejected">
               <label for="irHoldQtyReject" class="ir-qty-label ir-qty-label--rejected"><?= esc(lang('QualityLogistics.inspection_reports.hold_qty_reject_label')) ?></label>
               <div class="input-group input-group-sm">
-                <input id="irHoldQtyReject" type="number" step="1" min="0" value="0" class="form-control fw-semibold">
+                <input id="irHoldQtyReject" type="number" step="1" min="0" inputmode="numeric" data-jfn-int="1" value="0" class="form-control fw-semibold">
                 <span class="input-group-text"><?= esc(lang('QualityLogistics.inspection_reports.unit_pack')) ?></span>
               </div>
             </div>
@@ -536,7 +536,7 @@ $bootData = [
 
         <div class="mb-3">
           <label for="irHoldResolutionNotes" class="form-label fw-semibold small"><?= esc(lang('QualityLogistics.inspection_reports.hold_res_notes_label')) ?> <span class="text-danger">*</span></label>
-          <textarea id="irHoldResolutionNotes" rows="2" class="form-control" placeholder="<?= esc(lang('QualityLogistics.inspection_reports.hold_res_notes_placeholder'), 'attr') ?>"></textarea>
+          <textarea id="irHoldResolutionNotes" rows="2" maxlength="1000" class="form-control" placeholder="<?= esc(lang('QualityLogistics.inspection_reports.hold_res_notes_placeholder'), 'attr') ?>"></textarea>
         </div>
 
         <div class="mb-3">

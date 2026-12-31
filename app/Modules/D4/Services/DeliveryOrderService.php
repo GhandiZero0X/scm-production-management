@@ -324,6 +324,9 @@ class DeliveryOrderService
         }
 
         $notes = trim((string) ($payload['delivery_notes'] ?? ''));
+        if (mb_strlen($notes) > 1000) {
+            throw new QcValidationException('VAL-002', lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.do.label_delivery_notes'), 'max' => 1000]));
+        }
         $itemsPayload = is_array($payload['items'] ?? null) ? $payload['items'] : [];
         if ($itemsPayload === []) {
             throw new QcValidationException('VAL-002', 'Minimal 1 item pengiriman wajib dipilih.');
@@ -357,25 +360,8 @@ class DeliveryOrderService
                 throw new QcValidationException('VAL-003', 'Kuantitas kirim melebihi sisa order SO yang belum dibuatkan DO untuk item #' . $soiId . '.');
             }
 
-            $unitCode = strtoupper(trim((string) ($soi['unit_code'] ?? 'PCS')));
-            if (in_array($unitCode, ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR', 'SET', 'ROLL', 'BAG', 'CTN'], true)
-                && preg_match('/\.[0-9]*[1-9]/', $qtyStr) === 1) {
-                throw new QcValidationException(
-                    'VAL-002',
-                    "Kuantitas kirim untuk satuan {$unitCode} wajib berupa bilangan bulat, tidak boleh desimal.",
-                    ['qty_delivered' => "Qty {$unitCode} wajib bilangan bulat, tidak boleh desimal."]
-                );
-            }
-
             $factor  = $this->normalizeDecimal($soi['conversion_factor_snapshot'] ?? '1') ?? '1.0000';
             $qtyBase = bcmul($qtyStr, $factor, self::SCALE);
-            if (preg_match('/\.[0-9]*[1-9]/', $qtyBase) === 1) {
-                throw new QcValidationException(
-                    'VAL-002',
-                    'Kuantitas kirim dalam PCS wajib berupa bilangan bulat, tidak boleh desimal.',
-                    ['qty_delivered' => 'Qty PCS wajib bilangan bulat, tidak boleh desimal.']
-                );
-            }
 
             $insertItems[] = [
                 'sales_order_item_id'        => $soiId,
@@ -475,6 +461,12 @@ class DeliveryOrderService
 
         $receiverName = trim((string) ($payload['receiver_name'] ?? ''));
         $notes        = trim((string) ($payload['notes'] ?? ''));
+        if (mb_strlen($receiverName) > 120) {
+            throw new QcValidationException('VAL-002', lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.do.label_receiver_name'), 'max' => 120]));
+        }
+        if (mb_strlen($notes) > 500) {
+            throw new QcValidationException('VAL-002', lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.do.label_receiver_notes'), 'max' => 500]));
+        }
         $actorId      = (int) ($actor['user_id'] ?? 1);
 
         $this->db->transException(true)->transStart();
@@ -663,7 +655,10 @@ class DeliveryOrderService
 
         $reference = trim((string) ($payload['payment_reference'] ?? ''));
         if ($reference === '') {
-            throw DomainValidationException::unprocessable('VAL-016', 'Referensi bukti bayar wajib diisi.');
+            throw DomainValidationException::unprocessable('VAL-016', lang('QualityLogistics.validation.payment_ref_required'));
+        }
+        if (mb_strlen($reference) > 50) {
+            throw DomainValidationException::unprocessable('VAL-016', lang('QualityLogistics.validation.max_length', ['field' => lang('QualityLogistics.do.pay_ref_label'), 'max' => 50]));
         }
 
         $paidAtRaw = trim((string) ($payload['paid_at'] ?? ''));

@@ -762,7 +762,6 @@
               body: JSON.stringify({
                 sales_return_id: row.sales_return_id,
                 return_receipt_id: rr.return_receipt_id,
-                final_ir_values: state.finalIrValues,
                 defect_classification: defectClass,
                 physical_condition_notes: physNotes,
                 disposition_action: dispAction,

@@ -1111,4 +1111,9 @@ return [
         'excel_h_dispatched'          => '出庫日時',
         'excel_h_received'            => '受領日時',
     ],
+    'validation' => [
+        'server_error'         => 'リクエストの処理中にエラーが発生しました。しばらくしてからもう一度お試しください。',
+        'max_length'           => '{field}は{max}文字以内で入力してください。',
+        'payment_ref_required' => '支払参照番号は必須です。',
+    ],
 ];
