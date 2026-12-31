@@ -86,7 +86,8 @@
       qty.type = 'number';
       qty.min = '0';
       qty.max = '99999999';
-      qty.step = isIntUnit ? '1' : '0.01';
+      qty.step = isIntUnit ? '1' : '0.0001';
+      qty.setAttribute('data-d3-decimals', isIntUnit ? '0' : '4');
       qty.inputMode = isIntUnit ? 'numeric' : 'decimal';
       if (isIntUnit) {
         qty.setAttribute('data-jfn-int', '1');
@@ -110,6 +111,27 @@
 
   woSel.addEventListener('change', renderRows);
   renderRows();
+
+  document.getElementById('spbbLjtForm')?.addEventListener('submit', (event) => {
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    let hasPositive = false;
+    rows.forEach(tr => {
+      const qtyEl = tr.querySelector('.rm-qty');
+      const hidden = tr.querySelector('input[type="hidden"]');
+      if (!qtyEl || qtyEl.disabled) return;
+      const qty = Number(String(qtyEl.value || '0').replace(',', '.'));
+      if (qty > 0) { hasPositive = true; return; }
+      qtyEl.disabled = true;
+      if (hidden) hidden.disabled = true;
+    });
+    if (!hasPositive) {
+      event.preventDefault();
+      rows.forEach(tr => tr.querySelectorAll('input').forEach(el => { if (el.classList.contains('rm-qty') || el.type === 'hidden') el.disabled = false; }));
+      const firstQty = tbody.querySelector('.rm-qty:not(:disabled)');
+      firstQty?.classList.add('is-invalid');
+      firstQty?.focus();
+    }
+  });
 
   const notesEl = document.getElementById('request_notes');
   notesEl?.addEventListener('blur', () => {

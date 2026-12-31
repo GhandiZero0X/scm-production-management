@@ -833,9 +833,11 @@ class DoDispatchService
             // 3. API-05: Increase SO qty_delivered, qty_delivered_base & update SO status
             $soProgressItems = [];
             foreach ($do['items'] ?? [] as $doi) {
+                // qty_delta sengaja tidak dikirim: satuan DO bisa beda dari satuan SO
+                // (mis. DO pengganti PCS, SO DUS), Bridge menurunkan qty_delta dari
+                // qty_delta_base memakai faktor konversi SO.
                 $soProgressItems[] = [
                     'sales_order_item_id' => (int) $doi['sales_order_item_id'],
-                    'qty_delta'           => bcadd((string) ($doi['qty_delivered'] ?? '0'), '0', 4),
                     'qty_delta_base'      => bcadd((string) ($doi['qty_delivered_base'] ?? '0'), '0', 4),
                 ];
             }

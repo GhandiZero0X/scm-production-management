@@ -8,6 +8,7 @@ use App\Controllers\BaseController;
 use App\Modules\D3\Services\ProService;
 use App\Modules\D3\Traits\ApiResponseTrait;
 use CodeIgniter\HTTP\ResponseInterface;
+use App\Modules\D3\Support\D3ValidationHelper;
 use App\Modules\D3\Support\FinancialVisibility;
 use Config\Services;
 use Throwable;
@@ -27,9 +28,9 @@ class ProController extends BaseController
     {
         try {
         $filters = [
-            'q'        => trim((string) $this->request->getGet('q')),
-            'pro_type' => (string) $this->request->getGet('pro_type'),
-            'status'   => (string) $this->request->getGet('status'),
+            'q'        => D3ValidationHelper::search($this->request->getGet('q')),
+            'pro_type' => D3ValidationHelper::enum($this->request->getGet('pro_type'), 'pro_type', 'Tipe PRO', ['TUNGGAL', 'KONSOLIDASI', 'TAMBAHAN_RETUR']),
+            'status'   => D3ValidationHelper::enum($this->request->getGet('status'), 'status', 'Status PRO', ['Draft', 'In Progress', 'Completed']),
         ];
         $result = FinancialVisibility::sanitize($this->service->listPros($filters));
 
@@ -116,13 +117,12 @@ class ProController extends BaseController
     {
         try {
             $today     = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta'));
-            $startDate = (string) ($this->request->getGet('start_date') ?: $today->format('Y-m-01'));
-            $endDate   = (string) ($this->request->getGet('end_date') ?: $today->format('Y-m-d'));
-            $fgRaw     = trim((string) $this->request->getGet('item_fg_id'));
-            if ($fgRaw !== '' && ! ctype_digit($fgRaw)) {
-                return $this->apiError('VAL-002', 'Produk FG tidak valid.', 422, ['item_fg_id' => ['Produk FG tidak valid.']]);
+            $startDate = D3ValidationHelper::date($this->request->getGet('start_date') ?: $today->format('Y-m-01'), 'start_date', 'Tanggal mulai', true);
+            $endDate   = D3ValidationHelper::date($this->request->getGet('end_date') ?: $today->format('Y-m-d'), 'end_date', 'Tanggal akhir', true);
+            if ($startDate > $endDate) {
+                return $this->apiError('VAL-002', 'Tanggal mulai tidak boleh sesudah tanggal akhir.', 422, ['start_date' => ['Tanggal mulai tidak boleh sesudah tanggal akhir.']]);
             }
-            $fgId = $fgRaw !== '' ? (int) $fgRaw : null;
+            $fgId = D3ValidationHelper::optionalPositiveInt($this->request->getGet('item_fg_id'), 'item_fg_id', 'Produk FG');
 
             return $this->apiSuccess(
                 Services::hppReport()->getPeriodSummary($startDate, $endDate, $fgId),

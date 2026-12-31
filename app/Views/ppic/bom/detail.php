@@ -149,7 +149,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   <form method="get" class="ppic-estimate-form">
     <div>
       <label class="form-label jfn-label" for="qty"><?= esc(lang('Production.bom.sim_label')) ?></label>
-      <input class="form-control" id="qty" name="qty" type="number" min="1" step="1" inputmode="numeric" data-jfn-int="1" value="<?= esc((string) (int) (float) $detail['qty']) ?>">
+      <input class="form-control" id="qty" name="qty" type="number" min="1" max="99999999" step="1" inputmode="numeric" data-jfn-int="1" value="<?= esc((string) (int) (float) $detail['qty']) ?>">
     </div>
     <button class="btn-jfn-primary" type="submit"><?= esc(lang('Production.bom.sim_btn')) ?></button>
   </form>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\D2\Controllers\Api;
 
 use App\Controllers\BaseController;
+use App\Modules\D2\Services\SpbbPostingService;
 use App\Modules\D2\Traits\ApiResponseTrait;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -123,6 +124,8 @@ class SpbbApiController extends BaseController
                 }
             }
 
+            $data = SpbbPostingService::stripFinancialFields($data, (string) session()->get('role_code'));
+
             return $this->apiSuccess($data, 'Detail dokumen SPBB berhasil dimuat.', 200, 'D2');
         } catch (Throwable $e) {
             return $this->apiFromException($e);
@@ -166,6 +169,8 @@ class SpbbApiController extends BaseController
                 $idempotencyKey,
                 $this->auditContext()
             );
+
+            $posted = SpbbPostingService::stripFinancialFields($posted, (string) session()->get('role_code'));
 
             return $this->apiSuccess(
                 $posted,

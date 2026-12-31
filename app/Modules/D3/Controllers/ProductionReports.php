@@ -434,7 +434,7 @@ class ProductionReports extends BaseController
     /** @return array<string, string> */
     private function hppFilters(): array
     {
-        $q = trim((string) ($this->request->getGet('q') ?? ''));
+        $q = mb_substr(trim(is_scalar($this->request->getGet('q')) ? (string) $this->request->getGet('q') : ''), 0, 100);
         if ($q === '') {
             $q = trim((string) ($this->request->getGet('pro_number') ?? ''));
         }
@@ -451,7 +451,7 @@ class ProductionReports extends BaseController
     /** @return array<string, string> */
     private function usageFilters(): array
     {
-        $q = trim((string) ($this->request->getGet('q') ?? ''));
+        $q = mb_substr(trim(is_scalar($this->request->getGet('q')) ? (string) $this->request->getGet('q') : ''), 0, 100);
         if ($q === '') {
             $q = trim((string) ($this->request->getGet('pro_number') ?? ''));
         }

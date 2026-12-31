@@ -512,19 +512,10 @@ class QcLineInspectionService
                 ]);
             }
         }
+        // Berat sampel L3 hanya dicatat. Sampel minimum di bawah standar
+        // tidak membalik hasil QC dari parameter yang dipilih QC
+        // Inspector, lulus tetap lulus dan tidak lulus tetap tidak lulus.
         $resultStatus = $parameterStatus;
-        if ((string) $wo['wo_type'] === 'L3' && $sampleMin !== null) {
-            $netWeight = bcadd((string) ($wo['net_weight_grams'] ?? '100'), '0', 2);
-            if (bccomp($netWeight, '0.00', 2) <= 0) {
-                $netWeight = '100.00';
-            }
-            if (bccomp($sampleMin, $netWeight, 2) < 0) {
-                $resultStatus = 'TIDAK_LULUS';
-                if ($notes === '') {
-                    $notes = 'Berat sampel minimum ' . $sampleMin . 'g di bawah standar ' . $netWeight . 'g.';
-                }
-            }
-        }
 
         if ($resultStatus === 'TIDAK_LULUS' && $notes === '') {
             throw new QcValidationException('Catatan temuan QC wajib diisi ketika status TIDAK LULUS.', [

@@ -127,7 +127,7 @@ final class DiscountSchemeServiceTest extends CIUnitTestCase
         $repo    = $this->makeRepo();
         $audit   = new InMemoryAuditLogService();
         $service = new DiscountSchemeService($repo, $this->makeHppStub(), $audit);
-        $actor   = ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master'];
+        $actor   = ['user_id' => 1, 'actor_username' => 'mgr_sales', 'role_code' => 'manager_sales'];
 
         $created = $service->create([
             'name'               => 'Skema Progresif Reguler',
@@ -155,7 +155,7 @@ final class DiscountSchemeServiceTest extends CIUnitTestCase
     public function testRejectsOverlappingAndInvalidTiersVal024(): void
     {
         $service = new DiscountSchemeService($this->makeRepo(), $this->makeHppStub(), new InMemoryAuditLogService());
-        $actor   = ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master'];
+        $actor   = ['user_id' => 1, 'actor_username' => 'mgr_sales', 'role_code' => 'manager_sales'];
 
         // Overlapping range: tier 1 max_qty = 500, tier 2 min_qty = 500
         try {
@@ -195,7 +195,7 @@ final class DiscountSchemeServiceTest extends CIUnitTestCase
     public function testRejectsDiscountOutOfRangeVal025(): void
     {
         $service = new DiscountSchemeService($this->makeRepo(), $this->makeHppStub(), new InMemoryAuditLogService());
-        $actor   = ['user_id' => 3, 'actor_username' => 'mgr_so', 'role_code' => 'manager_so'];
+        $actor   = ['user_id' => 3, 'actor_username' => 'mgr_sales', 'role_code' => 'manager_sales'];
 
         try {
             $service->create([
@@ -213,10 +213,10 @@ final class DiscountSchemeServiceTest extends CIUnitTestCase
         }
     }
 
-    public function testRejectsNegativeMinMarginAndMissingDangerActionVal026Val027(): void
+    public function testRejectsNegativeMinMarginVal026AndIgnoresRemovedDangerAction(): void
     {
         $service = new DiscountSchemeService($this->makeRepo(), $this->makeHppStub(), new InMemoryAuditLogService());
-        $actor   = ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master'];
+        $actor   = ['user_id' => 1, 'actor_username' => 'mgr_sales', 'role_code' => 'manager_sales'];
 
         try {
             $service->create([
@@ -231,18 +231,16 @@ final class DiscountSchemeServiceTest extends CIUnitTestCase
             $this->assertSame('VAL-026', $e->getErrorCode());
         }
 
-        try {
-            $service->create([
-                'name'               => 'Tanpa Danger Action',
-                'method'             => 'PROGRESIF',
-                'min_margin_pct'     => '15',
-                'danger_zone_action' => '',
-                'tiers'              => [['min_qty' => '0', 'max_qty' => null, 'discount_pct' => '5']],
-            ], $actor);
-            $this->fail('Expected VAL-027');
-        } catch (DomainValidationException $e) {
-            $this->assertSame('VAL-027', $e->getErrorCode());
-        }
+        // danger_zone_action sudah dihapus: tidak ada auto-cap atau hard block,
+        // SO di bawah HPP lewat alasan non-profit dan persetujuan Direksi.
+        $created = $service->create([
+            'name'               => 'Tanpa Danger Action',
+            'method'             => 'PROGRESIF',
+            'min_margin_pct'     => '15',
+            'danger_zone_action' => '',
+            'tiers'              => [['min_qty' => '0', 'max_qty' => null, 'discount_pct' => '5']],
+        ], $actor);
+        $this->assertArrayNotHasKey('danger_zone_action', $created);
     }
 
     public function testFloorPriceAndMaxSafeDiscountCalculationTcD1023(): void
@@ -293,10 +291,10 @@ final class DiscountSchemeServiceTest extends CIUnitTestCase
             'min_margin_pct'     => '10',
             'danger_zone_action' => 'AUTO_CAP',
             'tiers'              => [['min_qty' => '0', 'max_qty' => null, 'discount_pct' => '5']],
-        ], ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master']);
+        ], ['user_id' => 1, 'actor_username' => 'mgr_sales', 'role_code' => 'manager_sales']);
         $repo->usedInSoIds[] = (int) $created['id'];
 
-        $deleteResult = $service->delete((int) $created['id'], ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master']);
+        $deleteResult = $service->delete((int) $created['id'], ['user_id' => 1, 'actor_username' => 'mgr_sales', 'role_code' => 'manager_sales']);
         $this->assertFalse($deleteResult['deleted']);
         $this->assertTrue($deleteResult['deactivated']);
         $this->assertFalse($repo->findById((int) $created['id'])['is_active']);
@@ -308,7 +306,7 @@ final class DiscountSchemeServiceTest extends CIUnitTestCase
         $this->assertSame('1000.0000', PricingMathHelper::normalizeDecimal('1.000', 4, 'VAL-002', 'Err'));
 
         $service = new DiscountSchemeService($this->makeRepo(), $this->makeHppStub('7000.00'), new InMemoryAuditLogService());
-        $actor   = ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master'];
+        $actor   = ['user_id' => 1, 'actor_username' => 'mgr_sales', 'role_code' => 'manager_sales'];
 
         $sim = $service->simulate(['min_margin_pct' => '15'], $actor);
         $this->assertSame('7000.00', $sim['hpp_per_unit']);

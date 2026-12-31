@@ -89,7 +89,7 @@ class ProResults extends BaseController
     {
         $status = (string) $this->request->getGet('status');
         return [
-            'q'         => trim((string) $this->request->getGet('q')),
+            'q'         => mb_substr(trim(is_scalar($this->request->getGet('q')) ? (string) $this->request->getGet('q') : ''), 0, 100),
             'status'    => in_array($status, ['Pending QC', 'Inspected'], true) ? $status : '',
             'date_from' => $this->validDate((string) $this->request->getGet('date_from')),
             'date_to'   => $this->validDate((string) $this->request->getGet('date_to')),

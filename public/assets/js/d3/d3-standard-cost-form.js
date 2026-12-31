@@ -162,7 +162,9 @@
                 window.location.href = (res.meta && res.meta.redirect_url) || document.getElementById('standardCostForm')?.dataset.indexUrl || '';
             }, 400);
         } catch (_) {
-            if (saveBtn) saveBtn.disabled = false;
+            if (saveBtn) { saveBtn.disabled = false; saveBtn.removeAttribute('aria-busy'); }
+            delete form.dataset.d3Submitting;
+            form.dataset.jfnSubmitting = 'false';
         }
     });
 })();

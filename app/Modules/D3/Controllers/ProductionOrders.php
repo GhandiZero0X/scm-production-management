@@ -172,7 +172,7 @@ class ProductionOrders extends BaseController
         $proType = (string) $this->request->getGet('pro_type');
         $status = (string) $this->request->getGet('status');
         return [
-            'q'        => trim((string) $this->request->getGet('q')),
+            'q'        => mb_substr(trim(is_scalar($this->request->getGet('q')) ? (string) $this->request->getGet('q') : ''), 0, 100),
             'pro_type' => in_array($proType, ['TUNGGAL', 'KONSOLIDASI', 'TAMBAHAN_RETUR'], true) ? $proType : '',
             'status'   => in_array($status, ['Draft', 'In Progress', 'Completed'], true) ? $status : '',
             'date_from' => $this->validDate((string) $this->request->getGet('date_from')),
