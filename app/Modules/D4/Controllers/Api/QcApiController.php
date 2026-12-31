@@ -8,6 +8,7 @@ use App\Controllers\BaseController;
 use App\Models\D4\RejectDispositionModel;
 use App\Models\D4\ReturnInspectionModel;
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D3\Exceptions\DomainValidationException as D3DomainValidationException;
 use App\Modules\D4\Exceptions\QcValidationException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -80,6 +81,10 @@ class QcApiController extends BaseController
             ]);
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
+        } catch (D3DomainValidationException $e) {
+            // Gate QC D3 melempar exception D3, misalnya qc_consumables
+            // belum diisi. Itu error validasi, bukan SYS-500.
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
         } catch (Throwable $e) {
             log_message('error', '[QcApiController::registerProResult] ' . $e->getMessage());
 
@@ -147,6 +152,10 @@ class QcApiController extends BaseController
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
+        } catch (D3DomainValidationException $e) {
+            // Gate QC D3 melempar exception D3, misalnya qc_consumables
+            // belum diisi. Itu error validasi, bukan SYS-500.
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
         } catch (InvalidArgumentException $e) {
             return $this->errorJson(422, 'VAL-002', $e->getMessage());
         } catch (Throwable $e) {
@@ -193,6 +202,10 @@ class QcApiController extends BaseController
             ]);
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
+        } catch (D3DomainValidationException $e) {
+            // Gate QC D3 melempar exception D3, misalnya qc_consumables
+            // belum diisi. Itu error validasi, bukan SYS-500.
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
         } catch (Throwable $e) {
             return $this->errorJson(500, 'SYS-500', $e->getMessage());
         }
@@ -222,6 +235,10 @@ class QcApiController extends BaseController
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
+        } catch (D3DomainValidationException $e) {
+            // Gate QC D3 melempar exception D3, misalnya qc_consumables
+            // belum diisi. Itu error validasi, bukan SYS-500.
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
         } catch (Throwable $e) {
             return $this->errorJson(500, 'SYS-500', $e->getMessage());
         }
@@ -251,6 +268,10 @@ class QcApiController extends BaseController
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
+        } catch (D3DomainValidationException $e) {
+            // Gate QC D3 melempar exception D3, misalnya qc_consumables
+            // belum diisi. Itu error validasi, bukan SYS-500.
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
         } catch (Throwable $e) {
             return $this->errorJson(500, 'SYS-500', $e->getMessage());
         }
@@ -323,6 +344,10 @@ class QcApiController extends BaseController
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
+        } catch (D3DomainValidationException $e) {
+            // Gate QC D3 melempar exception D3, misalnya qc_consumables
+            // belum diisi. Itu error validasi, bukan SYS-500.
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
         } catch (Throwable $e) {
             return $this->errorJson(500, 'SYS-500', $e->getMessage());
         }
@@ -352,6 +377,10 @@ class QcApiController extends BaseController
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
+        } catch (D3DomainValidationException $e) {
+            // Gate QC D3 melempar exception D3, misalnya qc_consumables
+            // belum diisi. Itu error validasi, bukan SYS-500.
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
         } catch (Throwable $e) {
             return $this->errorJson(500, 'SYS-500', $e->getMessage());
         }
