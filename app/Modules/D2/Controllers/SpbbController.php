@@ -7,6 +7,7 @@ namespace App\Modules\D2\Controllers;
 use App\Controllers\BaseController;
 use App\Libraries\RoleDashboardService;
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D2\Services\SpbbPostingService;
 use App\Modules\D2\Traits\ApiResponseTrait;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -102,6 +103,9 @@ class SpbbController extends BaseController
     public function process(int $id)
     {
         $data = Services::spbbPosting()->getProcessFormData($id);
+        if (is_array($data)) {
+            $data = SpbbPostingService::stripFinancialFields($data, (string) session()->get('role_code'));
+        }
         if ($data === null) {
             throw PageNotFoundException::forPageNotFound(lang('Warehouse.spbb.err_not_found', ['id' => $id]));
         }
@@ -170,6 +174,7 @@ class SpbbController extends BaseController
                 $context
             );
 
+            $posted = SpbbPostingService::stripFinancialFields($posted, (string) session()->get('role_code'));
             $posted['redirect_url'] = site_url("warehouse/spbb/{$id}?mode=single");
 
             $response = $this->apiSuccess(
@@ -200,6 +205,9 @@ class SpbbController extends BaseController
         $isProOrigin = $origin === 'pro';
 
         $preview = Services::spbbPosting()->getPrintPreviewData($id, $mode);
+        if (is_array($preview)) {
+            $preview = SpbbPostingService::stripFinancialFields($preview, (string) session()->get('role_code'));
+        }
         if ($preview === null) {
             throw PageNotFoundException::forPageNotFound(lang('Warehouse.spbb.err_not_found', ['id' => $id]));
         }

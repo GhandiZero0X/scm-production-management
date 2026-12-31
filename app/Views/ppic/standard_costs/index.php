@@ -45,7 +45,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
         <div>
             <label class="form-label jfn-label" for="standardCostSearch"><?= esc(lang('Admin.standard_costs.filter_search_label')) ?></label>
             <input type="search"
-                   id="standardCostSearch" name="q" data-d3-search
+                   id="standardCostSearch" name="q" maxlength="100" data-d3-search
                    class="form-control"
                    value="<?= esc((string) ($filters['q'] ?? '')) ?>"
                    placeholder="<?= esc(lang('Admin.standard_costs.search_ph'), 'attr') ?>">

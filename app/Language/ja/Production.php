@@ -1081,4 +1081,18 @@ return [
         'mat_basis_batch'      => 'バッチごと',
         'mat_empty'            => '条件に一致する使用実績はありません。',
     ],
+    'validation' => [
+        'required' => '{field} は必須です。',
+        'number_invalid' => '{field} は有効な数値で入力してください。',
+        'number_precision' => '{field} は小数点以下 {scale} 桁までです。',
+        'number_positive' => '{field} は 0 より大きい値にしてください。',
+        'number_overflow' => '{field} はシステムの上限を超えています。',
+        'qty_discrete' => '単位 {unit} の {field} は整数で入力してください。',
+        'integer_positive' => '{field} は 0 より大きい整数で入力してください。',
+        'boolean_invalid' => '{field} は有効なはい・いいえの選択にしてください。',
+        'text_invalid' => '{field} はテキストで入力してください。',
+        'text_max' => '{field} は最大 {max} 文字です。',
+        'enum_invalid' => '{field} が有効ではありません。',
+        'date_invalid' => '{field} は有効な日付で入力してください。',
+    ],
 ];

@@ -9,6 +9,7 @@ use App\Modules\D3\Services\ItemStandardCostService;
 use App\Modules\D3\Services\PpicMasterService;
 use App\Modules\D3\Traits\ApiResponseTrait;
 use CodeIgniter\HTTP\ResponseInterface;
+use App\Modules\D3\Support\D3ValidationHelper;
 use App\Modules\D3\Support\FinancialVisibility;
 use Config\Services;
 use Throwable;
@@ -30,18 +31,20 @@ class PpicController extends BaseController
     {
         try {
             $filters = [
-                'q'         => trim((string) $this->request->getGet('q')),
-                'item_type' => (string) $this->request->getGet('item_type'),
-                'status'    => (string) $this->request->getGet('status'),
-                'date_from' => (string) $this->request->getGet('date_from'),
-                'date_to'   => (string) $this->request->getGet('date_to'),
+                'q'         => D3ValidationHelper::search($this->request->getGet('q')),
+                'item_type' => D3ValidationHelper::enum($this->request->getGet('item_type'), 'item_type', 'Jenis item', ['RM', 'JASA', 'QC_CONSUMABLE', 'FG']),
+                'status'    => D3ValidationHelper::enum($this->request->getGet('status'), 'status', 'Status', ['active', 'inactive', 'all']),
+                'date_from' => D3ValidationHelper::date($this->request->getGet('date_from'), 'date_from', 'Tanggal mulai'),
+                'date_to'   => D3ValidationHelper::date($this->request->getGet('date_to'), 'date_to', 'Tanggal akhir'),
             ];
-            if ($this->request->getGet('active') !== null) {
-                $filters['status'] = PpicMasterService::boolValue($this->request->getGet('active')) ? 'active' : 'inactive';
+            if ($filters['date_from'] !== '' && $filters['date_to'] !== '' && $filters['date_from'] > $filters['date_to']) {
+                throw new \App\Modules\D3\Exceptions\DomainValidationException('VAL-002', 'Tanggal mulai tidak boleh sesudah tanggal akhir.', 422, ['date_from' => ['Tanggal mulai tidak boleh sesudah tanggal akhir.']]);
             }
+            if ($this->request->getGet('active') !== null) {
+                $filters['status'] = D3ValidationHelper::strictBool($this->request->getGet('active'), 'active', 'Status aktif') ? 'active' : 'inactive';
+            }
+            [$page, $perPage] = D3ValidationHelper::pagination($this->request->getGet('page'), $this->request->getGet('per_page'));
             $allRows = $this->standardCostService->list($filters, $this->actor());
-            $page    = max(1, (int) $this->request->getGet('page'));
-            $perPage = min(100, max(1, (int) ($this->request->getGet('per_page') ?: 20)));
             $total   = count($allRows);
             $pages   = max(1, (int) ceil($total / $perPage));
             $rows    = array_slice($allRows, ($page - 1) * $perPage, $perPage);
@@ -132,16 +135,16 @@ class PpicController extends BaseController
     public function bom(): ResponseInterface
     {
         try {
+        $versionRaw = $this->request->getGet('version');
         $filters = [
-            'q' => trim((string) $this->request->getGet('q')),
-            'status' => (string) $this->request->getGet('status'),
-            'version' => (string) $this->request->getGet('version'),
+            'q' => D3ValidationHelper::search($this->request->getGet('q')),
+            'status' => D3ValidationHelper::enum($this->request->getGet('status'), 'status', 'Status BOM', ['active', 'inactive', 'belum_default', 'ACTIVE', 'INACTIVE', 'BELUM_DEFAULT']),
+            'version' => $versionRaw === null || $versionRaw === '' ? '' : (string) D3ValidationHelper::positiveInt($versionRaw, 'version', 'Versi BOM'),
         ];
         if ($this->request->getGet('active') !== null) {
-            $filters['status'] = PpicMasterService::boolValue($this->request->getGet('active')) ? 'active' : 'inactive';
+            $filters['status'] = D3ValidationHelper::strictBool($this->request->getGet('active'), 'active', 'Status aktif') ? 'active' : 'inactive';
         }
-        $page = max(1, (int) $this->request->getGet('page'));
-        $perPage = min(100, max(1, (int) ($this->request->getGet('per_page') ?: 20)));
+        [$page, $perPage] = D3ValidationHelper::pagination($this->request->getGet('page'), $this->request->getGet('per_page'));
         $result = $this->service->listBom($filters, $page, $perPage);
         return $this->apiSuccess(FinancialVisibility::sanitize($result['rows']), 'Data berhasil diambil.', 200, 'D3', ['total' => $result['total'], 'page' => $result['page'], 'per_page' => $result['per_page'], 'pages' => $result['pages']]);
         } catch (Throwable $e) {
@@ -152,7 +155,7 @@ class PpicController extends BaseController
     public function bomDetail(int $id): ResponseInterface
     {
           try {
-            $detail = $this->service->bomDetail($id, (string) ($this->request->getGet('qty') ?: '1.0000'));
+            $detail = $this->service->bomDetail($id, D3ValidationHelper::decimal($this->request->getGet('qty') ?: '1.0000', 'qty', 'Qty', 4, false));
             return $detail === null ? $this->notFound('Master BOM tidak ditemukan.') : $this->apiSuccess(FinancialVisibility::sanitize($detail), 'Data berhasil diambil.', 200, 'D3');
           } catch (Throwable $e) {
             return $this->invalid($e);
@@ -162,7 +165,7 @@ class PpicController extends BaseController
     public function bomEstimate(int $itemFgId): ResponseInterface
     {
         try {
-        $qty = PpicMasterService::decimal($this->request->getGet('qty') ?: '1.0000', 4);
+        $qty = D3ValidationHelper::decimal($this->request->getGet('qty') ?: '1.0000', 'qty', 'Qty', 4, false);
         $detail = $this->service->activeBomForProduct($itemFgId, $qty);
         if ($detail === null) {
             return $this->notFound('BOM aktif produk tidak ditemukan.');

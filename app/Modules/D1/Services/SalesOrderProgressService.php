@@ -74,7 +74,6 @@ class SalesOrderProgressService implements SalesOrderProgressServiceInterface
 
             foreach ((array) ($payload['items'] ?? []) as $line) {
                 $soiId = (int) ($line['sales_order_item_id'] ?? 0);
-                $delta = bcadd((string) ($line['qty_delta'] ?? '0'), '0', 4);
                 $deltaBase = bcadd((string) ($line['qty_delta_base'] ?? '0'), '0', 4);
 
                 $soi = $db->query(
@@ -84,6 +83,15 @@ class SalesOrderProgressService implements SalesOrderProgressServiceInterface
 
                 if ($soi === null) {
                     throw DomainValidationException::notFound('Baris item Sales Order tidak ditemukan.');
+                }
+
+                // qty_delta dalam satuan SO. Bila pengirim hanya memberi qty base
+                // (satuan dokumen pengirim bisa beda), turunkan memakai faktor SO.
+                if (isset($line['qty_delta']) && $line['qty_delta'] !== '') {
+                    $delta = bcadd((string) $line['qty_delta'], '0', 4);
+                } else {
+                    $factor = bcadd((string) ($soi['conversion_factor_snapshot'] ?? '1'), '0', 4);
+                    $delta  = bccomp($factor, '0.0000', 4) > 0 ? bcdiv($deltaBase, $factor, 4) : '0.0000';
                 }
 
                 $currQty = bcadd((string) $soi['qty_delivered'], '0', 4);

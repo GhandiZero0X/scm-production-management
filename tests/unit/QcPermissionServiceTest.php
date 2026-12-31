@@ -60,6 +60,21 @@ final class QcPermissionServiceTest extends CIUnitTestCase
         $this->assertStringContainsString('qty terpakai nyata Perlengkapan QC', $source);
     }
 
+    public function testL3SampleBelowStandardDoesNotFlipQcResult(): void
+    {
+        // Berat sampel L3 hanya dicatat, hasil QC mengikuti parameter
+        // pilihan QC Inspector di layanan D4 maupun form inspeksi.
+        $service = (string) file_get_contents(APPPATH . 'Modules/D4/Services/QcLineInspectionService.php');
+        $this->assertStringContainsString('$resultStatus = $parameterStatus;', $service);
+        $this->assertStringNotContainsString("bccomp(\$sampleMin, \$netWeight", $service);
+        $this->assertStringContainsString("'sample_weight_min_g' => \$sampleMin", $service);
+
+        $form = (string) file_get_contents(FCPATH . 'assets/js/qc-line-inspection-form.js');
+        $this->assertStringNotContainsString('&& samplePass', $form);
+        $this->assertStringContainsString('sampleBelowStd', $form);
+        $this->assertStringContainsString('sample_weight_min_g: numVal', $form);
+    }
+
     private function makeService(): QcLineInspectionService
     {
         $db = new class extends BaseConnection {

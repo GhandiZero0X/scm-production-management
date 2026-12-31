@@ -148,6 +148,7 @@ class PgItemStandardCostRepository implements ItemStandardCostRepositoryInterfac
             ->orderBy('item_standard_costs.is_active', 'DESC')
             ->orderBy('item_standard_costs.effective_date', 'DESC')
             ->orderBy('item_standard_costs.id', 'DESC')
+            ->limit(1000)
             ->get()
             ->getResultArray();
 
@@ -195,6 +196,7 @@ class PgItemStandardCostRepository implements ItemStandardCostRepositoryInterfac
             ->orderBy('items.code', 'ASC')
             ->orderBy('item_standard_costs.effective_date', 'DESC')
             ->orderBy('item_standard_costs.id', 'DESC')
+            ->limit(1000)
             ->get()
             ->getResultArray();
 

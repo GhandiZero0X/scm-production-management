@@ -27,8 +27,8 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
         $params = [];
 
         if (! empty($filters['q'])) {
-            $like     = '%' . trim((string) $filters['q']) . '%';
-            $where[]  = '(wo.wo_number ILIKE ? OR po.pro_number ILIKE ? OR i.code ILIKE ? OR i.name ILIKE ?)';
+            $like     = '%' . addcslashes(mb_substr(trim((string) $filters['q']), 0, 100), '\\%_') . '%';
+            $where[]  = '(wo.wo_number ILIKE ? ESCAPE \'\\\' OR po.pro_number ILIKE ? ESCAPE \'\\\' OR i.code ILIKE ? ESCAPE \'\\\' OR i.name ILIKE ? ESCAPE \'\\\')';
             $params[] = $like;
             $params[] = $like;
             $params[] = $like;
@@ -41,8 +41,11 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
         }
 
         if (! empty($filters['status'])) {
-            $where[]  = 'wo.status = ?';
-            $params[] = trim((string) $filters['status']);
+            $statuses = array_values(array_intersect(array_map('trim', explode(',', (string) $filters['status'])), ['Draft', 'Pending Material', 'Released', 'In Progress', 'Rework', 'Completed']));
+            if ($statuses !== []) {
+                $where[] = 'wo.status IN (' . implode(',', array_fill(0, count($statuses), '?')) . ')';
+                array_push($params, ...$statuses);
+            }
         }
 
         if (! empty($filters['qc_status'])) {
@@ -66,6 +69,7 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
             WHERE {$whereSql}
             ORDER BY po.created_at DESC,
                      CASE wo.wo_type WHEN 'L1' THEN 1 WHEN 'L2' THEN 2 WHEN 'L3' THEN 3 ELSE 4 END ASC
+            LIMIT 1000
             SQL,
             $params
         )->getResultArray();
@@ -107,6 +111,7 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
             LEFT JOIN work_orders l3 ON l3.pro_id = wo.pro_id AND l3.wo_type = 'L3'
             WHERE wo.pro_id = ?
             ORDER BY CASE wo.wo_type WHEN 'L1' THEN 1 WHEN 'L2' THEN 2 WHEN 'L3' THEN 3 ELSE 4 END ASC
+            LIMIT 1000
             SQL,
             [$proId]
         )->getResultArray();

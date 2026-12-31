@@ -9,6 +9,7 @@ use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D2\Services\AuditLogService;
 use App\Modules\D2\Services\IdempotencyGuard;
+use App\Modules\D3\Support\D3ValidationHelper;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use DateTimeImmutable;
@@ -59,9 +60,7 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
         if (! in_array($spbbType, ['AWAL', 'LANJUTAN'], true)) {
             throw DomainValidationException::unprocessable('VAL-002', 'spbb_type harus AWAL atau LANJUTAN.');
         }
-        $parentSpbbId = isset($payload['parent_spbb_id']) && $payload['parent_spbb_id'] !== ''
-            ? (int) $payload['parent_spbb_id']
-            : null;
+        $parentSpbbId = D3ValidationHelper::optionalPositiveInt($payload['parent_spbb_id'] ?? null, 'parent_spbb_id', 'SPBB Awal');
         $nowWib       = \App\Libraries\AppClock::dbNowWib();
 
         $this->db->transBegin();
@@ -98,10 +97,7 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
             }
 
             // Verifikasi dokumen SPBB dari database, bukan payload pemanggil.
-            $spbbId = (int) ($payload['spbb_id'] ?? 0);
-            if ($spbbId <= 0) {
-                throw DomainValidationException::unprocessable('VAL-002', 'spbb_id wajib diisi untuk spbb-sync.');
-            }
+            $spbbId = D3ValidationHelper::positiveInt($payload['spbb_id'] ?? null, 'spbb_id', 'SPBB');
             $this->db->query('/*spbb-sync-lock*/ SELECT pg_advisory_xact_lock(hashtext(?))', ['spbb-sync-' . $spbbId]);
             $spbbDoc = $this->db->query(
                 '/*spbb-sync-doc*/ SELECT id, spbb_number, spbb_type, pro_id, wo_id, parent_spbb_id, status FROM spbb_documents WHERE id = ? FOR UPDATE',
@@ -166,7 +162,7 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
                     if (! is_array($entry)) {
                         throw DomainValidationException::unprocessable('VAL-002', 'Format items spbb-sync tidak valid.');
                     }
-                    $pid = (int) ($entry['item_id'] ?? 0);
+                    $pid = D3ValidationHelper::optionalPositiveInt($entry['item_id'] ?? null, 'item_id', 'Item SPBB') ?? 0;
                     if ($pid <= 0 || isset($payloadByItem[$pid]) || ! is_numeric((string) ($entry['qty_issued'] ?? ''))) {
                         throw DomainValidationException::unprocessable('VAL-002', 'Items spbb-sync tidak cocok dengan dokumen SPBB terposting.');
                     }
@@ -343,13 +339,13 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
                     'total_hpp'               => bcadd((string) $pro['total_hpp'], '0', 2),
                 ],
                 'new_values'      => [
-                    'spbb_id'                 => $payload['spbb_id'] ?? null,
+                    'spbb_id'                 => $spbbId,
                     'spbb_type'               => $spbbType,
                     'total_hpp_spbb_lanjutan' => $newSpbbLanjutan,
                     'total_hpp'               => $newTotalHpp,
                 ],
                 'payload'         => [
-                    'spbb_id'         => $payload['spbb_id'] ?? null,
+                    'spbb_id'         => $spbbId,
                     'spbb_number'     => $payload['spbb_number'] ?? null,
                     'spbb_type'       => $spbbType,
                     'idempotency_key' => $cleanKey,

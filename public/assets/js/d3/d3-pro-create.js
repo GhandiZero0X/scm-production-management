@@ -271,7 +271,8 @@
         const qEl = tr.querySelector('.ret-qty');
         if (!qEl) return;
         const val = parseFloat(qEl.value || '0');
-        const bad = chk && chk.checked && (!Number.isFinite(val) || val < 1 || val > 99999999);
+        const maxVal = parseFloat(qEl.getAttribute('max') || '99999999');
+        const bad = chk && chk.checked && (!Number.isFinite(val) || val < 1 || val > maxVal);
         qEl.classList.toggle('is-invalid', bad);
         if (bad && !invalidEl) invalidEl = qEl;
       });
